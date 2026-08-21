@@ -87,6 +87,11 @@ sprint-mcp supports two modes:
 
 **Not sure?** Start with Vibe Mode—less pressure, more fun!
 
+**Learn more about vibe mode**:
+- [Vibe Mode Philosophy](../shared/vibe-mode-philosophy.md) - What is vibe mode and when to use it
+- [Vibe Mode Examples](../../guides/vibe-mode/vibe-examples.md) - Real developer vibe sprints
+- [Project Setup Guide](02-project-setup.md) - Complete setup for both modes
+
 ---
 
 ## Step 4: Start Your First Sprint (2 minutes)

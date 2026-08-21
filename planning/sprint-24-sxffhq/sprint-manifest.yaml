@@ -1,0 +1,12 @@
+id: sprint-24-sxffhq
+title: NUX Implementation - Developer Vibe Mode Guides (Phase 1, Sprint 2)
+goal: Complete Phase 1 vibe mode documentation for developers by implementing
+  P1-T04 (Structure the Vibe Guide) and P1-T05 (Project Setup Guide). These
+  tasks establish the vibe mode foundation and provide critical project setup
+  guidance that was identified as a gap in Sprint 21 analysis.
+owner: christophernavta
+createdAt: 2026-08-13T02:52:49.762Z
+status: planning
+links:
+  branch: feature/sprint-24-sxffhq-nux-implementation-developer-v
+notes: Sprint initialized via MCP start-sprint tool
