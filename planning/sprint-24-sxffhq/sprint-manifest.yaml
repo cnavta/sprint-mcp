@@ -9,6 +9,7 @@ createdAt: 2026-08-13T02:52:49.762Z
 status: complete
 links:
   branch: feature/sprint-24-sxffhq-nux-implementation-developer-v
+  pr: https://github.com/cnavta/sprint-mcp/pull/24
 notes: Sprint initialized via MCP start-sprint tool
 completedAt: 2026-08-26T17:09:59.762Z
 completionMode: normal
