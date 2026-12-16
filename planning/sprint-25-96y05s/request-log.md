@@ -1,0 +1,75 @@
+# Request Log – sprint-25-96y05s
+
+## Request 1
+**Timestamp**: 2026-12-16T14:17:08.458Z
+**Prompt**: Start sprint
+**Interpretation**: User initiated sprint via MCP start-sprint tool (unified worktree model)
+
+**Details**:
+- Title: Concurrent Active Sprints
+- Goal: Enable multiple sprints to be active at the same time, replacing the single-active-sprint constraint (S3) across the Sprint Protocol and sprint-mcp tooling.
+- Owner: christophernavta
+
+**Actions**:
+- Created git worktree: .worktrees/sprint-25-96y05s/
+- Created feature branch: feature/sprint-25-96y05s-concurrent-active-sprints
+- Created planning directory in worktree: .worktrees/sprint-25-96y05s/planning/sprint-25-96y05s/
+- Created sprint-manifest.yaml in worktree
+
+**Artifacts** (all in worktree, on feature branch):
+- .worktrees/sprint-25-96y05s/planning/sprint-25-96y05s/sprint-manifest.yaml
+- .worktrees/sprint-25-96y05s/planning/sprint-25-96y05s/request-log.md
+
+**Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
+happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/active/sprint-25-96y05s/
+
+## Request 2 (REQ-002)
+**Timestamp**: 2026-12-16
+**Prompt**: Analyze the current sprint protocol as laid out in the uncompressed version, then create a document recommending how best to adapt the process to support multiple sprints occurring at the same time in different worktrees.
+**Interpretation**: Planning-phase analysis deliverable (no code changes). Review AGENTS-uncompressed.md and the sprint-mcp tools that enforce single-sprint assumptions, then produce a recommendation document.
+
+**Actions**:
+- Read AGENTS-uncompressed.md (Protocol v3.0) in full.
+- Inspected tooling: src/tools/start-sprint.ts (S3 check, getNextSprintNumber), src/common/git-utils.ts (createWorktree has no start point), src/common/sprint-index-manager.ts (unlocked read-modify-write), src/common/path-utils.ts + project-config.ts (duplicated root resolution), .gitignore (sprint index is tracked).
+- Created planning/sprint-25-96y05s/concurrent-sprints-recommendation.md.
+
+**Key findings**:
+- S3 is enforced by a substring match on check-sprint-status output.
+- planning/sprint-index.yaml is committed, so concurrent branches would conflict on it.
+- Worktrees branch from the main checkout's HEAD, not main (this sprint was based on feature/next @ b68bb14).
+- Sprint-number allocation is not safe when two sprints start at once.
+
+**Open decisions for human**: see §7 of the recommendation (concurrency limit, de-tracking index, rebase vs merge, protocol hot-file rule, Phase 1 scope, branch base for this sprint).
+**Outcome**: Recommendation delivered; awaiting human review. No implementation begun (planning phase).
+
+## Request 3 (REQ-003)
+**Timestamp**: 2026-12-16T15:10:24Z
+**Prompt**: Decisions: 1) 3, 2) Yes, remove them, 3) Rebase, 4) Yes, 5) Phase 1, 6) Rebase. Create an implementation plan and trackable, prioritized YAML backlog with accomplishable, verifiable tasks.
+**Interpretation**: Human resolved the six open decisions from concurrent-sprints-recommendation.md §7. Produce planning artifacts for Phase 1 only; no implementation until the plan is approved.
+
+**Decisions recorded**:
+1. maxActiveSprints = 3
+2. Remove planning/sprint-index.yaml and backups from git
+3. Bring branches up to date with main by rebasing at handoff
+4. Only one active sprint may change protocol files at a time
+5. Sprint scope = Phase 1 (R1, R2, R3, R4, R5, R8, R11)
+6. Rebase this sprint's branch onto main (scheduled as BL-001)
+
+**LLM judgment needing confirmation**: config location for maxActiveSprints set to planning/sprint-config.yaml (concurrency.maxActiveSprints), following the archive-config.yaml pattern; architecture.yaml states the rule only.
+**Finding**: architecture.yaml (highest precedence) also states S3 at llm_guidance.sprint_control_rules and in mcp_tools; plan includes updating it (BL-015).
+
+**Artifacts**:
+- planning/sprint-25-96y05s/implementation-plan.md
+- planning/sprint-25-96y05s/backlog.yaml (20 items, all todo / approval pending)
+
+**Baseline**: npm test on branch: 24 suites, 479 tests passing.
+**Outcome**: Plan and backlog delivered; awaiting human approval before implementation (§2.4).
+
+## Request 4 (REQ-004)
+**Timestamp**: 2026-12-16
+**Prompt**: Plan approved, begin implementation, and be sure to keep the backlog up to date as items change
+**Interpretation**: Approval covers implementation-plan.md, backlog.yaml (BL-001..BL-020), the architecture.yaml change (BL-015), and planning/sprint-config.yaml as the config location. Human requires backlog state to be maintained continuously.
+**Actions**:
+- update-sprint-status: planning -> in-progress
+- backlog.yaml: all items approval pending -> approved; sprint.status -> in-progress
+- Committed planning artifacts (REQ-002..REQ-004) before rebase

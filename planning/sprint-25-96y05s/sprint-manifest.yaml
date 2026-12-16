@@ -1,0 +1,11 @@
+id: sprint-25-96y05s
+title: Concurrent Active Sprints
+goal: Enable multiple sprints to be active at the same time, replacing the
+  single-active-sprint constraint (S3) across the Sprint Protocol and sprint-mcp
+  tooling.
+owner: christophernavta
+createdAt: 2026-12-16T14:17:08.458Z
+status: in-progress
+links:
+  branch: feature/sprint-25-96y05s-concurrent-active-sprints
+notes: Sprint initialized via MCP start-sprint tool
