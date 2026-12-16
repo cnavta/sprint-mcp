@@ -78,3 +78,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `git fetch origin && git rebase --onto origin/main b68bb14` — dropped feature/next commit b68bb14 from sprint history.
 - New base: origin/main @ 269164d4594df9f10b5b76754c52bd73cb6fb785 (recorded as `baseCommit` in sprint-manifest.yaml).
 - Verified: `git merge-base --is-ancestor origin/main HEAD` succeeds; b68bb14 absent from `git log`.
+
+### REQ-004 / BL-002 – Single project-root resolver
+- project-config.ts: added resolveMainCheckout() (git --git-dir vs --git-common-dir, memoized) and getProjectRoot order SPRINT_ROOT → main checkout of linked worktree → cwd.
+- path-utils.ts: removed duplicate implementation; re-exports project-config.
+- Tests: project-config.test.ts now runs from a non-git scratch dir; 6 new tests with a real temp repo + worktree.
+- Validation: npm test 24 suites / 485 tests pass; main checkout git status unchanged by the test run.

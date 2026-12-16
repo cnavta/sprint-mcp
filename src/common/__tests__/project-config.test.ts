@@ -6,7 +6,12 @@
 
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { join } from 'path';
+import { mkdtempSync, rmSync, realpathSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { execFileSync } from 'child_process';
 import {
+  clearProjectRootCache,
+  resolveMainCheckout,
   getProjectRoot,
   getPlanningDir,
   getSprintIndexPath,
@@ -20,11 +25,18 @@ import {
 describe('project-config', () => {
   let originalSprintRoot: string | undefined;
   let originalCwd: string;
+  let scratchDir: string;
 
   beforeEach(() => {
     // Save original environment and working directory
     originalSprintRoot = process.env.SPRINT_ROOT;
     originalCwd = process.cwd();
+    // Run from a non-git scratch directory so cwd-based expectations are not
+    // affected by the repository the test suite happens to run in (which may
+    // itself be a linked sprint worktree).
+    scratchDir = realpathSync(mkdtempSync(join(tmpdir(), 'project-config-')));
+    process.chdir(scratchDir);
+    clearProjectRootCache();
   });
 
   afterEach(() => {
@@ -35,6 +47,8 @@ describe('project-config', () => {
       process.env.SPRINT_ROOT = originalSprintRoot;
     }
     process.chdir(originalCwd);
+    rmSync(scratchDir, { recursive: true, force: true });
+    clearProjectRootCache();
   });
 
   describe('getProjectRoot', () => {
@@ -327,6 +341,61 @@ describe('project-config', () => {
       expect(manifestPath).toBe(
         join(process.cwd(), 'planning', sprintId, 'sprint-manifest.yaml')
       );
+    });
+  });
+
+  describe('linked worktree resolution', () => {
+    let repoDir: string;
+    let worktreeDir: string;
+
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync('git', args, { cwd, stdio: 'pipe', encoding: 'utf-8' });
+
+    beforeEach(() => {
+      repoDir = join(scratchDir, 'repo');
+      execFileSync('mkdir', ['-p', repoDir]);
+      git(repoDir, 'init', '-q', '-b', 'main');
+      git(repoDir, 'config', 'user.email', 'test@example.com');
+      git(repoDir, 'config', 'user.name', 'Test');
+      writeFileSync(join(repoDir, 'README.md'), '# test\n');
+      git(repoDir, 'add', '.');
+      git(repoDir, 'commit', '-q', '-m', 'init');
+      worktreeDir = join(repoDir, '.worktrees', 'sprint-1-abc123');
+      git(repoDir, 'worktree', 'add', '-q', worktreeDir, '-b', 'feature/sprint-1-abc123-test');
+      worktreeDir = realpathSync(worktreeDir);
+      repoDir = realpathSync(repoDir);
+    });
+
+    it('resolves a linked worktree to its main checkout', () => {
+      expect(resolveMainCheckout(worktreeDir)).toBe(repoDir);
+    });
+
+    it('returns null for the main checkout itself', () => {
+      expect(resolveMainCheckout(repoDir)).toBeNull();
+    });
+
+    it('returns null for a directory that is not a git repository', () => {
+      expect(resolveMainCheckout(scratchDir)).toBeNull();
+    });
+
+    it('getProjectRoot returns the main checkout when cwd is a worktree', () => {
+      delete process.env.SPRINT_ROOT;
+      process.chdir(worktreeDir);
+      expect(getProjectRoot()).toBe(repoDir);
+      expect(getPlanningDir()).toBe(join(repoDir, 'planning'));
+      expect(getSprintIndexPath()).toBe(join(repoDir, 'planning', 'sprint-index.yaml'));
+    });
+
+    it('getProjectRoot returns the main checkout when cwd is inside it', () => {
+      delete process.env.SPRINT_ROOT;
+      process.chdir(repoDir);
+      expect(getProjectRoot()).toBe(repoDir);
+    });
+
+    it('SPRINT_ROOT takes precedence over worktree resolution', () => {
+      process.env.SPRINT_ROOT = '/explicit/root';
+      process.chdir(worktreeDir);
+      expect(getProjectRoot()).toBe('/explicit/root');
     });
   });
 });

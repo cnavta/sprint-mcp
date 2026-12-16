@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:41:50Z'
+  updated_at: '2026-12-16T15:43:11Z'
   status_values:
     - todo
     - in-progress
@@ -62,7 +62,7 @@ items:
   - id: BL-002
     title: Single project-root resolver that maps a worktree to the main checkout
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -73,8 +73,11 @@ items:
       - 'Order: SPRINT_ROOT, then main checkout via git --git-common-dir when inside a worktree, then process.cwd()'
       - Unit tests cover all three branches, including a real temporary worktree
       - Existing imports compile unchanged; npm test passes
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - src/common/project-config.ts (resolveMainCheckout, getProjectRoot)
+      - src/common/path-utils.ts now re-exports project-config
+      - 'project-config.test.ts: 6 new worktree tests; npm test 485/485'
+    updated_at: '2026-12-16T15:43:11Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -86,6 +89,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:41:53Z'
+        from: todo
+        to: in-progress
+        reason: Starting resolver unification
+        turn_id: REQ-004
+      - at: '2026-12-16T15:43:11Z'
+        from: in-progress
+        to: done
+        reason: Resolver unified; worktree resolution tested
+        turn_id: REQ-004
   - id: BL-003
     title: Remove sprint index and its backups from git; add them to .gitignore
     priority: P0
