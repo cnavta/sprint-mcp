@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:57:34Z'
+  updated_at: '2026-12-16T15:58:19Z'
   status_values:
     - todo
     - in-progress
@@ -595,7 +595,7 @@ items:
   - id: BL-015
     title: Update architecture.yaml for concurrent sprints
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -608,8 +608,12 @@ items:
       - 'Protocol-file rule: one active sprint at a time may change AGENTS-uncompressed.md, AGENTS.md, architecture.yaml'
       - mcp_tools entries for start-sprint and check-sprint-status describe capacity, locking, baseCommit
       - File parses as YAML
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - >-
+        architecture.yaml llm_guidance.sprint_control_rules, protocol_file_rule, integration_rule, mcp_tools,
+        directory_structure, version_control
+      - Parses with js-yaml and yaml (pre-existing parse error in deployment.environment_variables fixed by quoting)
+    updated_at: '2026-12-16T15:58:19Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -621,6 +625,18 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:57:38Z'
+        from: todo
+        to: in-progress
+        reason: Updating architecture.yaml
+        turn_id: REQ-004
+      - at: '2026-12-16T15:58:19Z'
+        from: in-progress
+        to: done
+        reason: >-
+          architecture.yaml states S3/S3a-S3c, amended S4-S6, protocol-file and integration rules; tool entries updated;
+          parses
+        turn_id: REQ-004
   - id: BL-016
     title: Update AGENTS-uncompressed.md for concurrent sprints
     priority: P1

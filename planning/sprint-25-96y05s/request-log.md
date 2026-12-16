@@ -148,3 +148,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
   - check-sprint-status shows 3 of 3, at capacity; completing one allows a new sprint from origin/main.
   - Parallel starts get numbers 1, 2, 3; lock file released.
 - npm test 546/546; main checkout git status unchanged by the run.
+
+### REQ-004 / BL-015 – architecture.yaml (approved in REQ-004)
+- sprint_control_rules: S3 rewritten (configurable limit, default 3); added S3a binding, S3b isolation, S3c shared state; amended S4, S5; added S6 (sprint-named approvals/completion).
+- Added protocol_file_rule (decision 4) and integration_rule (decision 3: rebase onto origin/main + re-validate before handoff).
+- mcp_tools: start-sprint (capacity, lock, numbering, branch base), check-sprint-status, update-sprint-status / complete-sprint (sprint resolution), regenerate-sprint-index (precedence, lock, untracked).
+- directory_structure / version_control: sprint-index.yaml as gitignored cache, sprint-config.yaml, .sprint.lock, baseCommit, integration.
+- Pre-existing defect fixed: architecture.yaml did not parse (LOG_LEVEL / NODE_ENV values contained ": "); values quoted. Now parses with js-yaml and yaml.
