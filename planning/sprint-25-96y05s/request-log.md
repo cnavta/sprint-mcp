@@ -102,3 +102,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New selectAuthoritativeEntries(): one entry per sprint ID; worktree copy wins while active, merged main copy wins otherwise (keeps worktreePath). Fixes the duplicate sprint-21 listing seen at session start.
 - New src/common/sprint-status.ts: TERMINAL_STATUSES = complete, cancelled; active counts now exclude cancelled.
 - Tests: duplicates (active and complete), cancelled, fallback, concurrent updates, concurrent adds. npm test 503/503.
+
+### REQ-004 / BL-007 – Concurrency configuration
+- New src/common/sprint-config.ts (loadSprintConfig, DEFAULT_MAX_ACTIVE_SPRINTS = 3) and src/types/sprint-config.ts; exported from types/index.ts.
+- New planning/sprint-config.yaml with concurrency.maxActiveSprints: 3 (location approved in REQ-004).
+- Invalid values (non-integer, < 1, unparseable) fall back to 3 with a warning. Tests 9/9.
+- BL-006 (P3 stretch) left todo; revisit after P0/P1 items per plan.

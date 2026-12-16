@@ -20,6 +20,9 @@ export type {
   PublicationInfo,
 } from './sprint.js';
 
+// Sprint configuration types
+export type { SprintConfig, SprintConcurrencyConfig } from './sprint-config.js';
+
 // Sprint index types
 export type {
   SprintIndex,

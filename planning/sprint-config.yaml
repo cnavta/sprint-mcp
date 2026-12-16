@@ -1,0 +1,7 @@
+# Sprint configuration (read from the main checkout by sprint-mcp tools)
+#
+# concurrency.maxActiveSprints: maximum number of sprints whose status is not
+# complete or cancelled at the same time (Protocol rule S3). Integer >= 1.
+# Default when omitted: 3. Set to 1 to restore single-sprint operation.
+concurrency:
+  maxActiveSprints: 3
