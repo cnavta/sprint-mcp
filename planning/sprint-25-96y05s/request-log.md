@@ -116,3 +116,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Types: baseCommit on SprintManifest and SprintIndexEntry; regeneration copies it.
 - Tests: replaced obsolete "block second sprint" S3 test with 5 capacity tests, 2 allocation tests (parallel starts, branch-only sprints), 3 base tests; 6 git-utils tests. npm test 526/526.
 - Note: the three items share one file and were committed together as one coherent change.
+
+### REQ-004 / BL-011 – Sprint ID inference (material revision recorded)
+- Finding: the MCP server process runs with cwd = its launch directory (the main checkout in this session), not the agent's worktree, so process.cwd() alone cannot bind a call to a sprint.
+- New src/common/sprint-context.ts: resolveSprintId(args) → explicit sprintId → caller `cwd` argument inside .worktrees/sprint-* → server cwd → the single active sprint → else error listing active sprints.
+- update-sprint-status and complete-sprint use it; schemas in src/index.ts mark sprintId optional and add `cwd`. Unresolvable cases keep the existing "Missing required argument(s)" error prefix, now with the active sprint list.
+- Scope revision: cleanup-sprint/archive-sprint keep explicit sprintId (repo-level main-checkout operations under S3a). Backlog BL-011 acceptance updated with history entry.
+- Tests: sprint-context.test.ts (13); update-sprint-status tests updated for inference (4). npm test 541/541.

@@ -10,6 +10,11 @@
 
 import { join, dirname } from 'path';
 import { logger } from '../common/logger.js';
+import {
+  resolveSprintId,
+  formatActiveSprintList,
+  describeSprintIdSource,
+} from '../common/sprint-context.js';
 import { getProjectRoot } from '../common/project-config.js';
 import { fileExists } from '../common/file-utils.js';
 import { loadSprintIndex } from '../common/sprint-index-manager.js';
@@ -266,12 +271,22 @@ export async function completeSprintTool(
   args?: Record<string, unknown>
 ): Promise<CompleteSprintResult> {
   // Validate required arguments
-  if (!args || !args.sprintId || !args.completionMode) {
+  if (!args || !args.completionMode) {
     throw new Error('Missing required arguments: sprintId, completionMode');
   }
 
+  const resolution = await resolveSprintId(args);
+  if (!resolution.ok) {
+    throw new Error(
+      `Missing required arguments: sprintId (${resolution.reason}).\n${formatActiveSprintList(resolution.active)}`
+    );
+  }
+  if (resolution.source !== 'explicit') {
+    logger.info(`complete-sprint: sprint ${resolution.sprintId} ${describeSprintIdSource(resolution.source)}`);
+  }
+
   const sprintArgs: CompleteSprintArgs = {
-    sprintId: args.sprintId as string,
+    sprintId: resolution.sprintId,
     completionMode: args.completionMode as 'normal' | 'forced',
     pr: args.pr as string | undefined,
   };

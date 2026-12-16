@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:50:44Z'
+  updated_at: '2026-12-16T15:52:52Z'
   status_values:
     - todo
     - in-progress
@@ -416,21 +416,29 @@ items:
   - id: BL-011
     title: Infer sprint ID from the working directory
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
       - BL-002
     blocked_reason: null
     acceptance:
-      - resolveSprintId(args) uses explicit sprintId, else the .worktrees/sprint-* directory containing cwd
+      - >-
+        resolveSprintId(args) order: explicit sprintId, caller-supplied cwd inside .worktrees/sprint-*, server
+        process.cwd(), the single active sprint
       - Ambiguous or unresolvable cases return an error listing active sprints (no guessing)
       - >-
-        Applied to update-sprint-status, complete-sprint, cleanup-sprint, archive-sprint; tool schemas mark sprintId
-        optional with explanation
-      - Unit tests for explicit, inferred, and ambiguous cases
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+        Applied to update-sprint-status and complete-sprint; their schemas mark sprintId optional and add an optional
+        cwd argument
+      - >-
+        cleanup-sprint and archive-sprint keep an explicit sprintId (repo-level operations run from the main checkout
+        per S3a)
+      - Unit tests for explicit, cwd, server-cwd, single-active, and ambiguous cases
+    evidence:
+      - src/common/sprint-context.ts (resolveSprintId, sprintIdFromPath)
+      - update-sprint-status.ts, complete-sprint.ts, index.ts schemas (sprintId optional, cwd added)
+      - sprint-context.test.ts 13 tests; update-sprint-status.test.ts 4 inference tests; npm test 541/541
+    updated_at: '2026-12-16T15:52:52Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -442,6 +450,24 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:50:49Z'
+        from: todo
+        to: in-progress
+        reason: Starting sprint ID inference
+        turn_id: REQ-004
+      - at: '2026-12-16T15:52:52Z'
+        from: in-progress
+        to: in-progress
+        reason: >-
+          Material revision: MCP server cwd is its launch directory (main checkout), not the agent worktree, so
+          inference needs a caller-supplied cwd argument; cleanup/archive excluded because they are repo-level
+          main-checkout operations (S3a)
+        turn_id: REQ-004
+      - at: '2026-12-16T15:52:52Z'
+        from: in-progress
+        to: done
+        reason: Sprint ID inference implemented per revised criteria
+        turn_id: REQ-004
   - id: BL-012
     title: check-sprint-status structured list of active sprints
     priority: P1
