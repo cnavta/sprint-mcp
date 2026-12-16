@@ -1,5 +1,7 @@
 # Deliverable Verification – sprint-25-96y05s
 
+Completion: the human said "Sprint complete" on 2026-12-16 (REQ-008). Normal completion, no accepted exceptions.
+
 Goal: allow up to three sprints to be active at once, each in its own worktree (Phase 1 of `concurrent-sprints-recommendation.md`).
 
 Validation: `validate_deliverable.sh` exits 0. It builds the project, runs 31 suites and 563 tests, and performs 7 repository checks. The negative test (single-active-sprint text added to `CLAUDE.md`) exits 1.
@@ -23,6 +25,7 @@ Validation: `validate_deliverable.sh` exits 0. It builds the project, runs 31 su
 - [x] BL-017 – `CLAUDE.md`: S3–S6, the protocol-file rule, the start procedure, and a "Running Sprints in Parallel" section. Commit 730ae14.
 - [x] BL-018 – `AGENTS.md` regenerated: 38.0% reduction. Validation passes sections, rules, and references, plus 50 of 50 semantic checks. Commits a78a613 and 24d296e.
 - [x] BL-019 – `validate_deliverable.sh`. Commit 8c9450b.
+- [x] BL-021 – `next-sprints-quickstart.md`: a guide for sprint 26 and later. Quoted tool names, arguments and messages were checked against the code. Commit f357d0f (REQ-007).
 - [x] BL-020 – This report, `retro.md`, `key-learnings.md`, the rebase check, and the push. See the manifest and the request log.
 
 ## Partial
@@ -35,6 +38,8 @@ Validation: `validate_deliverable.sh` exits 0. It builds the project, runs 31 su
 
 ## Deviations
 
+- BL-021 (quickstart document) was added at the human's request after the handoff (REQ-007), as a scope amendment.
+- The human asked whether `maxActiveSprints` belongs in `architecture.yaml`. It stays in `planning/sprint-config.yaml`; `architecture.yaml` states the S3 rule and points to that file. No change (REQ-007).
 - BL-006 was planned as deferrable P3. The human chose "Do it now" (REQ-006), and it was delivered.
 - BL-018 was expanded with the human's approval of the work, recorded as a material revision in REQ-005. Running the compressor exposed five pre-existing tooling defects, all fixed:
   - The model ID had been retired, so it moved to the `claude-sonnet-5-5` constant.
@@ -48,6 +53,6 @@ Validation: `validate_deliverable.sh` exits 0. It builds the project, runs 31 su
 
 ## Backlog Reconciliation
 
-- 20 of 20 items are `done`, each with acceptance evidence in `backlog.yaml` history. There are no blockers.
+- 21 of 21 items are `done`, each with acceptance evidence in `backlog.yaml` history. There are no blockers.
 - Known limitation, not in the backlog: `update-sprint-status` cannot set `cancelled`, so a sprint can only be cancelled by editing its manifest. Recorded as FOLLOW-002 in `retro.md`.
 - The running MCP server uses the main checkout's `dist/`. The new behavior takes effect only after merge and rebuild.

@@ -226,3 +226,11 @@ Running compress:all surfaced pre-existing tooling defects, fixed within BL-018 
 ### REQ-007 / BL-021 – Next sprints quickstart
 - Facts gathered (read-only): `gh pr list` (PR #24 open); sprint-24 branch manifest status `complete` via `git show`; `git branch -a --no-merged origin/main`; main checkout `git diff --stat` (local edits to sprint-index.yaml/.backup and .mcp.json); `.mcp.json` runs main checkout dist with SPRINT_ROOT; tool schemas in src/index.ts; quoted messages checked in check-sprint-status.ts and start-sprint.ts.
 - Created planning/sprint-25-96y05s/next-sprints-quickstart.md.
+
+## Request 8 (REQ-008)
+**Timestamp**: 2026-12-16
+**Prompt**: "Sprint complete. Please finalize documents, complete the sprint, then commit and push all changes"
+**Interpretation**: Human completion decision for sprint-25-96y05s (S2), normal mode. Finalize verification-report.md and retro.md (BL-021, completion state), complete via the complete-sprint tool, then commit and push.
+- Finalized verification-report.md (completion line, BL-021, config-location decision, 21/21) and retro.md (outcome summary).
+- `complete-sprint` (sprintId sprint-25-96y05s, mode normal) → success; artifacts validated; manifest status complete, completedAt 2026-12-16T21:59:39.322Z, completionMode normal. Backlog sprint.status → complete.
+- Committed and pushed the completion on the sprint branch. No PR created by the LLM (S14).

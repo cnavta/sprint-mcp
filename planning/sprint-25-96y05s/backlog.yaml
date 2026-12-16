@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T20:48:26Z'
+  updated_at: '2026-12-16T21:59:48Z'
   status_values:
     - todo
     - in-progress
@@ -17,7 +17,7 @@ sprint:
   goal: >-
     Enable up to three sprints to be active at once in separate worktrees (Phase 1 of
     concurrent-sprints-recommendation.md).
-  status: in-progress
+  status: complete
   wip_limit: 1
 items:
   - id: BL-001

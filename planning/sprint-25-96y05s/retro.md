@@ -1,7 +1,7 @@
 # Retrospective – sprint-25-96y05s
 
 ## Outcome Summary
-Goal: allow several sprints to be active at once in separate worktrees (Phase 1). Delivered all 20 backlog items:
+Goal: allow several sprints to be active at once in separate worktrees (Phase 1). Delivered all 21 backlog items (20 planned, plus the BL-021 quickstart):
 - A configurable limit of 3 active sprints
 - A repo lock
 - An untracked, self-healing sprint index that also covers branch-only sprints
@@ -9,7 +9,7 @@ Goal: allow several sprints to be active at once in separate worktrees (Phase 1)
 - Sprint ID inference for the status and completion tools
 - Protocol updates in `architecture.yaml`, `AGENTS-uncompressed.md`, `CLAUDE.md`, and a regenerated `AGENTS.md`
 
-Validation passes: 563 tests plus the repository checks. Phase 2/3 work was deferred by human decision. The sprint awaits human completion. No exceptions were accepted.
+Validation passes: 563 tests plus the repository checks. Phase 2/3 work was deferred by human decision. The human completed the sprint normally ("Sprint complete", REQ-008). No exceptions were accepted. No PR was created by the LLM (S14).
 
 ## Observations
 ### OBS-001 – Sprint index tracked in git blocked concurrent branches

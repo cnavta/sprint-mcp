@@ -5,16 +5,17 @@ goal: Enable multiple sprints to be active at the same time, replacing the
   tooling.
 owner: christophernavta
 createdAt: 2026-12-16T14:17:08.458Z
-status: in-progress
+status: complete
 baseCommit: 269164d4594df9f10b5b76754c52bd73cb6fb785
 links:
   branch: feature/sprint-25-96y05s-concurrent-active-sprints
 notes: Sprint initialized via MCP start-sprint tool
 publication:
   method: manual
-  branchPushedAt: "2026-12-16T16:35:08Z"
-  notes: >-
-    Completion handoff push (git push -u origin). Handoff head
+  branchPushedAt: 2026-12-16T16:35:08Z
+  notes: Completion handoff push (git push -u origin). Handoff head
     72f9bb4f9d1b799c68eaa45cf038253bb579a03b; base unchanged (origin/main =
-    baseCommit, rebase not needed). validate_deliverable.sh exit 0 (563/563).
-    No PR assigned to the LLM (S14).
+    baseCommit, rebase not needed). validate_deliverable.sh exit 0 (563/563). No
+    PR assigned to the LLM (S14).
+completedAt: 2026-12-16T21:59:39.322Z
+completionMode: normal
