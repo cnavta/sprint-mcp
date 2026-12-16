@@ -57,6 +57,16 @@ export interface SprintIndexEntry {
 
   /** Relative path to git worktree (optional) */
   worktreePath?: string;
+
+  /** Commit the sprint branch started from (optional; see SprintManifest.baseCommit) */
+  baseCommit?: string;
+
+  /**
+   * Set to 'branch-only' when the sprint's manifest exists only on a git
+   * branch (no worktree, not merged into the main checkout). manifestPath is
+   * then `<ref>:<path>` and is read with `git show`.
+   */
+  location?: 'branch-only';
 }
 
 /**

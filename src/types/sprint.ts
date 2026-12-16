@@ -61,6 +61,13 @@ export interface SprintManifest {
   /** Current sprint status */
   status: SprintStatus;
 
+  /**
+   * Full SHA of the commit the sprint branch started from (origin/main or
+   * main at sprint start). Used to measure drift from main and to rebase
+   * before handoff (Protocol §2.2, §2.8).
+   */
+  baseCommit?: string;
+
   /** Git and PR links */
   links?: {
     /** GitHub Pull Request URL (optional) */

@@ -82,6 +82,8 @@ Frame Together → LLM Plans → Human Approves → LLM Implements + Commits
     → Human-Defined Release (optional)
 ```
 
+Up to `maxActiveSprints` sprints may run this lifecycle at the same time, each in its own worktree (Rules S3–S3c).
+
 The human owns intent and consequential decisions. The LLM owns faithful execution and evidence within the approved scope. The shared artifacts make the partnership reproducible, reviewable, reversible, and capable of improving over time.
 
 ---
@@ -92,10 +94,15 @@ The human owns intent and consequential decisions. The LLM owns faithful executi
 |------|-------------|
 | **S1** | A sprint begins only when the human explicitly says **“Start sprint”**. |
 | **S2** | A sprint ends only after the LLM has prepared completion evidence and the human says **“Sprint complete.”** Alternatively, the human may say **“Force complete sprint.”** A release is separate and is not required to complete a sprint. |
-| **S3** | Only one sprint may be active at a time. |
-| **S4** | Human prompts related to this repo are included in sprint scope unless the human specifies otherwise. |
-| **S5** | If sprint state is unclear, ask once, then proceed with best judgment inside existing authority. Never bypass a human approval gate or infer a release decision. |
-| **S6** | Human approval is specific to the plan or exception presented. It is not blanket approval for later scope, release, or destructive actions. |
+| **S3** | Multiple sprints may be active at the same time, up to the human-defined limit `concurrency.maxActiveSprints` in `planning/sprint-config.yaml` (default **3**). A sprint is active until its status is `complete` or `cancelled`. Each active sprint has its own worktree, feature branch, and planning directory. |
+| **S3a** | **Binding.** Every agent session works on exactly one sprint: the one whose worktree (`.worktrees/sprint-<id>/`) contains the session's working directory. A session in the main checkout is bound to no sprint and may only perform repo-level operations (start, status, index, archive, cleanup). |
+| **S3b** | **Isolation.** An agent MUST NOT modify another sprint's worktree, branch, or planning artifacts. Information from another sprint is read-only and is cited by sprint ID. |
+| **S3c** | **Shared state.** Repo-level state (sprint index, archive, worktree registry, sprint ID allocation) changes only through sprint-mcp tools, which serialize writes with the repo lock (`planning/.sprint.lock`). The sprint index is a local cache and is never committed. |
+| **S4** | Human prompts related to this repo are included in the scope of the session's **bound sprint** unless the human specifies otherwise. A prompt that names a different sprint is out of scope for this session; the agent says so and does not act on it. |
+| **S5** | If sprint state is unclear, ask once, then proceed with best judgment inside existing authority. If the bound sprint is ambiguous (for example, a session in the main checkout while several sprints are active), ask once which sprint is meant. Never bypass a human approval gate or infer a release decision. |
+| **S6** | Human approval is specific to the plan or exception presented **and to the sprint it names** (or the session's bound sprint). It is not blanket approval for later scope, release, destructive actions, or any other sprint. When more than one sprint is active, `Sprint complete` / `Force complete sprint` must name the sprint ID, or the agent confirms which sprint is meant before acting. |
+
+**Protocol-file rule.** Only one active sprint at a time may change the protocol files (`AGENTS-uncompressed.md`, `AGENTS.md`, `architecture.yaml`). A sprint whose plan changes them MUST confirm during planning that no other active sprint is changing them, and say so in its execution plan.
 
 ---
 
@@ -104,22 +111,25 @@ The human owns intent and consequential decisions. The LLM owns faithful executi
 When a sprint starts, the LLM MUST:
 
 1. **Verify main branch baseline.** Ensure the `main` branch exists (locally or as `origin/main`) and contains at least one commit. This provides a stable baseline for feature branches. If verification fails, do not proceed; notify the human that the main branch must be initialized first.
-2. **Check for active sprints.** Verify no `sprint-manifest.yaml` in `planning/` has a status other than `complete`. If an active sprint is found, do not proceed with a new sprint; notify the human that the active sprint must be completed or force-closed first (Rule S3).
-3. **Generate a sprint ID**
+2. **Check capacity (Rule S3).** Count active sprints (manifests in worktrees, in the main checkout, and on sprint branches whose worktree was removed, whose status is not `complete` or `cancelled`). If the count is at or above `concurrency.maxActiveSprints`, do not start a new sprint; list the active sprints and tell the human that one must be completed or cancelled, or the limit raised (a human decision). Otherwise, list the other active sprints in the start report so the human can see possible overlap.
+3. **Generate a sprint ID under the repo lock (Rule S3c)**
    ```
    sprint-<number>-<short-hash>
    ```
+   `<number>` is one more than the highest sprint number referenced by sprint directories, index entries, and local or remote `feature/sprint-<n>-*` branches. The capacity check, ID allocation, worktree creation, manifest, and index entry happen while holding the repo lock, so two sprints started at the same time can never exceed the limit or receive the same number. The hash keeps IDs unique; the number only orders sprints.
 4. **Create the sprint directory**
    ```
    planning/sprint-<id>/
    ```
-5. **Create a git worktree for sprint isolation**
+5. **Create a git worktree for sprint isolation, always from main**
    ```
-   git worktree add .worktrees/sprint-<id> -b feature/<sprint-id>-<short-description>
+   git fetch origin main            # when an origin remote exists; failure is reported, not fatal
+   git worktree add .worktrees/sprint-<id> -b feature/<sprint-id>-<short-description> origin/main   # or main without a remote
    ```
+   The start point is always `origin/main` (or `main`), never whatever branch the main checkout has checked out. Record the start commit's full SHA as `baseCommit` in the manifest. Basing a sprint on anything else requires explicit human approval.
    **Worktree benefits:**
    - **Isolation**: Each sprint has its own working directory; no branch context switching
-   - **Parallel work**: Main worktree remains on `main`; sprint work happens in `.worktrees/sprint-<id>/`
+   - **Parallel work**: Up to `maxActiveSprints` sprints run side by side, each in its own `.worktrees/sprint-<id>/`; the main checkout is used only for repo-level operations
    - **Clean separation**: No risk of mixing sprint changes with main branch state
    - **Easy cleanup**: Remove worktree after sprint completion
 
@@ -143,18 +153,21 @@ When a sprint starts, the LLM MUST:
 
 9. **Verify the worktree and branch before planning continues.** Record `git branch --show-current`, `git status --short --branch`, and `pwd` results. Implementation MUST NOT begin on the default branch or in a detached HEAD state. The current working directory should be `.worktrees/sprint-<id>/`.
 
-Worktree creation is an initialization requirement, not deferred publication work. If the main worktree has uncommitted changes, they are preserved; the sprint worktree starts clean from the main branch baseline. If the worktree cannot be created, keep the sprint in `planning`, log the blocker, and pause implementation.
+Worktree creation is an initialization requirement, not deferred publication work. If the main worktree has uncommitted changes or is on another branch, nothing in it is carried over; the sprint worktree starts clean from `origin/main` (or `main`) at `baseCommit`. If the worktree cannot be created, keep the sprint in `planning`, log the blocker, and pause implementation.
 
 Example:
 ```bash
 # From repository root (main worktree)
-git worktree add .worktrees/sprint-7-a13b2f -b feature/sprint-7-a13b2f-user-profile-service
+git fetch origin main
+git worktree add .worktrees/sprint-7-a13b2f -b feature/sprint-7-a13b2f-user-profile-service origin/main
 cd .worktrees/sprint-7-a13b2f/
 
 # Verify
 git branch --show-current  # Should show: feature/sprint-7-a13b2f-user-profile-service
 pwd                        # Should show: /path/to/repo/.worktrees/sprint-7-a13b2f
 ```
+
+The `start-sprint` tool performs steps 1–5, 7, and 8 (baseline check, capacity check, locked ID allocation, worktree from main, manifest with `baseCommit`, initial request log, index entry). The agent then performs step 6 (`cd` into the worktree) and step 9.
 
 **Note:** This protocol document (AGENTS-uncompressed.md) is the source of truth. The compressed version (AGENTS.md) will need to be regenerated in a future sprint to reflect these worktree changes.
 
@@ -191,11 +204,18 @@ edit src/tools/example.ts
 
 ### Key Principles
 
-1. **One Working Directory**: All sprint work happens in `.worktrees/sprint-<id>/`
+1. **One Working Directory**: All sprint work happens in `.worktrees/sprint-<id>/` (Rule S3a)
 2. **Relative Paths**: Use worktree-relative paths (e.g., `src/...`, `planning/sprint-<id>/...`)
-3. **No Context Switching**: Never cd back to main repository during sprint
+3. **No Context Switching**: Never cd back to main repository during sprint, and never cd into another sprint's worktree (Rule S3b)
 4. **Complete Commits**: git commit captures both code and planning artifact changes
 5. **Complete PRs**: PR merges both code and planning to main branch
+
+### Repo-Level Operations and Concurrent Sprints
+
+- **Main checkout is shared.** It holds repo-level state used by every sprint: `planning/sprint-index.yaml` (local cache), `planning/sprint-config.yaml`, `planning/.sprint.lock`, and the worktree registry. Change this state only through sprint-mcp tools (Rule S3c); never edit it by hand or commit it from a sprint branch.
+- **Tell tools where you are.** The sprint-mcp server usually runs from the main checkout, so it cannot see the agent's directory. When calling `update-sprint-status` or `complete-sprint`, pass `sprintId` or your worktree path as `cwd`. With several sprints active, a call that names neither is refused rather than guessed.
+- **Shared git state.** The stash stack, refs, and object store are shared by all worktrees. Never use bare `git stash` / `git stash pop`; use a WIP commit, or a tagged stash applied by SHA. Never check out, reset, or delete another sprint's branch.
+- **Runtime resources.** Validation scripts and hooks must not assume they are the only sprint running: avoid fixed ports, container names, or temp paths that another worktree could also use.
 
 ### After PR Merge
 
@@ -452,6 +472,7 @@ goal: "Clear sprint objective"
 owner: "@github-handle or name"
 createdAt: "YYYY-MM-DDTHH:mm:ssZ"
 status: "planning | in-progress | validating | verifying | blocked | ready-for-handoff | complete | cancelled"
+baseCommit: "<full SHA of origin/main or main the branch started from>"
 completionMode: null # null | normal | forced
 blockers: []
 links:
@@ -525,8 +546,13 @@ The **sprint index** (`planning/sprint-index.yaml`) is a derived, regenerable ca
 
 ### Principles
 
-- **Single Source of Truth**: Sprint manifests in `planning/sprint-*/sprint-manifest.yaml` are authoritative
+- **Single Source of Truth**: Sprint manifests (in sprint worktrees and in the main checkout's `planning/`) are authoritative
 - **Derived Cache**: The index is computed from manifests, never manually edited
+- **Local, Not Committed**: The index (and its `.backup`) is gitignored. It exists only in the main checkout and is regenerated automatically when missing, so concurrent sprint branches never carry or conflict on it (Rule S3c)
+- **Resolved from the Main Checkout**: Tools invoked from inside a sprint worktree resolve the project root to the main checkout, so a worktree never gets its own index
+- **One Entry per Sprint**: When a sprint's manifest exists both in its worktree and merged into the main checkout, the worktree copy wins while the sprint is active and the merged copy wins once it is complete or cancelled
+- **Branch-Only Sprints**: A sprint whose worktree was removed before its branch merged still has its manifest on its branch (local, or remote-tracking such as `origin/feature/sprint-<id>-...`). The index reads that manifest from git without checking it out, marks the entry `location: branch-only` with `manifestPath` as `<ref>:<path>`, and counts it toward the S3 limit until its status is `complete` or `cancelled`. Branches without a manifest are ignored
+- **Serialized Updates**: Every index read–modify–write runs under the repo lock, so concurrent sessions cannot lose each other's updates
 - **Regenerable**: Can be rebuilt from manifests at any time without data loss
 - **Atomic Updates**: Manifest updated first (authoritative), then index (derived)
 - **Non-Fatal Failures**: Index update failures are logged but don't block operations (can regenerate)
@@ -579,7 +605,7 @@ The regeneration tool is the universal recovery mechanism. It includes validatio
 version: "1.0"
 generatedAt: "2026-07-31T12:00:00Z"
 totalSprints: 5
-activeSprints: 1
+activeSprints: 1   # status not complete or cancelled
 completedSprints: 4
 
 sprints:
@@ -595,6 +621,7 @@ sprints:
     branch: "feature/sprint-1-abc123-title"
     pr: "https://github.com/owner/repo/pull/123" # optional
     worktreePath: ".worktrees/sprint-1-abc123"   # optional
+    baseCommit: "<sha>"                          # optional
 
 statistics:
   byStatus:
@@ -691,6 +718,11 @@ Before ANY implementation begins, the LLM prepares the plan and the human exerci
 
 ## Dependencies
 - External systems, credentials, services
+
+## Concurrent Sprints
+- Other active sprints at planning time (from check-sprint-status)
+- Known overlap with their work, if any
+- Whether this sprint changes protocol files, and confirmation that no other active sprint does (Protocol-file rule)
 
 ## Definition of Done
 - MUST reference project-wide DoD unless explicitly overridden
@@ -874,8 +906,9 @@ The completion handoff transfers validated sprint work from the LLM to the human
 1. Confirm the branch contains only approved sprint changes.
 2. Update the sprint artifacts with final evidence.
 3. Create a final intent-focused commit if completion artifacts changed after the last coherent commit.
-4. Push the feature branch. This is the default first push unless the human approved another cadence.
-5. Give the human the branch, head commit, validation result, known exceptions, and a concise completion recommendation.
+4. **Integrate with the latest main.** Fetch `origin main`. If main has moved past the branch's base, rebase the branch onto `origin/main`. Resolve conflicts only within approved scope; a conflict that needs a decision outside it goes back to the human. Re-run `validate_deliverable.sh` and record the new base commit and validation result in `request-log.md` and the manifest (`baseCommit`). Concurrent sprints integrate through main one merge at a time: the first to merge wins and later sprints rebase.
+5. Push the feature branch. This is the default first push unless the human approved another cadence.
+6. Give the human the branch, head commit, base commit, validation result, known exceptions, and a concise completion recommendation.
 
 Pushing means the LLM considers the approved sprint work ready for human review. It does not mark the sprint `complete`; only the human can do that.
 
@@ -951,7 +984,7 @@ A sprint officially completes only when:
 - `verification-report.md`, `retro.md`, and `key-learnings.md` exist
 - The human says `Sprint complete` or `Force complete sprint`
 
-After the human's declaration, the LLM records it, changes the manifest status to `complete`, and reports the final state. It does not perform a release.
+After the human's declaration, the LLM records it, changes the manifest status to `complete`, and reports the final state. It does not perform a release. When more than one sprint is active, the declaration applies only to the sprint it names (Rule S6); if it names none, the LLM confirms which sprint is meant before changing any status.
 
 - Use `completionMode: normal` when the human says `Sprint complete`.
 - Use `completionMode: forced` when the human says `Force complete sprint`.
@@ -987,6 +1020,8 @@ git worktree remove .worktrees/sprint-<id> --force
 Use `--force` only after confirming with the human that uncommitted changes can be discarded. Document the cleanup action in the sprint's `request-log.md` before removal.
 
 **Note**: The sprint directory `planning/sprint-<id>/` remains in the repository as the permanent record. Only the `.worktrees/sprint-<id>/` working directory is removed.
+
+**Concurrent sprints**: cleanup and archive run from the main checkout and act only on the sprint they name. Keep a sprint's worktree until its PR has merged; while the PR is open, the worktree is the only local copy of the sprint's planning artifacts.
 
 ## 2.9.1 Learning Artifacts for Future Extraction
 

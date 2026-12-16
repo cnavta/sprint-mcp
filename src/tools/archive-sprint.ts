@@ -455,7 +455,7 @@ export async function archiveSprintTool(
       },
     ];
 
-    let blockText = `❌ Archival blocked by pre-archive hook\n\n`;
+    let blockText = `❌ Sprint ${sprintId}: Archival blocked by pre-archive hook\n\n`;
     blockText += `**Sprint**: ${sprintId}\n\n`;
     blockText += `**Hook Error**:\n${preHookResult.stderr || preHookResult.error}\n\n`;
     blockText += `Fix the issues reported by the hook and try again.\n\n`;
@@ -487,7 +487,7 @@ export async function archiveSprintTool(
       content: [
         {
           type: 'text',
-          text: `❌ Failed to move sprint to archive\n\nError: ${errorMessage}\n\nThe sprint directory could not be moved. Please check file system permissions.`,
+          text: `❌ Sprint ${sprintId}: Failed to move sprint to archive\n\nError: ${errorMessage}\n\nThe sprint directory could not be moved. Please check file system permissions.`,
         },
       ],
       isError: true,
@@ -506,7 +506,7 @@ export async function archiveSprintTool(
       content: [
         {
           type: 'text',
-          text: `⚠️  Sprint moved but index update failed\n\nError: ${errorMessage}\n\nThe sprint was moved to archive but sprint-index.yaml was not updated.\nRun: npm run sprint:index:regenerate`,
+          text: `⚠️  Sprint ${sprintId} moved but index update failed\n\nError: ${errorMessage}\n\nThe sprint was moved to archive but sprint-index.yaml was not updated.\nRun: npm run sprint:index:regenerate`,
         },
       ],
       isError: true,

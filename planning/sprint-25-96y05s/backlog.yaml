@@ -1,0 +1,906 @@
+meta:
+  backlog_id: sprint-25-96y05s-backlog
+  updated_at: '2026-12-16T21:59:48Z'
+  status_values:
+    - todo
+    - in-progress
+    - blocked
+    - done
+    - deferred
+    - cancelled
+  approval_values:
+    - not-required
+    - pending
+    - approved
+sprint:
+  id: sprint-25-96y05s
+  goal: >-
+    Enable up to three sprints to be active at once in separate worktrees (Phase 1 of
+    concurrent-sprints-recommendation.md).
+  status: complete
+  wip_limit: 1
+items:
+  - id: BL-001
+    title: Rebase sprint branch onto origin/main and record baseCommit
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - git merge-base --is-ancestor origin/main HEAD succeeds
+      - Commit b68bb14 (feature/next) is not in the branch history
+      - sprint-manifest.yaml has baseCommit set to the origin/main SHA used
+      - Rebase and new base recorded in request-log.md
+    evidence:
+      - baseCommit 269164d4594df9f10b5b76754c52bd73cb6fb785
+      - 'git merge-base --is-ancestor origin/main HEAD: ok'
+      - planning/sprint-25-96y05s/sprint-manifest.yaml
+    updated_at: '2026-12-16T15:41:50Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:41:40Z'
+        from: todo
+        to: in-progress
+        reason: Starting rebase onto origin/main
+        turn_id: REQ-004
+      - at: '2026-12-16T15:41:50Z'
+        from: in-progress
+        to: done
+        reason: Rebased; all acceptance criteria verified
+        turn_id: REQ-004
+  - id: BL-002
+    title: Single project-root resolver that maps a worktree to the main checkout
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-001
+    blocked_reason: null
+    acceptance:
+      - path-utils.ts and project-config.ts share one getProjectRoot/getPlanningDir implementation
+      - 'Order: SPRINT_ROOT, then main checkout via git --git-common-dir when inside a worktree, then process.cwd()'
+      - Unit tests cover all three branches, including a real temporary worktree
+      - Existing imports compile unchanged; npm test passes
+    evidence:
+      - src/common/project-config.ts (resolveMainCheckout, getProjectRoot)
+      - src/common/path-utils.ts now re-exports project-config
+      - 'project-config.test.ts: 6 new worktree tests; npm test 485/485'
+    updated_at: '2026-12-16T15:43:11Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:41:53Z'
+        from: todo
+        to: in-progress
+        reason: Starting resolver unification
+        turn_id: REQ-004
+      - at: '2026-12-16T15:43:11Z'
+        from: in-progress
+        to: done
+        reason: Resolver unified; worktree resolution tested
+        turn_id: REQ-004
+  - id: BL-003
+    title: Remove sprint index and its backups from git; add them to .gitignore
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-002
+    blocked_reason: null
+    acceptance:
+      - git ls-files planning | grep -E 'sprint-index.*\.(yaml|backup)$' returns nothing
+      - .gitignore covers planning/sprint-index.yaml, *.backup variants, and *.tmp
+      - Local index files are still on disk and regenerable
+      - planning/archive/2026/sprint-4-d9e2f1/sprint-index-architecture.md (a doc, not the cache) is still tracked
+    evidence:
+      - git ls-files planning | grep -E 'sprint-index.*\.(yaml|backup)$' -> empty
+      - .gitignore (sprint index block)
+      - sprint-index-manager.ts loadSprintIndex regenerates when missing; 2 new tests; npm test 487/487
+    updated_at: '2026-12-16T15:44:06Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:43:18Z'
+        from: todo
+        to: in-progress
+        reason: Starting index de-tracking
+        turn_id: REQ-004
+      - at: '2026-12-16T15:44:06Z'
+        from: in-progress
+        to: done
+        reason: Index untracked and gitignored; missing index self-regenerates
+        turn_id: REQ-004
+  - id: BL-004
+    title: Repo-level advisory lock utility (src/common/repo-lock.ts)
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-002
+    blocked_reason: null
+    acceptance:
+      - >-
+        withRepoLock(name, fn) acquires planning/.sprint.lock exclusively (wx) and always releases it, including when fn
+        throws
+      - Lock file records pid, host, acquiredAt, operation
+      - Waits with backoff up to a configurable timeout, then fails with a clear error naming the holder
+      - Stale lock (dead pid or older than 10 min) is reclaimed and logged
+      - 'Unit tests: exclusivity under parallel callers, release on throw, timeout, stale reclaim'
+      - planning/.sprint.lock is gitignored
+    evidence:
+      - src/common/repo-lock.ts
+      - src/common/__tests__/repo-lock.test.ts (10 tests)
+      - '.gitignore: planning/.sprint.lock'
+    updated_at: '2026-12-16T15:45:33Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:45:33Z'
+        from: todo
+        to: in-progress
+        reason: Implementing repo lock
+        turn_id: REQ-004
+      - at: '2026-12-16T15:45:33Z'
+        from: in-progress
+        to: done
+        reason: Lock implemented with exclusivity, release-on-throw, timeout, stale reclaim, re-entrancy
+        turn_id: REQ-004
+  - id: BL-005
+    title: Locked index read-modify-write and rule for which manifest copy wins
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-003
+      - BL-004
+    blocked_reason: null
+    acceptance:
+      - addSprintToIndex, updateSprintInIndex, updateSprintIndexPath, regenerateSprintIndex run inside withRepoLock
+      - >-
+        Regeneration groups manifests by sprint ID: worktree copy wins for non-terminal sprints, main-checkout copy wins
+        for terminal ones
+      - 'Test: same sprint ID present in worktree and main produces exactly one index entry'
+      - 'Test: two concurrent updateSprintInIndex calls both persist (no lost update)'
+    evidence:
+      - src/common/sprint-index-manager.ts (withRepoLock wrappers, selectAuthoritativeEntries)
+      - src/common/sprint-status.ts (TERMINAL_STATUSES)
+      - 'sprint-index-manager.test.ts: 6 concurrency tests; npm test 503/503'
+    updated_at: '2026-12-16T15:46:51Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:45:42Z'
+        from: todo
+        to: in-progress
+        reason: Starting locked index + precedence
+        turn_id: REQ-004
+      - at: '2026-12-16T15:46:51Z'
+        from: in-progress
+        to: done
+        reason: Index writes locked; one entry per sprint ID; cancelled not active
+        turn_id: REQ-004
+  - id: BL-006
+    title: Index lists sprints that exist only as a branch (stretch goal)
+    priority: P3
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-005
+    blocked_reason: null
+    acceptance:
+      - 'Sprint branches with no worktree and no merged manifest appear with location: branch-only'
+      - Unit test with a temporary repo
+    evidence:
+      - src/__tests__/integration/branch-only-sprints.test.ts 9/9
+      - npm test 563/563; validate_deliverable.sh exit 0
+      - 'Real repo dry run: no branch-only entries, 1 active (sprint-25)'
+    updated_at: '2026-12-16T16:33:13Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:31:01Z'
+        from: todo
+        to: in-progress
+        reason: Human chose to implement BL-006 now
+        turn_id: REQ-006
+      - at: '2026-12-16T16:33:13Z'
+        from: in-progress
+        to: done
+        reason: Branch-only sprints indexed and counted toward S3
+        turn_id: REQ-006
+  - id: BL-007
+    title: Concurrency config loader (planning/sprint-config.yaml)
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-002
+    blocked_reason: null
+    acceptance:
+      - loadSprintConfig() returns concurrency.maxActiveSprints, default 3 when the file or key is missing
+      - Invalid values (non-integer or less than 1) fall back to default with a warning
+      - Types added to src/types; unit tests for missing, valid, invalid
+    evidence:
+      - src/common/sprint-config.ts, src/types/sprint-config.ts
+      - 'planning/sprint-config.yaml (maxActiveSprints: 3)'
+      - sprint-config.test.ts 9/9
+    updated_at: '2026-12-16T15:47:26Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:46:57Z'
+        from: todo
+        to: in-progress
+        reason: Starting config loader
+        turn_id: REQ-004
+      - at: '2026-12-16T15:47:26Z'
+        from: in-progress
+        to: done
+        reason: Config loader with default 3 and validation
+        turn_id: REQ-004
+  - id: BL-008
+    title: start-sprint structured capacity check
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-005
+      - BL-007
+    blocked_reason: null
+    acceptance:
+      - Substring match on check-sprint-status output removed from start-sprint.ts
+      - Active = manifests with status not in {complete, cancelled}
+      - Starts when active < maxActiveSprints and lists other active sprints in the response
+      - Refuses when active >= maxActiveSprints and lists active sprints with worktree paths
+      - Unit tests for 0, 2, and 3 active with limit 3
+    evidence:
+      - src/tools/start-sprint.ts reserveSprint() step 1
+      - start-sprint.test.ts 'Concurrent sprints (S3 capacity, BL-008)' 5 tests
+    updated_at: '2026-12-16T15:50:44Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:47:48Z'
+        from: todo
+        to: in-progress
+        reason: Starting capacity check
+        turn_id: REQ-004
+      - at: '2026-12-16T15:50:44Z'
+        from: in-progress
+        to: done
+        reason: Structured capacity check under lock replaces substring match
+        turn_id: REQ-004
+  - id: BL-009
+    title: start-sprint sprint ID allocation under the lock
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-004
+      - BL-008
+    blocked_reason: null
+    acceptance:
+      - Next number = max over manifest dirs, index entries, and local+remote sprint branches, plus 1
+      - Allocation, worktree creation, and index insert happen inside one withRepoLock
+      - 'Test: two parallel startSprintTool calls yield distinct sprint numbers'
+      - 'Test: a sprint existing only as a remote branch is counted'
+    evidence:
+      - start-sprint.ts allocateSprintNumber(); git-utils.ts listSprintBranchNumbers()
+      - start-sprint.test.ts parallel-start and remote-branch tests; git-utils.test.ts 2 tests
+    updated_at: '2026-12-16T15:50:44Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:50:44Z'
+        from: todo
+        to: in-progress
+        reason: Allocation implemented together with BL-008 in reserveSprint
+        turn_id: REQ-004
+      - at: '2026-12-16T15:50:44Z'
+        from: in-progress
+        to: done
+        reason: Number = max(dirs, index, local+remote branches)+1 inside start-sprint lock
+        turn_id: REQ-004
+  - id: BL-010
+    title: Create worktree from explicit main base and record baseCommit
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-009
+    blocked_reason: null
+    acceptance:
+      - >-
+        createWorktree takes a base ref; start-sprint fetches origin main (non-fatal on failure) and uses origin/main,
+        else main
+      - New sprint branch's parent is the main tip even when the main checkout is on another branch
+      - Manifest includes baseCommit (full SHA); manifest type updated
+      - Unit and integration tests
+    evidence:
+      - git-utils.ts resolveSprintBase(), createWorktree(baseRef)
+      - 'types: SprintManifest.baseCommit, SprintIndexEntry.baseCommit'
+      - start-sprint.test.ts 3 base tests; git-utils.test.ts 4 tests; npm test 526/526
+    updated_at: '2026-12-16T15:50:44Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:50:44Z'
+        from: todo
+        to: in-progress
+        reason: Base resolution implemented together with BL-008
+        turn_id: REQ-004
+      - at: '2026-12-16T15:50:44Z'
+        from: in-progress
+        to: done
+        reason: Worktree created from origin/main (fetched) or main; baseCommit in manifest and index
+        turn_id: REQ-004
+  - id: BL-011
+    title: Infer sprint ID from the working directory
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-002
+    blocked_reason: null
+    acceptance:
+      - >-
+        resolveSprintId(args) order: explicit sprintId, caller-supplied cwd inside .worktrees/sprint-*, server
+        process.cwd(), the single active sprint
+      - Ambiguous or unresolvable cases return an error listing active sprints (no guessing)
+      - >-
+        Applied to update-sprint-status and complete-sprint; their schemas mark sprintId optional and add an optional
+        cwd argument
+      - >-
+        cleanup-sprint and archive-sprint keep an explicit sprintId (repo-level operations run from the main checkout
+        per S3a)
+      - Unit tests for explicit, cwd, server-cwd, single-active, and ambiguous cases
+    evidence:
+      - src/common/sprint-context.ts (resolveSprintId, sprintIdFromPath)
+      - update-sprint-status.ts, complete-sprint.ts, index.ts schemas (sprintId optional, cwd added)
+      - sprint-context.test.ts 13 tests; update-sprint-status.test.ts 4 inference tests; npm test 541/541
+    updated_at: '2026-12-16T15:52:52Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:50:49Z'
+        from: todo
+        to: in-progress
+        reason: Starting sprint ID inference
+        turn_id: REQ-004
+      - at: '2026-12-16T15:52:52Z'
+        from: in-progress
+        to: in-progress
+        reason: >-
+          Material revision: MCP server cwd is its launch directory (main checkout), not the agent worktree, so
+          inference needs a caller-supplied cwd argument; cleanup/archive excluded because they are repo-level
+          main-checkout operations (S3a)
+        turn_id: REQ-004
+      - at: '2026-12-16T15:52:52Z'
+        from: in-progress
+        to: done
+        reason: Sprint ID inference implemented per revised criteria
+        turn_id: REQ-004
+  - id: BL-012
+    title: check-sprint-status structured list of active sprints
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-007
+      - BL-010
+    blocked_reason: null
+    acceptance:
+      - 'Lists every active sprint: id, title, status, worktree, branch, baseCommit, commits behind main'
+      - Reports active/limit and warns (not errors) when over capacity
+      - No 'S3 violation' language for multiple active sprints
+      - Tests updated and added
+    evidence:
+      - src/tools/check-sprint-status.ts (formatActiveSprint, capacity messages)
+      - sprint-index-manager.ts buildSprintIndex() read-only; git-utils.ts commitsBehindMain()
+      - check-sprint-status.test.ts 4 new concurrency tests; npm test 544/544
+    updated_at: '2026-12-16T15:55:28Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:52:55Z'
+        from: todo
+        to: in-progress
+        reason: Starting structured status
+        turn_id: REQ-004
+      - at: '2026-12-16T15:55:28Z'
+        from: in-progress
+        to: done
+        reason: Status lists active sprints with base, drift, capacity; over-capacity is a warning
+        turn_id: REQ-004
+  - id: BL-013
+    title: Update S3 references in tool responses and protocol phase map
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-008
+      - BL-012
+    blocked_reason: null
+    acceptance:
+      - grep -rn 'Only one sprint\|single active sprint' src returns nothing outside tests that assert removal
+      - Compliance footers cite S3 (capacity) and S3a-S3c where relevant
+      - Every tool acting on one sprint names that sprint ID in its first line
+    evidence:
+      - grep -rni 'only one sprint|single active sprint' src (non-test) -> none
+      - >-
+        update-sprint-status.ts, complete-sprint.ts, archive-sprint.ts messages; response-composer.ts and
+        semantic-extractor.ts examples
+      - npm test 544/544
+    updated_at: '2026-12-16T15:56:38Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:55:32Z'
+        from: todo
+        to: in-progress
+        reason: Starting S3 text cleanup
+        turn_id: REQ-004
+      - at: '2026-12-16T15:56:38Z'
+        from: in-progress
+        to: done
+        reason: No single-sprint wording left in src; single-sprint tool messages name the sprint
+        turn_id: REQ-004
+  - id: BL-014
+    title: 'Integration test: concurrent sprints end to end'
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-010
+      - BL-011
+      - BL-012
+    blocked_reason: null
+    acceptance:
+      - Temporary repo with bare origin; main checkout on a non-main branch
+      - Starts 3 sprints, all based on main; 4th refused
+      - Index regenerated with 3 active and no duplicates; no index file changes inside any worktree
+      - Status updates from inside two different worktrees each change only their own manifest
+    evidence:
+      - src/__tests__/integration/concurrent-sprints.test.ts (2 tests)
+      - npm test 546/546
+    updated_at: '2026-12-16T15:57:34Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:57:07Z'
+        from: todo
+        to: in-progress
+        reason: Writing end-to-end test
+        turn_id: REQ-004
+      - at: '2026-12-16T15:57:34Z'
+        from: in-progress
+        to: done
+        reason: End-to-end concurrency test passes
+        turn_id: REQ-004
+  - id: BL-015
+    title: Update architecture.yaml for concurrent sprints
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-008
+    blocked_reason: null
+    acceptance:
+      - >-
+        sprint_control_rules: S3 (configurable limit, default 3), S3a binding, S3b isolation, S3c shared state; S4/S5/S6
+        amended
+      - 'Protocol-file rule: one active sprint at a time may change AGENTS-uncompressed.md, AGENTS.md, architecture.yaml'
+      - mcp_tools entries for start-sprint and check-sprint-status describe capacity, locking, baseCommit
+      - File parses as YAML
+    evidence:
+      - >-
+        architecture.yaml llm_guidance.sprint_control_rules, protocol_file_rule, integration_rule, mcp_tools,
+        directory_structure, version_control
+      - Parses with js-yaml and yaml (pre-existing parse error in deployment.environment_variables fixed by quoting)
+    updated_at: '2026-12-16T15:58:19Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:57:38Z'
+        from: todo
+        to: in-progress
+        reason: Updating architecture.yaml
+        turn_id: REQ-004
+      - at: '2026-12-16T15:58:19Z'
+        from: in-progress
+        to: done
+        reason: >-
+          architecture.yaml states S3/S3a-S3c, amended S4-S6, protocol-file and integration rules; tool entries updated;
+          parses
+        turn_id: REQ-004
+  - id: BL-016
+    title: Update AGENTS-uncompressed.md for concurrent sprints
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-015
+    blocked_reason: null
+    acceptance:
+      - §2.1 rules match architecture.yaml
+      - '§2.2 start: capacity check, locked allocation, explicit main base, baseCommit'
+      - '§2.2.1: main checkout allowed only for repo-level MCP operations; bare git stash forbidden'
+      - >-
+        §2.3.2: index is a local cache that is not committed, resolved from the main checkout, with the
+        manifest-precedence rule
+      - '§2.8: rebase onto latest main and re-run validation before push'
+      - '§2.9: completion declarations name the sprint when more than one is active'
+      - Manifest schema includes baseCommit
+    evidence:
+      - >-
+        AGENTS-uncompressed.md §2 intro, §2.1 (S3, S3a-S3c, S4-S6, protocol-file rule), §2.2 steps 2/3/5 + tool note,
+        §2.2.1 repo-level ops + stash rule, manifest schema baseCommit, §2.3.2 principles + schema, §2.4 Concurrent
+        Sprints plan section, §2.8 step 4 rebase, §2.9 sprint-named completion + cleanup note
+      - npm test 546/546
+    updated_at: '2026-12-16T15:59:36Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:59:04Z'
+        from: todo
+        to: in-progress
+        reason: Updating protocol source
+        turn_id: REQ-004
+      - at: '2026-12-16T15:59:36Z'
+        from: in-progress
+        to: done
+        reason: Protocol source updated for concurrent sprints
+        turn_id: REQ-004
+  - id: BL-017
+    title: Update CLAUDE.md sprint control and start procedure
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-016
+    blocked_reason: null
+    acceptance:
+      - S3 text and Sprint Start Procedure match AGENTS-uncompressed.md (worktree model, capacity, base)
+      - No remaining 'Only one sprint may be active' text
+    evidence:
+      - CLAUDE.md Sprint Control Rules, Sprint Start Procedure, new 'Running Sprints in Parallel' section
+      - grep -i 'only one sprint' CLAUDE.md -> none
+    updated_at: '2026-12-16T15:59:57Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:59:50Z'
+        from: todo
+        to: in-progress
+        reason: Updating CLAUDE.md
+        turn_id: REQ-004
+      - at: '2026-12-16T15:59:57Z'
+        from: in-progress
+        to: done
+        reason: CLAUDE.md matches protocol for S3-S6, start procedure, parallel sprints
+        turn_id: REQ-004
+  - id: BL-018
+    title: Recompress AGENTS.md and validate it
+    priority: P2
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-016
+    blocked_reason: null
+    acceptance:
+      - npm run compress:all completes
+      - compress:validate passes
+      - AGENTS.md reflects S3/S3a-S3c and the rebase handoff step
+      - Compression pipeline runs on a supported model (claude-sonnet-4-5-20250929 retired 2026-11-30)
+      - AGENTS.md cites only reference files that exist and are not deprecated; validator enforces this
+    evidence:
+      - 'npm run compress:all exit 0; validation-report: sections/rules/references PASS, semantic 50/50'
+      - src/compression/model.ts, reference-files.ts, validation-engine.ts, config.ts, config/compression-config.json
+      - AGENTS.md (38.0% reduction)
+    updated_at: '2026-12-16T16:27:57Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:00:02Z'
+        from: todo
+        to: in-progress
+        reason: Investigating compression tooling
+        turn_id: REQ-004
+      - at: '2026-12-16T16:00:17Z'
+        from: in-progress
+        to: blocked
+        reason: >-
+          compress:all calls the Anthropic API (src/compression/*.ts via @ai-sdk/anthropic) and ANTHROPIC_API_KEY is not
+          set; AGENTS.md must not be edited by hand
+        turn_id: REQ-004
+      - at: '2026-12-16T16:14:29Z'
+        from: blocked
+        to: in-progress
+        reason: Human provided API key for compression run
+        turn_id: REQ-005
+      - at: '2026-12-16T16:27:57Z'
+        from: in-progress
+        to: in-progress
+        reason: >-
+          Material revision: running compress:all exposed four pre-existing tooling defects that blocked a correct
+          AGENTS.md - retired model id, section check not ignoring markdown emphasis, compressor inventing reference
+          file names, and config resolved from main checkout after BL-002. Fixed within BL-018.
+        turn_id: REQ-005
+      - at: '2026-12-16T16:27:57Z'
+        from: in-progress
+        to: done
+        reason: AGENTS.md regenerated and validated
+        turn_id: REQ-005
+  - id: BL-019
+    title: Create validate_deliverable.sh
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-014
+      - BL-018
+    blocked_reason: null
+    acceptance:
+      - Executable; runs npm ci, npm run build, npm test
+      - Asserts sprint index files are untracked
+      - Asserts no single-active-sprint text remains in architecture.yaml, AGENTS-uncompressed.md, AGENTS.md, CLAUDE.md
+      - Exits non-zero on any failure; passes locally
+    evidence:
+      - planning/sprint-25-96y05s/validate_deliverable.sh exit 0 (build, 554/554 tests, 7 repo checks)
+      - 'Negative test: forbidden S3 text in CLAUDE.md -> exit 1'
+    updated_at: '2026-12-16T16:29:20Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:28:02Z'
+        from: todo
+        to: in-progress
+        reason: Writing validation script
+        turn_id: REQ-005
+      - at: '2026-12-16T16:29:20Z'
+        from: in-progress
+        to: done
+        reason: Validation script passes; negative test fails as expected
+        turn_id: REQ-005
+  - id: BL-020
+    title: 'Completion handoff: verification, retro, learnings, rebase, push'
+    priority: P1
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-019
+    blocked_reason: null
+    acceptance:
+      - verification-report.md reconciles every backlog item
+      - retro.md and key-learnings.md follow §2.9.1 structure
+      - Branch rebased onto latest origin/main, validate_deliverable.sh re-run green
+      - Branch pushed; push recorded in sprint-manifest.yaml
+    evidence:
+      - Push of 72f9bb4 to origin succeeded; manifest publication.branchPushedAt
+      - Rebase no-op (origin/main = baseCommit); validate exit 0 (563/563)
+    updated_at: '2026-12-16T16:35:08Z'
+    history:
+      - at: '2026-12-16T15:10:24Z'
+        from: null
+        to: todo
+        reason: Created from Phase 1 implementation plan
+        turn_id: REQ-003
+      - at: '2026-12-16T15:41:34Z'
+        from: todo
+        to: todo
+        reason: REQ-004
+        turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:33:25Z'
+        from: todo
+        to: in-progress
+        reason: Writing completion artifacts
+        turn_id: REQ-006
+      - at: '2026-12-16T16:35:08Z'
+        from: in-progress
+        to: done
+        reason: Handoff pushed
+        turn_id: REQ-006
+  - id: BL-021
+    title: Quickstart document for the next sprints
+    priority: P2
+    status: done
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-019
+    blocked_reason: null
+    acceptance:
+      - planning/sprint-25-96y05s/next-sprints-quickstart.md exists
+      - Tool names, arguments, messages, and limits match the code
+      - Defers to architecture.yaml / AGENTS-uncompressed.md / CLAUDE.md as authoritative
+    evidence:
+      - planning/sprint-25-96y05s/next-sprints-quickstart.md
+      - >-
+        Quoted messages checked in check-sprint-status.ts and start-sprint.ts; gh pr list; git show of sprint-24 branch
+        manifest
+    updated_at: '2026-12-16T20:48:26Z'
+    history:
+      - at: '2026-12-16T20:48:26Z'
+        from: null
+        to: todo
+        reason: Human requested a quickstart for the next sprints (scope amendment)
+        turn_id: REQ-007
+      - at: '2026-12-16T20:48:26Z'
+        from: todo
+        to: done
+        reason: Quickstart written and checked against code
+        turn_id: REQ-007

@@ -4,9 +4,10 @@
  * Provides git operations for sprint workflow, including main branch baseline verification
  */
 
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 import { logger } from './logger.js';
 import { getWorktreeDir } from './path-utils.js';
+import { getProjectRoot } from './project-config.js';
 
 /**
  * Result of main branch verification
@@ -190,12 +191,19 @@ export function listWorktrees(): WorktreeInfo[] {
  *
  * @param path - Path where worktree should be created
  * @param branchName - Name of the branch to create
+ * @param baseRef - Commit-ish the new branch starts from. When omitted, git
+ *   uses the main checkout's current HEAD (whatever branch it has checked
+ *   out), so sprint callers should always pass one (see resolveSprintBase).
  * @returns true if successful, false otherwise
  */
-export function createWorktree(path: string, branchName: string): boolean {
+export function createWorktree(path: string, branchName: string, baseRef?: string): boolean {
   try {
-    logger.info(`Creating worktree at ${path} with branch ${branchName}`);
-    execSync(`git worktree add "${path}" -b "${branchName}"`, { encoding: 'utf-8', stdio: 'pipe' });
+    logger.info(`Creating worktree at ${path} with branch ${branchName}${baseRef ? ` from ${baseRef}` : ''}`);
+    const args = ['worktree', 'add', path, '-b', branchName];
+    if (baseRef) {
+      args.push(baseRef);
+    }
+    execFileSync('git', args, { encoding: 'utf-8', stdio: 'pipe', cwd: getProjectRoot() });
     logger.info(`Worktree created successfully: ${path}`);
     return true;
   } catch (err) {
@@ -255,4 +263,159 @@ export function getCurrentBranch(): string | null {
     logger.error('Failed to get current branch', err);
     return null;
   }
+}
+
+/**
+ * Base a new sprint branch starts from
+ */
+export interface SprintBase {
+  /** Ref used as the start point (e.g. "origin/main" or "main") */
+  ref: string;
+  /** Full commit SHA of the start point */
+  sha: string;
+  /** Whether `git fetch origin main` succeeded before resolving */
+  fetched: boolean;
+  /** Non-fatal problem worth surfacing (e.g. fetch failed) */
+  warning?: string;
+}
+
+/**
+ * Run git in the project root, returning trimmed stdout or null on failure
+ */
+function gitOutput(args: string[], timeoutMs = 15_000): string | null {
+  try {
+    return execFileSync('git', args, {
+      cwd: getProjectRoot(),
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: timeoutMs,
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve the start point for a new sprint branch
+ *
+ * Sprints always branch from main, never from whatever the main checkout has
+ * checked out (Protocol §2.2). When an `origin` remote exists, `origin/main`
+ * is fetched first (failure is non-fatal and reported) and preferred;
+ * otherwise local `main` is used.
+ *
+ * @returns The base ref and its SHA, or null if neither ref resolves
+ */
+export function resolveSprintBase(): SprintBase | null {
+  let fetched = false;
+  let warning: string | undefined;
+
+  if (gitOutput(['remote', 'get-url', 'origin']) !== null) {
+    fetched = gitOutput(['fetch', '--quiet', 'origin', 'main'], 60_000) !== null;
+    if (!fetched) {
+      warning = 'Could not fetch origin/main; using the last fetched origin/main (may be stale)';
+      logger.warn(warning);
+    }
+    const sha = gitOutput(['rev-parse', '--verify', '--quiet', 'origin/main^{commit}']);
+    if (sha) {
+      logger.info(`Sprint base: origin/main @ ${sha}`);
+      return { ref: 'origin/main', sha, fetched, warning };
+    }
+  }
+
+  const sha = gitOutput(['rev-parse', '--verify', '--quiet', 'main^{commit}']);
+  if (sha) {
+    logger.info(`Sprint base: main @ ${sha}`);
+    return { ref: 'main', sha, fetched, warning };
+  }
+
+  logger.error('Could not resolve a sprint base (neither origin/main nor main exists)');
+  return null;
+}
+
+/**
+ * Sprint numbers referenced by local and remote-tracking branch names
+ *
+ * Counts branches such as `feature/sprint-24-abc123-title` and
+ * `origin/feature/sprint-24-abc123-title`, so a sprint whose worktree and
+ * manifest are not present locally still reserves its number.
+ *
+ * @returns Sprint numbers found (may contain duplicates)
+ */
+export function listSprintBranchNumbers(): number[] {
+  const out = gitOutput(['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes']);
+  if (!out) {
+    return [];
+  }
+  const numbers: number[] = [];
+  for (const ref of out.split('\n')) {
+    const match = ref.match(/(?:^|\/)sprint-(\d+)-[a-z0-9]+/);
+    if (match) {
+      numbers.push(parseInt(match[1], 10));
+    }
+  }
+  return numbers;
+}
+
+/**
+ * Number of commits on main that `ref` does not contain
+ *
+ * Compares against `origin/main` when it exists (as of the last fetch; no
+ * fetch is performed), otherwise local `main`.
+ *
+ * @param ref - Branch name or commit SHA
+ * @returns Commit count, or null if either ref cannot be resolved
+ */
+export function commitsBehindMain(ref: string): number | null {
+  const mainRef = gitOutput(['rev-parse', '--verify', '--quiet', 'origin/main^{commit}']) ? 'origin/main' : 'main';
+  const out = gitOutput(['rev-list', '--count', `${ref}..${mainRef}`]);
+  if (out === null || !/^\d+$/.test(out)) {
+    return null;
+  }
+  return parseInt(out, 10);
+}
+
+/**
+ * A branch named for a sprint (e.g. feature/sprint-24-abc123-title)
+ */
+export interface SprintBranch {
+  /** Short ref name, e.g. "feature/sprint-24-abc123-x" or "origin/feature/..." */
+  ref: string;
+  /** Sprint ID parsed from the ref, e.g. "sprint-24-abc123" */
+  sprintId: string;
+  /** Whether this is a remote-tracking ref */
+  remote: boolean;
+}
+
+/**
+ * List local and remote-tracking branches named for sprints
+ *
+ * @returns One entry per ref (a sprint may appear locally and remotely)
+ */
+export function listSprintBranches(): SprintBranch[] {
+  const out = gitOutput(['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes']);
+  if (!out) {
+    return [];
+  }
+  const branches: SprintBranch[] = [];
+  for (const full of out.split('\n')) {
+    const match = full.match(/(?:^|\/)(sprint-\d+-[a-z0-9]+)(?:-|$)/);
+    if (!match) {
+      continue;
+    }
+    const remote = full.startsWith('refs/remotes/');
+    const ref = full.replace(/^refs\/(heads|remotes)\//, '');
+    branches.push({ ref, sprintId: match[1], remote });
+  }
+  return branches;
+}
+
+/**
+ * Read a file's content at a git ref without checking it out
+ *
+ * @param ref - Branch, tag, or commit
+ * @param path - Repo-relative file path
+ * @returns File content, or null if the ref or path does not exist
+ */
+export function readFileAtRef(ref: string, path: string): string | null {
+  return gitOutput(['show', `${ref}:${path}`]);
 }

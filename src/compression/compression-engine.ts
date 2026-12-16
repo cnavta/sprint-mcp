@@ -1,7 +1,7 @@
 /**
  * Compression Engine
  *
- * This module uses LLM (Claude Sonnet 4.5) to compress protocol documents
+ * This module uses LLM (see model.ts) to compress protocol documents
  * while preserving semantic invariants.
  *
  * @module compression/compression-engine
@@ -9,6 +9,7 @@
 
 import { generateText } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
+import { COMPRESSION_MODEL_ID, COMPRESSION_MODEL_NAME } from './model.js';
 import {
   SemanticInvariants,
   CompressionConfig,
@@ -38,9 +39,10 @@ import {
 export async function compressDocument(
   sourceDocument: string,
   invariants: SemanticInvariants,
-  config: CompressionConfig
+  config: CompressionConfig,
+  availableReferences: string[] = []
 ): Promise<string> {
-  console.log('📦 Compressing document using Claude Sonnet 4.5...');
+  console.log(`📦 Compressing document using ${COMPRESSION_MODEL_NAME}...`);
   console.log(`   Source length: ${sourceDocument.length} characters`);
   console.log(`   Target reduction: ${config.targetTokenReduction * 100}%`);
   console.log(`   Semantic requirements to preserve: ${invariants.semanticRequirements.length}`);
@@ -48,12 +50,13 @@ export async function compressDocument(
   const compressionPrompt = buildCompressionPrompt(
     sourceDocument,
     invariants,
-    config
+    config,
+    availableReferences
   );
 
   try {
     const { text } = await generateText({
-      model: anthropic('claude-sonnet-4-5-20250929'),
+      model: anthropic(COMPRESSION_MODEL_ID),
       prompt: compressionPrompt,
       temperature: 0.3, // Slightly higher for stylistic choices
     });
@@ -83,12 +86,21 @@ export async function compressDocument(
  * @returns Formatted prompt for LLM
  * @private
  */
-function buildCompressionPrompt(
+export function buildCompressionPrompt(
   sourceDocument: string,
   invariants: SemanticInvariants,
-  config: CompressionConfig
+  config: CompressionConfig,
+  availableReferences: string[] = []
 ): string {
   const invariantsList = formatInvariantsForPrompt(invariants);
+  const referenceInstructions =
+    availableReferences.length > 0
+      ? `Replace detailed inline examples with a pointer to one of these EXISTING reference files, and only these:
+${availableReferences.map((path) => `- \`${path}\``).join('\n')}
+
+Use the exact path from the list above (e.g. "Before creating, read \`${availableReferences[0]}\`").
+NEVER cite any other file path, and never invent a file name. If no listed file matches, keep a condensed inline version instead.`
+      : `No reference files exist. Do NOT replace content with references to files; keep condensed inline versions instead.`;
 
   return `You are a technical documentation compression specialist. Your task is to compress a protocol document for LLM coding agent consumption while PRESERVING ALL SEMANTIC INVARIANTS.
 
@@ -103,9 +115,7 @@ ${invariantsList}
 ## Compression Techniques (Apply in order)
 
 ### 1. Template Reference Replacement
-Replace detailed inline examples with references to template files:
-- Pattern: "Required contents: [detailed schema]"
-- Replacement: "Before creating, read \`documentation/reference/[template].md\`"
+${referenceInstructions}
 
 Preserve rule tables and critical process flows.
 

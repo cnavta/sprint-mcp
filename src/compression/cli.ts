@@ -12,6 +12,7 @@ import { Command } from 'commander';
 import { readFile, writeFile } from 'fs/promises';
 import { extractSemanticInvariants, validateExtractedInvariants } from './semantic-extractor.js';
 import { compressDocument, generateCompressionReport } from './compression-engine.js';
+import { listReferenceFiles } from './reference-files.js';
 import { validateCompression } from './validation-engine.js';
 import { loadCompressionConfig } from './config.js';
 import type { SemanticInvariants } from './types.js';
@@ -119,7 +120,10 @@ program
       const sourceDocument = await readFile(options.input, 'utf-8');
 
       // Compress document using LLM
-      const compressed = await compressDocument(sourceDocument, invariants, config);
+      // Only existing reference files may be cited
+      const references = listReferenceFiles(process.cwd(), config.excludedReferenceFiles ?? []);
+      console.log(`  Reference files available: ${references.length}`);
+      const compressed = await compressDocument(sourceDocument, invariants, config, references);
 
       // Generate compression report
       const report = generateCompressionReport(

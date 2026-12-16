@@ -12,6 +12,8 @@ import {
   createWorktree,
   removeWorktree,
   getWorktreePath,
+  resolveSprintBase,
+  listSprintBranchNumbers,
 } from '../git-utils.js';
 import { mkdtemp, rm } from 'fs/promises';
 import { join } from 'path';
@@ -273,6 +275,68 @@ describe('git-utils - Integration Tests', () => {
       const result = createWorktree(worktreePath, 'feature-branch');
 
       expect(result).toBe(false);
+    });
+  });
+
+  describe('sprint branch base and numbering (BL-009, BL-010)', () => {
+    const initRepo = () => {
+      execSync('git init -q');
+      execSync('git config user.email "test@example.com"');
+      execSync('git config user.name "Test User"');
+      execSync('git branch -M main');
+      execSync('echo "test" > README.md');
+      execSync('git add README.md');
+      execSync('git commit -q -m "Initial commit"');
+    };
+    const sha = (ref: string, cwd = testDir) =>
+      execSync(`git rev-parse ${ref}`, { cwd, encoding: 'utf-8' }).trim();
+
+    it('createWorktree starts the branch from the given base ref', () => {
+      initRepo();
+      const mainSha = sha('main');
+      execSync('git checkout -q -b other');
+      execSync('echo x > other.txt && git add other.txt && git commit -q -m other');
+
+      const worktreePath = join(testDir, 'wt');
+      expect(createWorktree(worktreePath, 'feature/sprint-1-abc123-x', 'main')).toBe(true);
+      expect(sha('HEAD', worktreePath)).toBe(mainSha);
+    });
+
+    it('resolveSprintBase uses local main when there is no origin', () => {
+      initRepo();
+      const base = resolveSprintBase();
+      expect(base).toEqual({ ref: 'main', sha: sha('main'), fetched: false, warning: undefined });
+    });
+
+    it('resolveSprintBase returns null when main does not exist', () => {
+      initRepo();
+      execSync('git checkout -q -b temp && git branch -q -D main');
+      expect(resolveSprintBase()).toBeNull();
+    });
+
+    it('resolveSprintBase falls back to last-known origin/main with a warning when fetch fails', () => {
+      initRepo();
+      execSync('git update-ref refs/remotes/origin/main HEAD');
+      execSync('git remote add origin /nonexistent/remote.git');
+
+      const base = resolveSprintBase();
+
+      expect(base?.ref).toBe('origin/main');
+      expect(base?.fetched).toBe(false);
+      expect(base?.warning).toContain('Could not fetch origin/main');
+    });
+
+    it('listSprintBranchNumbers reads local and remote-tracking sprint branches', () => {
+      initRepo();
+      execSync('git branch feature/sprint-3-abc123-x');
+      execSync('git branch unrelated-branch');
+      execSync('git update-ref refs/remotes/origin/feature/sprint-12-def456-y HEAD');
+
+      expect(listSprintBranchNumbers().sort((a, b) => a - b)).toEqual([3, 12]);
+    });
+
+    it('listSprintBranchNumbers returns [] outside a git repository', () => {
+      expect(listSprintBranchNumbers()).toEqual([]);
     });
   });
 

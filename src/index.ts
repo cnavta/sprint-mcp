@@ -97,7 +97,11 @@ async function main() {
             properties: {
               sprintId: {
                 type: 'string',
-                description: 'Sprint ID (e.g., sprint-1-abc123)',
+                description: 'Sprint ID (e.g., sprint-1-abc123). Optional: inferred from cwd when inside a sprint worktree, or when exactly one sprint is active. Required when several sprints are active and cwd is not a sprint worktree.',
+              },
+              cwd: {
+                type: 'string',
+                description: 'Your current working directory (absolute). When sprintId is omitted and you are inside a sprint worktree (.worktrees/sprint-<id>/), the sprint is inferred from it (Rule S3a).',
               },
               status: {
                 type: 'string',
@@ -116,7 +120,7 @@ async function main() {
                 description: 'GitHub Pull Request URL (optional)',
               },
             },
-            required: ['sprintId'],
+            required: [],
           },
         },
         {
@@ -127,7 +131,11 @@ async function main() {
             properties: {
               sprintId: {
                 type: 'string',
-                description: 'Sprint ID (e.g., sprint-7-f7cz9y)',
+                description: 'Sprint ID (e.g., sprint-7-f7cz9y). Optional: inferred from cwd when inside a sprint worktree, or when exactly one sprint is active. When several sprints are active, the human\'s completion declaration must name the sprint (Rule S6).',
+              },
+              cwd: {
+                type: 'string',
+                description: 'Your current working directory (absolute). When sprintId is omitted and you are inside a sprint worktree (.worktrees/sprint-<id>/), the sprint is inferred from it (Rule S3a).',
               },
               completionMode: {
                 type: 'string',
@@ -138,7 +146,7 @@ async function main() {
                 description: 'GitHub Pull Request URL if already created (optional)',
               },
             },
-            required: ['sprintId', 'completionMode'],
+            required: ['completionMode'],
           },
         },
         {

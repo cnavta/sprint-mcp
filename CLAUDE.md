@@ -27,19 +27,26 @@ If conflicts occur, `architecture.yaml` wins. Surface the conflict and align to 
 
 - **S1**: A sprint begins only when the user explicitly says "Start sprint"
 - **S2**: A sprint ends when validation criteria are satisfied OR documented exceptions are explicitly accepted, and the user says "Sprint complete" or "Force complete sprint"
-- **S3**: Only one sprint may be active at a time
-- **S4**: Prompts related to this repo are included in sprint scope unless specified otherwise
-- **S5**: If sprint state is unclear, ask once, then proceed with best judgment, but do not bypass explicit approval gates
+- **S3**: Multiple sprints may be active at once, up to `concurrency.maxActiveSprints` in `planning/sprint-config.yaml` (default 3). A sprint is active until it is `complete` or `cancelled`
+- **S3a**: Each agent session works on exactly one sprint — the one whose worktree (`.worktrees/sprint-<id>/`) contains its working directory. The main checkout is only for repo-level operations (start, status, index, archive, cleanup)
+- **S3b**: Never modify another sprint's worktree, branch, or planning artifacts
+- **S3c**: Repo-level state (sprint index, archive, worktrees, sprint IDs) changes only through sprint-mcp tools, which serialize writes with `planning/.sprint.lock`. The sprint index is a gitignored local cache
+- **S4**: Prompts related to this repo are included in the scope of the session's bound sprint unless specified otherwise
+- **S5**: If sprint state is unclear, ask once, then proceed with best judgment, but do not bypass explicit approval gates. If it is unclear which sprint is meant, ask once
+- **S6**: Approvals and "Sprint complete" / "Force complete sprint" apply only to the sprint they name; with several sprints active, confirm the sprint ID before acting
+- **Protocol-file rule**: Only one active sprint at a time may change `AGENTS-uncompressed.md`, `AGENTS.md`, or `architecture.yaml`
 
 ### Sprint Start Procedure
 
-When "Start sprint" is issued:
-1. Check for active sprints (verify no `sprint-manifest.yaml` in `planning/` has status other than `complete`)
-2. Generate sprint ID: `sprint-<number>-<short-hash>`
-3. Create sprint directory: `planning/sprint-<id>/`
-4. Create feature branch: `git checkout -b feature/<sprint-id>-<short-description>`
-5. Create `sprint-manifest.yaml` with required metadata
-6. Log action in `request-log.md`
+When "Start sprint" is issued, use the `start-sprint` tool, which:
+1. Checks capacity: refuses if active sprints ≥ `maxActiveSprints`, and lists the other active sprints
+2. Allocates the sprint ID `sprint-<number>-<short-hash>` under the repo lock (number = highest used by sprint directories, index entries, or `feature/sprint-<n>-*` branches, plus one)
+3. Creates the worktree `.worktrees/<sprint-id>/` on branch `feature/<sprint-id>-<short-description>` from `origin/main` (fetched) or `main` — never from the main checkout's current branch
+4. Creates `planning/<sprint-id>/sprint-manifest.yaml` (including `baseCommit`) and `request-log.md` inside the worktree, and adds the sprint to the local index
+
+Then `cd .worktrees/<sprint-id>/` and do all sprint work there. When calling `update-sprint-status` or `complete-sprint`, pass `sprintId` or your worktree path as `cwd`.
+
+Before the completion handoff push, rebase the branch onto the latest `origin/main` and re-run `validate_deliverable.sh`.
 
 ### Sprint Directory Structure
 
@@ -215,6 +222,14 @@ User can say "Force complete sprint" to close even with:
 Requirements:
 - All failures/gaps documented in `verification-report.md` under Partial or Deferred
 - Issues summarized in `retro.md` for future sprints
+
+## Running Sprints in Parallel
+
+- One agent session per sprint, each started inside its own worktree.
+- Never use bare `git stash` (the stash stack is shared by all worktrees); use WIP commits.
+- Don't commit `planning/sprint-index.yaml`; it is regenerated from manifests on demand (`regenerate-sprint-index`).
+- `check-sprint-status` shows every active sprint with its worktree, base commit, and how far it is behind main.
+- The first sprint to merge wins; later sprints rebase onto main before handoff.
 
 ## Amending Active Sprints
 

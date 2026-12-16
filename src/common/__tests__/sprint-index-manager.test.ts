@@ -10,6 +10,7 @@ import {
   addSprintToIndex,
   updateSprintInIndex,
   regenerateSprintIndex,
+  selectAuthoritativeEntries,
 } from '../sprint-index-manager.js';
 import { fileExists, readFile } from '../file-utils.js';
 import { mkdtemp, rm, mkdir, writeFile as fsWriteFile } from 'fs/promises';
@@ -64,6 +65,39 @@ describe('sprint-index-manager', () => {
       expect(index.completedSprints).toBe(0);
       expect(index.sprints).toEqual([]);
       expect(index.statistics.byStatus.complete).toBe(0);
+    });
+
+    it('should regenerate the index from manifests when the file is missing', async () => {
+      // Index is an untracked local cache: a fresh clone has manifests but no index
+      const sprintDir = join(planningDir, 'sprint-7-abc123');
+      await mkdir(sprintDir, { recursive: true });
+      await fsWriteFile(
+        join(sprintDir, 'sprint-manifest.yaml'),
+        stringifyYaml({
+          id: 'sprint-7-abc123',
+          title: 'Fresh clone sprint',
+          goal: 'g',
+          owner: 'o',
+          createdAt: '2026-12-01T00:00:00Z',
+          status: 'complete',
+          links: { branch: 'feature/sprint-7-abc123-x' },
+        })
+      );
+
+      const index = await loadSprintIndex();
+
+      expect(index.totalSprints).toBe(1);
+      expect(index.sprints[0].id).toBe('sprint-7-abc123');
+      expect(await fileExists(indexPath)).toBe(true);
+    });
+
+    it('should return empty index without writing when planning dir is missing', async () => {
+      await rm(planningDir, { recursive: true, force: true });
+
+      const index = await loadSprintIndex();
+
+      expect(index.totalSprints).toBe(0);
+      expect(await fileExists(indexPath)).toBe(false);
     });
 
     it('should load valid index from disk', async () => {
@@ -724,6 +758,113 @@ describe('sprint-index-manager', () => {
       expect(activeSp?.manifestPath).toContain('planning/active/sprint-1-active');
       expect(archivedSp?.manifestPath).toContain('planning/archive/2026/sprint-2-archived');
       expect(legacySp?.manifestPath).toContain('planning/sprint-3-legacy');
+    });
+  });
+
+  describe('concurrent sprints (BL-005)', () => {
+    const manifest = (id: string, status: string, title = id) =>
+      stringifyYaml({
+        id,
+        title,
+        goal: 'g',
+        owner: 'o',
+        createdAt: '2026-12-01T00:00:00Z',
+        status,
+        links: { branch: `feature/${id}-x` },
+      });
+
+    async function writeManifest(dir: string, id: string, status: string, title?: string) {
+      await mkdir(dir, { recursive: true });
+      await fsWriteFile(join(dir, 'sprint-manifest.yaml'), manifest(id, status, title));
+    }
+
+    it('lists a sprint once when both worktree and main copies exist (active: worktree wins)', async () => {
+      await writeManifest(join(planningDir, 'sprint-5-aaa111'), 'sprint-5-aaa111', 'planning', 'main copy');
+      await writeManifest(
+        join(testDir, '.worktrees', 'sprint-5-aaa111', 'planning', 'sprint-5-aaa111'),
+        'sprint-5-aaa111',
+        'in-progress',
+        'worktree copy'
+      );
+
+      const { index } = await regenerateSprintIndex();
+
+      expect(index.sprints.filter((s) => s.id === 'sprint-5-aaa111')).toHaveLength(1);
+      expect(index.sprints[0].title).toBe('worktree copy');
+      expect(index.sprints[0].manifestPath).toBe(
+        '.worktrees/sprint-5-aaa111/planning/sprint-5-aaa111/sprint-manifest.yaml'
+      );
+      expect(index.totalSprints).toBe(1);
+    });
+
+    it('prefers the merged main copy once the sprint is complete, keeping the worktree path', async () => {
+      await writeManifest(join(planningDir, 'sprint-6-bbb222'), 'sprint-6-bbb222', 'complete', 'merged copy');
+      await writeManifest(
+        join(testDir, '.worktrees', 'sprint-6-bbb222', 'planning', 'sprint-6-bbb222'),
+        'sprint-6-bbb222',
+        'complete',
+        'worktree copy'
+      );
+
+      const { index } = await regenerateSprintIndex();
+
+      expect(index.sprints).toHaveLength(1);
+      expect(index.sprints[0].title).toBe('merged copy');
+      expect(index.sprints[0].manifestPath).toBe('planning/sprint-6-bbb222/sprint-manifest.yaml');
+      expect(index.sprints[0].worktreePath).toBe('.worktrees/sprint-6-bbb222');
+      expect(index.activeSprints).toBe(0);
+    });
+
+    it('does not count cancelled sprints as active', async () => {
+      await writeManifest(join(planningDir, 'sprint-1-ccc333'), 'sprint-1-ccc333', 'cancelled');
+      await writeManifest(join(planningDir, 'sprint-2-ddd444'), 'sprint-2-ddd444', 'in-progress');
+
+      const { index } = await regenerateSprintIndex();
+
+      expect(index.activeSprints).toBe(1);
+    });
+
+    it('selectAuthoritativeEntries falls back to the worktree copy when no merged copy exists', () => {
+      const entry = (title: string) =>
+        ({ id: 'sprint-9-eee555', title, status: 'complete', owner: 'o', createdAt: 'x', manifestPath: 'p', branch: 'b' }) as SprintIndexEntry;
+      const result = selectAuthoritativeEntries([{ entry: entry('wt'), fromWorktree: true }]);
+      expect(result).toHaveLength(1);
+      expect(result[0].title).toBe('wt');
+    });
+
+    it('does not lose updates when sprints are updated concurrently', async () => {
+      const ids = ['sprint-1-aaa001', 'sprint-2-aaa002', 'sprint-3-aaa003', 'sprint-4-aaa004'];
+      for (const id of ids) {
+        await writeManifest(join(planningDir, id), id, 'planning');
+      }
+      await regenerateSprintIndex();
+
+      await Promise.all(ids.map((id) => updateSprintInIndex(id, { status: 'in-progress' })));
+
+      const index = await loadSprintIndex();
+      expect(index.sprints.map((s) => s.status)).toEqual(ids.map(() => 'in-progress'));
+      expect(index.activeSprints).toBe(4);
+    });
+
+    it('does not lose entries when sprints are added concurrently', async () => {
+      await saveSprintIndex(await loadSprintIndex());
+      const entries = [11, 12, 13].map(
+        (n) =>
+          ({
+            id: `sprint-${n}-fff${n}`,
+            title: `S${n}`,
+            status: 'planning',
+            owner: 'o',
+            createdAt: '2026-12-01T00:00:00Z',
+            manifestPath: `p${n}`,
+            branch: `b${n}`,
+          }) as SprintIndexEntry
+      );
+
+      await Promise.all(entries.map((e) => addSprintToIndex(e)));
+
+      const index = await loadSprintIndex();
+      expect(index.sprints.map((s) => s.id).sort()).toEqual(entries.map((e) => e.id).sort());
     });
   });
 });

@@ -44,3 +44,10 @@ temp/
 compression-report.json
 semantic-invariants.json
 validation-report.json
+
+# Sprint index: derived, regenerable local cache (Protocol §2.3.2, S3c).
+# Never committed, so concurrent sprint branches cannot conflict on it.
+planning/sprint-index.yaml
+planning/sprint-index*.backup
+planning/sprint-index.yaml.tmp
+planning/.sprint.lock

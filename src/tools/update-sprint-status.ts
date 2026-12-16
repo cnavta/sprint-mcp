@@ -13,6 +13,11 @@ import { readFile, writeFile, fileExists } from '../common/file-utils.js';
 import { loadSprintIndex, updateSprintInIndex } from '../common/sprint-index-manager.js';
 import { validateSprintIndex } from '../common/sprint-index-validator.js';
 import { executeHook } from '../common/hook-manager.js';
+import {
+  resolveSprintId,
+  formatActiveSprintList,
+  describeSprintIdSource,
+} from '../common/sprint-context.js';
 import { getWorktreePath } from '../common/git-utils.js';
 import {
   formatProtocolCitationsSection,
@@ -66,12 +71,19 @@ function isValidStatus(status: string): status is SprintStatus {
 export async function updateSprintStatusTool(
   args?: Record<string, unknown>
 ): Promise<UpdateSprintStatusResult> {
-  if (!args || !args.sprintId) {
-    throw new Error('Missing required argument: sprintId');
+  const resolution = await resolveSprintId(args);
+  if (!resolution.ok) {
+    throw new Error(
+      `Missing required argument: sprintId (${resolution.reason}).\n${formatActiveSprintList(resolution.active)}`
+    );
   }
+  args = args ?? {};
 
-  const sprintId = args.sprintId as string;
+  const sprintId = resolution.sprintId;
   const updates: UpdateSprintStatusArgs = { sprintId };
+  if (resolution.source !== 'explicit') {
+    logger.info(`update-sprint-status: sprint ${sprintId} ${describeSprintIdSource(resolution.source)}`);
+  }
 
   // Parse optional update fields
   if (args.status) {
@@ -80,7 +92,7 @@ export async function updateSprintStatusTool(
         content: [
           {
             type: 'text',
-            text: `❌ Invalid status: ${args.status}\n\nValid statuses: planning, in-progress, validating, verifying, published, complete`,
+            text: `❌ Sprint ${sprintId}: Invalid status: ${args.status}\n\nValid statuses: planning, in-progress, validating, verifying, published, complete`,
           },
         ],
         isError: true,
@@ -196,7 +208,7 @@ export async function updateSprintStatusTool(
         return {
           content: [{
             type: 'text',
-            text: `❌ Status update blocked by on-status-change hook (PRE phase)\n\n` +
+            text: `❌ Sprint ${sprintId}: Status update blocked by on-status-change hook (PRE phase)\n\n` +
                   `**Status Transition**: ${currentStatus} → ${updates.status}\n\n` +
                   `**Hook Error**:\n${preHookResult.stderr || preHookResult.error}\n\n` +
                   `Fix the issues reported by the hook and try again.`,
@@ -331,6 +343,9 @@ export async function updateSprintStatusTool(
 
     // Build success message
     let resultText = `✅ Sprint ${sprintId} status updated successfully!\n\n`;
+    if (resolution.source !== 'explicit') {
+      resultText += `ℹ️  Sprint ${describeSprintIdSource(resolution.source)}.\n\n`;
+    }
     resultText += `**Updated Fields**:\n`;
 
     if (updates.status) {

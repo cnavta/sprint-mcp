@@ -21,9 +21,15 @@ llm_guidance:
   sprint_control_rules:
     S1: Sprint begins only when user explicitly says "Start sprint"
     S2: Sprint ends when validation criteria satisfied OR exceptions accepted, and user says "Sprint complete" or "Force complete sprint"
-    S3: Only one sprint may be active at a time
-    S4: Prompts related to this repo are included in sprint scope unless specified otherwise
-    S5: If sprint state is unclear, ask once, then proceed with best judgment, but do not bypass explicit approval gates
+    S3: Multiple sprints may be active at the same time, up to the human-defined limit concurrency.maxActiveSprints in planning/sprint-config.yaml (default 3). A sprint is active until its status is complete or cancelled. Each active sprint has its own worktree, feature branch, and planning directory
+    S3a: Binding - every agent session works on exactly one sprint, the one whose worktree (.worktrees/sprint-<id>/) contains its working directory. A session in the main checkout is bound to no sprint and may only run repo-level operations (start, status, index, archive, cleanup)
+    S3b: Isolation - an agent must not modify another sprint's worktree, branch, or planning artifacts; information from another sprint is read-only and cited by sprint ID
+    S3c: Shared state - repo-level state (sprint index, archive, worktree registry, sprint ID allocation) changes only through sprint-mcp tools, which serialize writes with the repo lock (planning/.sprint.lock); the sprint index is a local cache that is never committed
+    S4: Prompts related to this repo are included in the scope of the session's bound sprint unless specified otherwise; a prompt naming a different sprint is out of scope for this session and the agent says so
+    S5: If sprint state is unclear, ask once, then proceed with best judgment, but do not bypass explicit approval gates. If the bound sprint is ambiguous (e.g. a session in the main checkout while several sprints are active), ask once which sprint is meant
+    S6: Approvals and completion declarations apply only to the sprint they name or to the session's bound sprint; when more than one sprint is active, "Sprint complete" / "Force complete sprint" must name the sprint ID or the agent confirms which one is meant
+  protocol_file_rule: Only one active sprint at a time may change the protocol files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml). A sprint planning such a change must confirm no other active sprint is changing them
+  integration_rule: Before the completion handoff push, a sprint rebases its branch onto the latest origin/main and re-runs validate_deliverable.sh (§2.8)
   immutable_laws:
     - Never violate architecture.yaml - suggest changes only with justification
     - All sprint planning and output artifacts live in ./planning
@@ -140,8 +146,11 @@ mcp_tools:
     description: Initialize new sprint with manifest, directory structure, and feature branch
     protocol_rules:
       - S1 (sprint start gate)
-      - S3 (single active sprint)
+      - S3 (refuses when active sprints >= concurrency.maxActiveSprints; lists active sprints)
+      - S3c (capacity check, sprint ID allocation, worktree creation, and index insert run under the repo lock)
       - S11 (feature branch creation)
+    sprint_number: Highest number referenced by sprint directories, index entries, and local/remote sprint branches, plus one
+    branch_base: Fetches origin main (non-fatal on failure) and branches from origin/main, else local main - never from the main checkout's HEAD; records the start commit as baseCommit in the manifest and index
     creates:
       - planning/active/sprint-{id}/sprint-manifest.yaml
       - planning/active/sprint-{id}/implementation-plan.md
@@ -152,11 +161,12 @@ mcp_tools:
 
   check-sprint-status:
     phase: "§2.3"
-    description: Verify current sprint state and check for active sprints
+    description: Report all active sprints against the concurrency limit
     protocol_rules:
-      - S3 (single active sprint validation)
+      - S3 (active count vs concurrency.maxActiveSprints; over capacity is a warning)
     checks:
-      - Active sprints in planning/active/
+      - Active sprints from worktrees and main checkout (one entry per sprint ID)
+      - Per sprint - worktree, branch, baseCommit, commits behind main
       - Worktree existence and consistency
       - Orphaned worktrees detection
       - Sprint index synchronization
@@ -164,6 +174,7 @@ mcp_tools:
   update-sprint-status:
     phase: "§2.4-§2.9"
     description: Update sprint status atomically in manifest and index
+    sprint_resolution: sprintId optional - resolved from explicit sprintId, caller cwd inside a sprint worktree, server cwd, or the only active sprint when exactly one is active; ambiguous calls are refused with the active sprint list (S3a)
     protocol_rules:
       - Status transitions (planning → in-progress → validating → verifying → published → complete)
       - Lifecycle hooks (§2.2.2) - PRE phase blocks, POST phase non-blocking
@@ -174,6 +185,7 @@ mcp_tools:
   complete-sprint:
     phase: "§2.9"
     description: Complete sprint with artifact validation and status update
+    sprint_resolution: Same as update-sprint-status; when several sprints are active the human's declaration must name the sprint (S6)
     protocol_rules:
       - S2 (completion gate)
       - S14 (PR handling)
@@ -229,8 +241,11 @@ mcp_tools:
     phase: "§2.3.2"
     description: Rebuild sprint index from all manifests (recovery mechanism)
     protocol_rules:
-      - Index is derived cache, manifests are source of truth
-      - Scans planning/active/ and planning/archive/
+      - Index is derived cache, manifests are source of truth; not committed to git (S3c)
+      - Scans .worktrees/*/planning/, planning/active/, planning/archive/, and legacy planning/
+      - Also reads manifests of sprints that exist only on a sprint branch (worktree removed, not merged) via git; entries get location branch-only and count toward the S3 limit
+      - One entry per sprint ID - worktree copy wins while active, merged main copy otherwise
+      - Runs under the repo lock
       - Validates regenerated index
     repair_mode: Creates minimal manifests for directories missing them
 
@@ -264,8 +279,8 @@ deployment:
   transport: stdio
   environment_variables:
     SPRINT_ROOT: Required - path to sprint-mcp repository
-    LOG_LEVEL: Optional - debug | info | warn | error (default: info)
-    NODE_ENV: Optional - development | production (default: production)
+    LOG_LEVEL: "Optional - debug | info | warn | error (default: info)"
+    NODE_ENV: "Optional - development | production (default: production)"
 
 constraints:
   - No TODOs in production paths
@@ -286,8 +301,10 @@ directory_structure:
     active/: Active and recent completed sprints
     archive/: Archived sprints organized by year
     knowledge/: Extracted knowledge base from archived sprints
-    sprint-index.yaml: Derived index of all sprints
+    sprint-index.yaml: Derived local cache of all sprints (gitignored, regenerated when missing)
+    sprint-config.yaml: Sprint configuration (concurrency.maxActiveSprints)
     archive-config.yaml: Archive system configuration
+    .sprint.lock: Repo lock file while a tool updates shared state (gitignored)
   documentation/:
     schema/: JSON schemas (architecture.v2.json)
   AGENTS-uncompressed.md: Sprint Protocol definition (SOURCE FILE)
@@ -322,5 +339,7 @@ error_handling:
 version_control:
   sprint_branches: feature/sprint-{id}-{description}
   main_branch: main
-  worktree_isolation: .worktrees/sprint-{id}/ for active sprints
-  planning_artifacts: Always committed to main repo planning/ directory
+  worktree_isolation: .worktrees/sprint-{id}/ for each active sprint; up to concurrency.maxActiveSprints at once
+  sprint_branch_base: origin/main (or main), recorded as baseCommit
+  integration: Rebase onto latest origin/main and re-validate before handoff; first to merge wins, later sprints rebase
+  planning_artifacts: Committed on the sprint's feature branch and merged to main via the sprint PR

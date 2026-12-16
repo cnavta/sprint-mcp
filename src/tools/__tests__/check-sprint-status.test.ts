@@ -90,7 +90,8 @@ describe('checkSprintStatusTool - Integration Tests', () => {
       expect(text).toContain('Found 1 active sprint');
       expect(text).toContain(activeManifest.id);
       expect(text).toContain(activeManifest.title);
-      expect(text).toContain('Cannot start a new sprint');
+      expect(text).toContain('1 of 3 allowed');
+      expect(text).toContain('Capacity for 2 more sprint(s)');
     });
 
     it('should not show S3 violation warning for single active sprint', async () => {
@@ -112,35 +113,76 @@ describe('checkSprintStatusTool - Integration Tests', () => {
     });
   });
 
-  describe('Multiple active sprints scenario (S3 violation)', () => {
-    it('should detect and warn about multiple active sprints', async () => {
-      const activeManifest1 = createActiveManifest(1);
-      const activeManifest2 = createPlanningManifest(2); // planning is also "active" (not complete)
+  describe('Multiple active sprints (S3 concurrency, BL-012)', () => {
+    async function writeSprint(manifest: { id: string }) {
+      const sprintDir = join(testDir, 'planning', manifest.id);
+      await mkdir(sprintDir, { recursive: true });
+      await writeFile(join(sprintDir, 'sprint-manifest.yaml'), stringifyYaml(manifest));
+    }
 
-      const planningDir = join(testDir, 'planning');
+    it('lists every active sprint within the limit without a violation', async () => {
+      const a = createActiveManifest(1);
+      const b = createPlanningManifest(2); // planning is also active
+      await writeSprint(a);
+      await writeSprint(b);
 
-      // Create first sprint
-      const sprint1Dir = join(planningDir, activeManifest1.id);
-      await mkdir(sprint1Dir, { recursive: true });
-      await writeFile(
-        join(sprint1Dir, 'sprint-manifest.yaml'),
-        stringifyYaml(activeManifest1)
-      );
+      const text = extractResponseText(await checkSprintStatusTool({}));
 
-      // Create second sprint
-      const sprint2Dir = join(planningDir, activeManifest2.id);
-      await mkdir(sprint2Dir, { recursive: true });
-      await writeFile(
-        join(sprint2Dir, 'sprint-manifest.yaml'),
-        stringifyYaml(activeManifest2)
-      );
+      expect(text).toContain('Found 2 active sprint(s) — 2 of 3 allowed');
+      expect(text).toContain(a.id);
+      expect(text).toContain(b.id);
+      expect(text).toContain('Capacity for 1 more sprint(s)');
+      expect(text).not.toContain('Over capacity');
+      expect(text).not.toContain('Multiple active sprints detected');
+      expect(text).toContain('Base commit:');
+      expect(text).toContain('Behind main:');
+    });
+
+    it('reports at-capacity when active sprints equal the limit', async () => {
+      await writeSprint(createActiveManifest(1));
+      await writeSprint(createActiveManifest(2));
+      await writeSprint(createPlanningManifest(3));
+
+      const text = extractResponseText(await checkSprintStatusTool({}));
+
+      expect(text).toContain('3 of 3 allowed');
+      expect(text).toContain('At capacity');
+    });
+
+    it('warns (not errors) when over the configured limit', async () => {
+      await writeSprint(createActiveManifest(1));
+      await writeSprint(createPlanningManifest(2));
+      await writeFile(join(testDir, 'planning', 'sprint-config.yaml'), 'concurrency:\n  maxActiveSprints: 1\n');
 
       const result = await checkSprintStatusTool({});
       const text = extractResponseText(result);
 
-      expect(text).toContain('Found 2 active sprint');
-      expect(text).toContain('Multiple active sprints detected');
-      expect(text).toContain('Sprint Protocol rule S3');
+      expect(result.isError).toBeFalsy();
+      expect(text).toContain('2 of 1 allowed');
+      expect(text).toContain('Over capacity');
+      expect(text).toMatch(/Rule S3\*\*: At most 1 active sprints \(currently 2\) ❌/);
+    });
+
+    it('shows base commit and drift for worktree sprints', async () => {
+      const { execSync } = await import('child_process');
+      const sh = (cmd: string, cwd = testDir) => execSync(cmd, { cwd, encoding: 'utf-8' }).trim();
+      sh('git init -q -b main && git config user.email t@e.com && git config user.name T');
+      sh('git commit -q --allow-empty -m base');
+      const base = sh('git rev-parse HEAD');
+      const id = 'sprint-4-abc123';
+      sh(`git worktree add -q .worktrees/${id} -b feature/${id}-x main`);
+      sh('git commit -q --allow-empty -m "main moved"');
+      const manifestDir = join(testDir, '.worktrees', id, 'planning', id);
+      await mkdir(manifestDir, { recursive: true });
+      await writeFile(
+        join(manifestDir, 'sprint-manifest.yaml'),
+        stringifyYaml({ ...createActiveManifest(4), id, baseCommit: base, links: { branch: `feature/${id}-x` } })
+      );
+
+      const text = extractResponseText(await checkSprintStatusTool({}));
+
+      expect(text).toContain(`Base commit: ${base.substring(0, 7)}`);
+      expect(text).toContain('Behind main: 1 commit(s) — rebase before handoff');
     });
   });
 
@@ -205,7 +247,8 @@ describe('checkSprintStatusTool - Integration Tests', () => {
 
       expect(isValidMCPResponse(result)).toBe(true);
       const text = extractResponseText(result);
-      expect(text).toContain('No active sprints');
+      // A directory without a manifest is not a sprint
+      expect(text).toContain('No sprints found');
     });
 
     it('should handle invalid YAML gracefully', async () => {

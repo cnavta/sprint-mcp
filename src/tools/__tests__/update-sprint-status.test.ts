@@ -455,13 +455,56 @@ describe('update-sprint-status tool', () => {
   });
 
   describe('Error handling', () => {
-    it('should reject missing sprintId', async () => {
-      await expect(
-        updateSprintStatusTool({})
-      ).rejects.toThrow('Missing required argument: sprintId');
+    it('should infer the sprint when sprintId is omitted and exactly one sprint is active', async () => {
+      const result = await updateSprintStatusTool({ status: 'in-progress' });
+
+      expect(result.isError).toBeFalsy();
+      expect(result.content[0].text).toContain(sprintId);
+      const manifest = parseYaml(await readFile(manifestPath, 'utf-8'));
+      expect(manifest.status).toBe('in-progress');
     });
 
-    it('should reject undefined args', async () => {
+    async function addSecondActiveSprint() {
+      const index = parseYaml(await readFile(indexPath, 'utf-8'));
+      index.sprints.push({
+        id: 'sprint-2-def456',
+        title: 'Second',
+        status: 'in-progress',
+        owner: 'o',
+        createdAt: '2026-07-30T12:00:00Z',
+        manifestPath: 'planning/sprint-2-def456/sprint-manifest.yaml',
+        branch: 'feature/sprint-2-def456',
+      });
+      await writeFile(indexPath, stringifyYaml(index));
+    }
+
+    it('should reject missing sprintId when several sprints are active, listing them', async () => {
+      await addSecondActiveSprint();
+
+      const err = await updateSprintStatusTool({ status: 'in-progress' }).catch((e) => e);
+
+      expect(err).toBeInstanceOf(Error);
+      expect(err.message).toContain('Missing required argument: sprintId');
+      expect(err.message).toContain('2 sprints are active');
+      expect(err.message).toContain('sprint-1-abc123');
+      expect(err.message).toContain('sprint-2-def456');
+    });
+
+    it('should infer the sprint from cwd when several sprints are active', async () => {
+      await addSecondActiveSprint();
+
+      const result = await updateSprintStatusTool({
+        status: 'in-progress',
+        cwd: `/somewhere/.worktrees/${sprintId}/src`,
+      });
+
+      expect(result.isError).toBeFalsy();
+      const manifest = parseYaml(await readFile(manifestPath, 'utf-8'));
+      expect(manifest.status).toBe('in-progress');
+    });
+
+    it('should reject undefined args when no sprint can be inferred', async () => {
+      await addSecondActiveSprint();
       await expect(
         updateSprintStatusTool(undefined)
       ).rejects.toThrow('Missing required argument: sprintId');

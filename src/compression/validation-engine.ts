@@ -1,7 +1,7 @@
 /**
  * Validation Engine
  *
- * This module uses LLM (Claude Sonnet 4.5) to validate that compressed documents
+ * This module uses LLM (see model.ts) to validate that compressed documents
  * preserve all semantic invariants from the original.
  *
  * @module compression/validation-engine
@@ -9,6 +9,8 @@
 
 import { generateObject } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
+import { COMPRESSION_MODEL_ID } from './model.js';
+import { findMissingReferences } from './reference-files.js';
 import { z } from 'zod';
 import {
   SemanticInvariants,
@@ -41,7 +43,8 @@ import {
 export async function validateCompression(
   compressedDocument: string,
   referenceDocument: string,
-  invariants: SemanticInvariants
+  invariants: SemanticInvariants,
+  rootDir: string = process.cwd()
 ): Promise<ValidationReport> {
   console.log('✅ Validating compressed document...');
   console.log(`   Compressed length: ${compressedDocument.length} characters`);
@@ -56,6 +59,10 @@ export async function validateCompression(
 
   console.log(`   Structural checks: sections ${structuralChecks.sectionsPresent.result}`);
   console.log(`   Structural checks: rules ${structuralChecks.rulesPresent.result}`);
+
+  // Every cited documentation/ path must exist
+  const missingReferences = findMissingReferences(compressedDocument, rootDir);
+  console.log(`   Structural checks: references ${missingReferences.length === 0 ? 'PASS' : 'FAIL'}`);
 
   // Then, use LLM for semantic validation
   const semanticChecks = await performSemanticValidation(
@@ -75,7 +82,9 @@ export async function validateCompression(
 
   const semanticPass = semanticChecks.every((check) => check.result === 'PASS');
 
-  const overallResult = structuralPass && semanticPass ? 'PASS' : 'FAIL';
+  const referencesPass = missingReferences.length === 0;
+
+  const overallResult = structuralPass && semanticPass && referencesPass ? 'PASS' : 'FAIL';
 
   // Generate recommendations for failures
   const recommendations: string[] = [];
@@ -96,6 +105,10 @@ export async function validateCompression(
         `Add missing tables: ${structuralChecks.tablesPresent.missing.join(', ')}`
       );
     }
+  }
+
+  if (!referencesPass) {
+    recommendations.push(`Remove or correct references to missing files: ${missingReferences.join(', ')}`);
   }
 
   semanticChecks
@@ -121,6 +134,15 @@ export async function validateCompression(
 }
 
 /**
+ * Remove markdown emphasis markers (*, **, `) so headings like
+ * "Phase — *Coding Forbidden*" match extracted names "Phase — Coding Forbidden"
+ */
+export function stripMarkdownEmphasis(text: string): string {
+  // Underscores are left alone: they appear in identifiers (validate_deliverable.sh)
+  return text.replace(/\*+|`/g, '');
+}
+
+/**
  * Perform structural validation checks (non-LLM)
  *
  * Checks for presence of required sections, rules, and keywords
@@ -138,10 +160,19 @@ function performStructuralValidation(
   const presentSections: string[] = [];
   const missingSections: string[] = [];
 
+  // Headings carry markdown emphasis (e.g. "2.4 Planning Phase — *Coding ...*")
+  // that extracted section names omit, so compare with emphasis removed
+  const plainDocument = stripMarkdownEmphasis(compressedDocument);
+
   invariants.structuralInvariants.sections.forEach((section) => {
     // Handle both exact matches and variations (with/without numbering)
-    const normalizedSection = section.replace(/^\d+(\.\d+)*\s*/, ''); // Remove leading numbers
-    if (compressedDocument.includes(section) || compressedDocument.includes(normalizedSection)) {
+    const plainSection = stripMarkdownEmphasis(section);
+    const normalizedSection = plainSection.replace(/^\d+(\.\d+)*\s*/, ''); // Remove leading numbers
+    if (
+      compressedDocument.includes(section) ||
+      plainDocument.includes(plainSection) ||
+      plainDocument.includes(normalizedSection)
+    ) {
       presentSections.push(section);
     } else {
       missingSections.push(section);
@@ -211,7 +242,7 @@ async function performSemanticValidation(
     });
 
     const { object } = await generateObject({
-      model: anthropic('claude-sonnet-4-5-20250929'),
+      model: anthropic(COMPRESSION_MODEL_ID),
       schema: SemanticChecksArraySchema,
       prompt: validationPrompt,
       temperature: 0.1, // Low temperature for precision

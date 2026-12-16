@@ -11,6 +11,9 @@
       "replacement": "Before creating, read"
     }
   ],
+  "excludedReferenceFiles": [
+    "documentation/reference/publication-example.yaml"
+  ],
   "sectionOmissionRules": {
     "allowOmission": [],
     "reason": []

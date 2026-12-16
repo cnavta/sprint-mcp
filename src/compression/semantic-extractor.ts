@@ -1,7 +1,7 @@
 /**
  * Semantic Invariant Extractor
  *
- * This module uses LLM (Claude Sonnet 4.5) to extract semantic invariants
+ * This module uses LLM (see model.ts) to extract semantic invariants
  * from the uncompressed protocol document. These invariants define what MUST
  * be preserved in any compressed version.
  *
@@ -10,6 +10,7 @@
 
 import { generateObject } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
+import { COMPRESSION_MODEL_ID, COMPRESSION_MODEL_NAME } from './model.js';
 import {
   SemanticInvariants,
   SemanticInvariantsSchema,
@@ -38,14 +39,14 @@ import {
 export async function extractSemanticInvariants(
   sourceDocument: string
 ): Promise<SemanticInvariants> {
-  console.log('🔍 Extracting semantic invariants using Claude Sonnet 4.5...');
+  console.log(`🔍 Extracting semantic invariants using ${COMPRESSION_MODEL_NAME}...`);
   console.log(`   Source document length: ${sourceDocument.length} characters`);
 
   const extractionPrompt = buildExtractionPrompt(sourceDocument);
 
   try {
     const { object } = await generateObject({
-      model: anthropic('claude-sonnet-4-5-20250929'),
+      model: anthropic(COMPRESSION_MODEL_ID),
       schema: SemanticInvariantsSchema,
       prompt: extractionPrompt,
       temperature: 0.1, // Low temperature for precision
@@ -136,8 +137,8 @@ For human and LLM actors:
     {
       "id": "FLOW-001",
       "name": "Sprint Start",
-      "steps": ["Check for active sprints", "Generate sprint ID", "Create sprint directory", ...],
-      "gateChecks": ["No active sprints exist (S3)"]
+      "steps": ["Check active sprint count against the concurrency limit", "Generate sprint ID", "Create sprint worktree from main", ...],
+      "gateChecks": ["Active sprints below maxActiveSprints (S3)"]
     }
   ],
   "authorityBoundaries": [

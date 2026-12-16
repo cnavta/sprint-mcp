@@ -8,24 +8,82 @@
  * @module common/project-config
  */
 
-import { join, isAbsolute } from 'path';
+import { join, isAbsolute, dirname } from 'path';
+import { execFileSync } from 'child_process';
 import { logger } from './logger.js';
+
+/**
+ * Cache of directory → main checkout resolution (null = not a linked worktree).
+ * Resolution shells out to git, so results are memoized per directory.
+ */
+const mainCheckoutCache = new Map<string, string | null>();
+
+/**
+ * Clear the memoized worktree → main checkout resolution (for tests).
+ */
+export function clearProjectRootCache(): void {
+  mainCheckoutCache.clear();
+}
+
+/**
+ * If `dir` is inside a linked git worktree, return the main checkout's root.
+ *
+ * A linked worktree has a git dir (`.git/worktrees/<name>`) that differs from
+ * the common git dir (`.git`); the main checkout is the common dir's parent.
+ * Returns null when `dir` is the main checkout, not a git repository, or git
+ * is unavailable.
+ *
+ * @param dir - Directory to inspect
+ * @returns Absolute path of the main checkout, or null
+ */
+export function resolveMainCheckout(dir: string): string | null {
+  if (mainCheckoutCache.has(dir)) {
+    return mainCheckoutCache.get(dir) ?? null;
+  }
+
+  let result: string | null = null;
+  try {
+    const [gitDir, commonDir] = execFileSync(
+      'git',
+      ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
+      { cwd: dir, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }
+    )
+      .trim()
+      .split('\n');
+
+    if (gitDir && commonDir && gitDir !== commonDir) {
+      result = dirname(commonDir);
+      logger.debug(`Linked worktree ${dir} resolves to main checkout ${result}`);
+    }
+  } catch {
+    // Not a git repository (or git missing): no worktree mapping applies
+  }
+
+  mainCheckoutCache.set(dir, result);
+  return result;
+}
 
 /**
  * Get the project root directory
  *
- * Returns the project root path, preferring SPRINT_ROOT environment variable
- * if set, otherwise falling back to process.cwd(). This enables multi-project
- * configurations where different MCP server instances can point to different
- * project roots.
+ * Resolution order:
+ * 1. `SPRINT_ROOT` environment variable (must be absolute)
+ * 2. The main checkout, when the working directory is inside a linked git
+ *    worktree (e.g. `.worktrees/sprint-<id>/`). Repo-level state such as the
+ *    sprint index and the worktree registry always lives in the main checkout,
+ *    so tools invoked from a sprint worktree never create a second copy (S3c).
+ * 3. `process.cwd()`
  *
  * @returns Absolute path to project root
  * @throws Error if SPRINT_ROOT is set but is not an absolute path
  *
  * @example
  * ```typescript
- * // Without SPRINT_ROOT (default behavior)
+ * // Without SPRINT_ROOT, from the main checkout
  * const root = getProjectRoot(); // Returns process.cwd()
+ *
+ * // Without SPRINT_ROOT, from /repo/.worktrees/sprint-7-abc123
+ * const root = getProjectRoot(); // Returns /repo
  *
  * // With SPRINT_ROOT=/custom/project
  * const root = getProjectRoot(); // Returns /custom/project
@@ -34,10 +92,16 @@ import { logger } from './logger.js';
 export function getProjectRoot(): string {
   const sprintRoot = process.env.SPRINT_ROOT;
 
-  // No SPRINT_ROOT set - use current working directory (backward compatible)
+  // No SPRINT_ROOT set - use the main checkout of the current directory
   if (!sprintRoot || sprintRoot.trim() === '') {
+    const cwd = process.cwd();
+    const mainCheckout = resolveMainCheckout(cwd);
+    if (mainCheckout) {
+      logger.debug(`SPRINT_ROOT not set, cwd is a linked worktree; using main checkout ${mainCheckout}`);
+      return mainCheckout;
+    }
     logger.debug('SPRINT_ROOT not set, using process.cwd()');
-    return process.cwd();
+    return cwd;
   }
 
   // Validate that SPRINT_ROOT is an absolute path

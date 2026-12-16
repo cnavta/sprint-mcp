@@ -59,8 +59,8 @@ export interface ToolResponse {
  * @returns Formatted markdown string
  *
  * @example
- * formatProtocolCitation({ ref: 'S3', description: 'Only one sprint may be active at a time', satisfied: false })
- * // Returns: "**Sprint Protocol Rule S3**: Only one sprint may be active at a time"
+ * formatProtocolCitation({ ref: 'S3', description: 'At most 3 active sprints (currently 4)', satisfied: false })
+ * // Returns: "**Sprint Protocol Rule S3**: At most 3 active sprints (currently 4) ❌"
  */
 export function formatProtocolCitation(citation: ProtocolCitation): string {
   const prefix = citation.ref.startsWith('§')
