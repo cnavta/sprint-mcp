@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T16:27:57Z'
+  updated_at: '2026-12-16T16:29:20Z'
   status_values:
     - todo
     - in-progress
@@ -785,7 +785,7 @@ items:
   - id: BL-019
     title: Create validate_deliverable.sh
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -797,8 +797,10 @@ items:
       - Asserts sprint index files are untracked
       - Asserts no single-active-sprint text remains in architecture.yaml, AGENTS-uncompressed.md, AGENTS.md, CLAUDE.md
       - Exits non-zero on any failure; passes locally
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - planning/sprint-25-96y05s/validate_deliverable.sh exit 0 (build, 554/554 tests, 7 repo checks)
+      - 'Negative test: forbidden S3 text in CLAUDE.md -> exit 1'
+    updated_at: '2026-12-16T16:29:20Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -810,6 +812,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:28:02Z'
+        from: todo
+        to: in-progress
+        reason: Writing validation script
+        turn_id: REQ-005
+      - at: '2026-12-16T16:29:20Z'
+        from: in-progress
+        to: done
+        reason: Validation script passes; negative test fails as expected
+        turn_id: REQ-005
   - id: BL-020
     title: 'Completion handoff: verification, retro, learnings, rebase, push'
     priority: P1

@@ -190,3 +190,8 @@ Running compress:all surfaced pre-existing tooling defects, fixed within BL-018 
 - Final run: config from worktree, 8 reference files offered, reduction 38.0% (target 60%; previous AGENTS.md ~48%), structural sections/rules/references PASS, semantic 50/50 PASS, Validation PASS. AGENTS.md contains S3a–S3c, maxActiveSprints, protocol-file rule, rebase step; no single-active-sprint text.
 - Note: semantic invariant count varies run to run (52, 63, 50) because extraction is LLM-generated.
 - npm test 554/554.
+
+### REQ-005 / BL-019 – validate_deliverable.sh
+- Steps: install (npm ci if lock present, else npm install — package-lock.json is gitignored), build, npm test, then checks: sprint index/backup/tmp/lock untracked and ignored; sprint-config maxActiveSprints: 3; architecture.yaml parses; no single-active-sprint text in architecture.yaml/AGENTS-uncompressed.md/AGENTS.md/CLAUDE.md; S3a/S3b/S3c/maxActiveSprints (+ rebase in protocol files) present; AGENTS.md documentation/ references exist. No local runtime/deploy (npm stdio MCP server).
+- Result: exit 0; 30 suites / 554 tests.
+- Negative test: appended "Only one sprint may be active at a time" to CLAUDE.md → exit 1 with the expected message; file restored.
