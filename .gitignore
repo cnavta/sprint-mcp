@@ -50,3 +50,4 @@ validation-report.json
 planning/sprint-index.yaml
 planning/sprint-index*.backup
 planning/sprint-index.yaml.tmp
+planning/.sprint.lock

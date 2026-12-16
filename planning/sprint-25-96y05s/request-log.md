@@ -91,3 +91,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - loadSprintIndex now regenerates from manifests when the file is missing (needed for fresh clones, and for main checkouts after a pull that deletes the previously tracked copy).
 - Kept tracked: planning/archive/2026/sprint-4-d9e2f1/sprint-index-architecture.md (documentation, not cache).
 - Validation: npm test 487/487.
+
+### REQ-004 / BL-004 – Repo-level advisory lock
+- New src/common/repo-lock.ts: withRepoLock(operation, fn, opts) using planning/.sprint.lock (O_EXCL), holder info {pid, host, acquiredAt, operation, token}, backoff to 100ms, 30s default timeout (RepoLockTimeoutError names holder), stale reclaim (dead pid on same host, older than 10 min, or unreadable beyond 2s grace), re-entrant via AsyncLocalStorage. No new dependencies.
+- .gitignore: planning/.sprint.lock.
+- Tests: 10 (parallel exclusivity, lost-update counter, release on throw, re-entrancy, timeout, dead-pid / age / unreadable reclaim).
