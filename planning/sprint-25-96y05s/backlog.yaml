@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T16:33:25Z'
+  updated_at: '2026-12-16T16:35:08Z'
   status_values:
     - todo
     - in-progress
@@ -838,7 +838,7 @@ items:
   - id: BL-020
     title: 'Completion handoff: verification, retro, learnings, rebase, push'
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -849,8 +849,10 @@ items:
       - retro.md and key-learnings.md follow §2.9.1 structure
       - Branch rebased onto latest origin/main, validate_deliverable.sh re-run green
       - Branch pushed; push recorded in sprint-manifest.yaml
-    evidence: []
-    updated_at: '2026-12-16T16:33:25Z'
+    evidence:
+      - Push of 72f9bb4 to origin succeeded; manifest publication.branchPushedAt
+      - Rebase no-op (origin/main = baseCommit); validate exit 0 (563/563)
+    updated_at: '2026-12-16T16:35:08Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -866,4 +868,9 @@ items:
         from: todo
         to: in-progress
         reason: Writing completion artifacts
+        turn_id: REQ-006
+      - at: '2026-12-16T16:35:08Z'
+        from: in-progress
+        to: done
+        reason: Handoff pushed
         turn_id: REQ-006
