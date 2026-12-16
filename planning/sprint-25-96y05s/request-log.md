@@ -217,3 +217,12 @@ Running compress:all surfaced pre-existing tooling defects, fixed within BL-018 
 - validate_deliverable.sh after rebase: exit 0; 31 suites, 563 tests.
 - `git push -u origin feature/sprint-25-96y05s-concurrent-active-sprints` → succeeded (new branch), head 72f9bb4f9d1b799c68eaa45cf038253bb579a03b, at 2026-12-16T16:35:08Z. Recorded in sprint-manifest.yaml publication.
 - No PR created: not assigned to the LLM (S14).
+
+## Request 7 (REQ-007)
+**Timestamp**: 2026-12-16
+**Prompt**: "Prepare a document that can serve as a quickstart for the next sprints."
+**Interpretation**: Small scope amendment to sprint 25 (S4): a handoff guide as a sprint artifact, BL-021. Earlier question in the same exchange (config location) answered with no change: maxActiveSprints stays in planning/sprint-config.yaml.
+
+### REQ-007 / BL-021 – Next sprints quickstart
+- Facts gathered (read-only): `gh pr list` (PR #24 open); sprint-24 branch manifest status `complete` via `git show`; `git branch -a --no-merged origin/main`; main checkout `git diff --stat` (local edits to sprint-index.yaml/.backup and .mcp.json); `.mcp.json` runs main checkout dist with SPRINT_ROOT; tool schemas in src/index.ts; quoted messages checked in check-sprint-status.ts and start-sprint.ts.
+- Created planning/sprint-25-96y05s/next-sprints-quickstart.md.
