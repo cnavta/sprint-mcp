@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T16:00:17Z'
+  updated_at: '2026-12-16T16:27:57Z'
   status_values:
     - todo
     - in-progress
@@ -724,18 +724,23 @@ items:
   - id: BL-018
     title: Recompress AGENTS.md and validate it
     priority: P2
-    status: blocked
+    status: done
     approval: approved
     owner: llm
     dependencies:
       - BL-016
-    blocked_reason: ANTHROPIC_API_KEY not available in the agent environment; human must provide it or run npm run compress:all
+    blocked_reason: null
     acceptance:
       - npm run compress:all completes
       - compress:validate passes
       - AGENTS.md reflects S3/S3a-S3c and the rebase handoff step
-    evidence: []
-    updated_at: '2026-12-16T16:00:17Z'
+      - Compression pipeline runs on a supported model (claude-sonnet-4-5-20250929 retired 2026-11-30)
+      - AGENTS.md cites only reference files that exist and are not deprecated; validator enforces this
+    evidence:
+      - 'npm run compress:all exit 0; validation-report: sections/rules/references PASS, semantic 50/50'
+      - src/compression/model.ts, reference-files.ts, validation-engine.ts, config.ts, config/compression-config.json
+      - AGENTS.md (38.0% reduction)
+    updated_at: '2026-12-16T16:27:57Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -759,6 +764,24 @@ items:
           compress:all calls the Anthropic API (src/compression/*.ts via @ai-sdk/anthropic) and ANTHROPIC_API_KEY is not
           set; AGENTS.md must not be edited by hand
         turn_id: REQ-004
+      - at: '2026-12-16T16:14:29Z'
+        from: blocked
+        to: in-progress
+        reason: Human provided API key for compression run
+        turn_id: REQ-005
+      - at: '2026-12-16T16:27:57Z'
+        from: in-progress
+        to: in-progress
+        reason: >-
+          Material revision: running compress:all exposed four pre-existing tooling defects that blocked a correct
+          AGENTS.md - retired model id, section check not ignoring markdown emphasis, compressor inventing reference
+          file names, and config resolved from main checkout after BL-002. Fixed within BL-018.
+        turn_id: REQ-005
+      - at: '2026-12-16T16:27:57Z'
+        from: in-progress
+        to: done
+        reason: AGENTS.md regenerated and validated
+        turn_id: REQ-005
   - id: BL-019
     title: Create validate_deliverable.sh
     priority: P1

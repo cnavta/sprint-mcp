@@ -174,3 +174,19 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Not attempted: AGENTS.md is generated and must not be edited by hand (CLAUDE.md).
 - BL-019 depends on BL-018, so it is held. BL-006 (P3 stretch) still todo.
 - Awaiting human: provide the key / run the command, or accept a deferral.
+
+## Request 5 (REQ-005)
+**Timestamp**: 2026-12-16
+**Prompt**: Human supplied an Anthropic API key for the AGENTS.md compression run (key not recorded here or in any file).
+**Interpretation**: Unblocks BL-018. Key passed only as an environment variable to `npm run compress:*` processes; verified no file in the worktree contains it. BL-006 decision still pending from the human.
+
+### REQ-005 / BL-018 – AGENTS.md recompression
+Running compress:all surfaced pre-existing tooling defects, fixed within BL-018 (material revision recorded in backlog):
+1. Retired model: claude-sonnet-4-5-20250929 retired 2026-11-30 → new src/compression/model.ts (COMPRESSION_MODEL_ID = claude-sonnet-5-5) used by extractor, compressor, validator.
+2. Validator false negative: section names extracted without markdown emphasis did not match `— *…*` headings → stripMarkdownEmphasis() in validation-engine.ts (+3 tests).
+3. Invented references: prompt told the model to cite `documentation/reference/[template].md`; first output cited 5 non-existent files → compressor now receives the list of existing reference files and may cite only those (reference-files.ts); validator fails on any missing `documentation/` path (+6 tests).
+4. Deprecated reference: compressor cited publication-example.yaml (deprecated publication.yaml format) → config `excludedReferenceFiles`.
+5. Config location: after BL-002, loadCompressionConfig resolved config/compression-config.json from the main checkout → now relative to the current checkout.
+- Final run: config from worktree, 8 reference files offered, reduction 38.0% (target 60%; previous AGENTS.md ~48%), structural sections/rules/references PASS, semantic 50/50 PASS, Validation PASS. AGENTS.md contains S3a–S3c, maxActiveSprints, protocol-file rule, rebase step; no single-active-sprint text.
+- Note: semantic invariant count varies run to run (52, 63, 50) because extraction is LLM-generated.
+- npm test 554/554.
