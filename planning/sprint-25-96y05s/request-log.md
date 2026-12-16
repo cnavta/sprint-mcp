@@ -108,3 +108,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New planning/sprint-config.yaml with concurrency.maxActiveSprints: 3 (location approved in REQ-004).
 - Invalid values (non-integer, < 1, unparseable) fall back to 3 with a warning. Tests 9/9.
 - BL-006 (P3 stretch) left todo; revisit after P0/P1 items per plan.
+
+### REQ-004 / BL-008, BL-009, BL-010 – start-sprint concurrency
+- start-sprint.ts: new reserveSprint() runs under withRepoLock('start-sprint'): regenerate index → count active (not complete/cancelled) vs maxActiveSprints → resolveSprintBase() → allocateSprintNumber() → createWorktree(base.ref) → manifest (baseCommit) + request log → addSprintToIndex. post-worktree-create hook runs after lock release.
+- Removed substring match on check-sprint-status output. At-capacity response lists active sprints with worktree and branch.
+- git-utils.ts: createWorktree(path, branch, baseRef?) via execFileSync in project root; resolveSprintBase() (fetch origin main, prefer origin/main, else main; non-fatal fetch warning); listSprintBranchNumbers().
+- Types: baseCommit on SprintManifest and SprintIndexEntry; regeneration copies it.
+- Tests: replaced obsolete "block second sprint" S3 test with 5 capacity tests, 2 allocation tests (parallel starts, branch-only sprints), 3 base tests; 6 git-utils tests. npm test 526/526.
+- Note: the three items share one file and were committed together as one coherent change.

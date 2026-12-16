@@ -696,6 +696,9 @@ async function regenerateSprintIndexUnlocked(
         if (manifest.links?.pr) {
           entry.pr = manifest.links.pr;
         }
+        if (manifest.baseCommit) {
+          entry.baseCommit = manifest.baseCommit;
+        }
         if (worktreeExists) {
           entry.worktreePath = worktreePath;
         }

@@ -16,11 +16,20 @@ import {
   type ProtocolCitation,
 } from '../common/response-composer.js';
 import type { SprintManifest } from '../types/sprint.js';
-import type { SprintIndexEntry } from '../types/sprint-index.js';
+import type { SprintIndex, SprintIndexEntry } from '../types/sprint-index.js';
 import type { ArchiveConfig } from '../types/archive-config.js';
-import { checkSprintStatusTool } from './check-sprint-status.js';
-import { verifyMainBranch, createWorktree, getWorktreePath } from '../common/git-utils.js';
-import { addSprintToIndex } from '../common/sprint-index-manager.js';
+import {
+  verifyMainBranch,
+  createWorktree,
+  getWorktreePath,
+  resolveSprintBase,
+  listSprintBranchNumbers,
+  type SprintBase,
+} from '../common/git-utils.js';
+import { addSprintToIndex, regenerateSprintIndex } from '../common/sprint-index-manager.js';
+import { withRepoLock } from '../common/repo-lock.js';
+import { loadSprintConfig } from '../common/sprint-config.js';
+import { isActiveStatus } from '../common/sprint-status.js';
 import { validateSprintIndex } from '../common/sprint-index-validator.js';
 import { executeHook } from '../common/hook-manager.js';
 
@@ -147,6 +156,204 @@ async function getNextSprintNumber(): Promise<number> {
   }
 }
 
+/**
+ * Outcome of the locked reservation phase of start-sprint
+ */
+type SprintReservation =
+  | { kind: 'at-capacity'; active: SprintIndexEntry[]; limit: number }
+  | { kind: 'error'; message: string }
+  | {
+      kind: 'created';
+      sprintId: string;
+      branchName: string;
+      worktreePath: string;
+      sprintDir: string;
+      manifest: SprintManifest;
+      archiveEnabled: boolean;
+      base: SprintBase;
+      otherActive: SprintIndexEntry[];
+      limit: number;
+    };
+
+/**
+ * Format active sprints as a markdown list
+ */
+function formatActiveSprints(active: SprintIndexEntry[]): string {
+  if (active.length === 0) {
+    return '- (none)';
+  }
+  return active
+    .map(
+      (s) =>
+        `- ${s.id}: ${s.title} (${s.status})` +
+        (s.worktreePath ? ` — worktree ${s.worktreePath}` : '') +
+        ` — branch ${s.branch}`
+    )
+    .join('\n');
+}
+
+/**
+ * Highest sprint number referenced anywhere (directories, index, branches) + 1
+ *
+ * @param index - Freshly regenerated index
+ */
+async function allocateSprintNumber(index: SprintIndex): Promise<number> {
+  const fromDirectories = (await getNextSprintNumber()) - 1;
+  const fromIndex = index.sprints.map((s) => parseInt(s.id.match(/^sprint-(\d+)-/)?.[1] ?? '0', 10));
+  const fromBranches = listSprintBranchNumbers();
+  const highest = Math.max(0, fromDirectories, ...fromIndex, ...fromBranches);
+  logger.info(
+    `Sprint number allocation: directories=${fromDirectories}, index max=${Math.max(0, ...fromIndex)}, ` +
+      `branches max=${Math.max(0, ...fromBranches)} → next ${highest + 1}`
+  );
+  return highest + 1;
+}
+
+/**
+ * Capacity check, ID allocation, worktree + artifact creation, index insert
+ *
+ * MUST be called while holding the repo lock.
+ */
+async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReservation> {
+  // Step 1: Capacity check (Rule S3) from a fresh, manifest-derived index
+  const { index } = await regenerateSprintIndex();
+  const config = await loadSprintConfig();
+  const limit = config.concurrency.maxActiveSprints;
+  const active = index.sprints.filter((s) => isActiveStatus(s.status));
+
+  if (active.length >= limit) {
+    return { kind: 'at-capacity', active, limit };
+  }
+
+  // Step 2: Resolve the base (always main, never the main checkout's HEAD)
+  const base = resolveSprintBase();
+  if (!base) {
+    return {
+      kind: 'error',
+      message:
+        '❌ Cannot start sprint: could not resolve origin/main or main as the sprint base.\n\n' +
+        'The main branch must exist with at least one commit before starting a sprint.',
+    };
+  }
+
+  // Step 3: Allocate the sprint ID
+  const sprintNumber = await allocateSprintNumber(index);
+  const shortHash = generateShortHash();
+  const sprintId = `sprint-${sprintNumber}-${shortHash}`;
+  logger.info(`Generated sprint ID: ${sprintId}`);
+
+  // Step 4: Create git worktree with feature branch from the base
+  const branchName = `feature/${sprintId}-${sprintArgs.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .substring(0, 30)}`;
+
+  const worktreePath = getWorktreePath(sprintId);
+  const worktreeCreated = createWorktree(worktreePath, branchName, base.ref);
+
+  if (!worktreeCreated) {
+    logger.error('Failed to create worktree for sprint');
+    return {
+      kind: 'error',
+      message: `❌ Failed to create git worktree for sprint ${sprintId}.\n\nWorktree creation failed at: ${worktreePath}\nBranch: ${branchName}\nBase: ${base.ref} (${base.sha})\n\nPlease check git status and try again.`,
+    };
+  }
+  logger.info(`Created worktree: ${worktreePath} from ${base.ref} @ ${base.sha}`);
+
+  // Step 5: Create sprint directory INSIDE worktree (unified model)
+  const archiveEnabled = await isArchiveEnabled();
+  const worktreePlanningDir = join(worktreePath, 'planning');
+  await ensureDir(worktreePlanningDir);
+
+  // Flat structure in the worktree; archive structure (planning/active/)
+  // applies in the main checkout after PR merge
+  const sprintDir = join(worktreePlanningDir, sprintId);
+  await ensureDir(sprintDir);
+  logger.info(`Created sprint directory in worktree: ${sprintDir}`);
+
+  // Step 6: Create sprint manifest
+  const manifest: SprintManifest = {
+    id: sprintId,
+    title: sprintArgs.title,
+    goal: sprintArgs.goal,
+    owner: sprintArgs.owner,
+    createdAt: new Date().toISOString(),
+    status: 'planning',
+    baseCommit: base.sha,
+    links: {
+      branch: branchName,
+    },
+    notes: 'Sprint initialized via MCP start-sprint tool',
+  };
+
+  const manifestPath = join(sprintDir, 'sprint-manifest.yaml');
+  await writeFile(manifestPath, stringifyYaml(manifest));
+  logger.info(`Created sprint manifest: ${manifestPath}`);
+
+  // Step 6.1: Create initial request log
+  const requestLogContent = `# Request Log – ${sprintId}
+
+## Request 1
+**Timestamp**: ${new Date().toISOString()}
+**Prompt**: Start sprint
+**Interpretation**: User initiated sprint via MCP start-sprint tool (unified worktree model)
+
+**Details**:
+- Title: ${sprintArgs.title}
+- Goal: ${sprintArgs.goal}
+- Owner: ${sprintArgs.owner}
+- Base: ${base.ref} @ ${base.sha}
+- Other active sprints at start: ${active.length === 0 ? 'none' : active.map((s) => s.id).join(', ')}
+
+**Actions**:
+- Created git worktree: .worktrees/${sprintId}/
+- Created feature branch: ${branchName} (from ${base.ref})
+- Created planning directory in worktree: .worktrees/${sprintId}/planning/${sprintId}/
+- Created sprint-manifest.yaml in worktree
+
+**Artifacts** (all in worktree, on feature branch):
+- .worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml
+- .worktrees/${sprintId}/planning/${sprintId}/request-log.md
+
+**Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
+happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/${archiveEnabled ? 'active/' : ''}${sprintId}/
+`;
+
+  await writeFile(join(sprintDir, 'request-log.md'), requestLogContent);
+
+  // Step 7: Add sprint to index (non-fatal: the index is a regenerable cache)
+  try {
+    const indexEntry: SprintIndexEntry = {
+      id: sprintId,
+      title: sprintArgs.title,
+      status: manifest.status,
+      owner: sprintArgs.owner,
+      createdAt: manifest.createdAt,
+      manifestPath: `.worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml`,
+      branch: branchName,
+      worktreePath: `.worktrees/${sprintId}`,
+      baseCommit: base.sha,
+    };
+    await addSprintToIndex(indexEntry);
+    logger.info(`Added sprint ${sprintId} to index with worktree manifestPath`);
+  } catch (error) {
+    logger.warn(`Failed to add sprint to index (non-fatal): ${error}`);
+  }
+
+  return {
+    kind: 'created',
+    sprintId,
+    branchName,
+    worktreePath,
+    sprintDir,
+    manifest,
+    archiveEnabled,
+    base,
+    otherActive: active,
+    limit,
+  };
+}
+
 export async function startSprintTool(
   args?: Record<string, unknown>
 ): Promise<StartSprintResult> {
@@ -178,122 +385,50 @@ export async function startSprintTool(
   }
   logger.info('Main branch baseline verified successfully');
 
-  // Step 1: Check for active sprints (Rule S3)
-  const statusResult = await checkSprintStatusTool({});
-  const statusText = statusResult.content[0].text;
+  // Steps 1-7 run under the repo lock so concurrent start-sprint calls from
+  // different sessions cannot exceed the limit or allocate the same number
+  // (Protocol rules S3, S3c). The post-worktree-create hook (which may run a
+  // slow dependency install) runs after the lock is released.
+  const reservation = await withRepoLock('start-sprint', () => reserveSprint(sprintArgs));
 
-  if (statusText.includes('active sprint(s):')) {
-    logger.warn('Cannot start sprint: active sprint already exists');
+  if (reservation.kind === 'at-capacity') {
+    logger.warn(
+      `Cannot start sprint: ${reservation.active.length} active sprint(s), limit ${reservation.limit}`
+    );
     return {
       content: [
         {
           type: 'text',
-          text: `❌ Cannot start a new sprint. ${statusText}`,
+          text:
+            `❌ Cannot start a new sprint: ${reservation.active.length} active sprint(s) ` +
+            `already at the limit of ${reservation.limit} (Rule S3).\n\n` +
+            `**Active sprints**:\n${formatActiveSprints(reservation.active)}\n\n` +
+            `Complete or cancel one of these sprints, or raise concurrency.maxActiveSprints ` +
+            `in planning/sprint-config.yaml (human decision).`,
         },
       ],
       isError: true,
     };
   }
 
-  // Step 2: Generate sprint ID
-  const sprintNumber = await getNextSprintNumber();
-  const shortHash = generateShortHash();
-  const sprintId = `sprint-${sprintNumber}-${shortHash}`;
-  logger.info(`Generated sprint ID: ${sprintId}`);
-
-  // Step 3: Create git worktree with feature branch (FIRST)
-  const branchName = `feature/${sprintId}-${sprintArgs.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .substring(0, 30)}`;
-
-  const worktreePath = getWorktreePath(sprintId);
-  const worktreeCreated = createWorktree(worktreePath, branchName);
-
-  if (!worktreeCreated) {
-    logger.error('Failed to create worktree for sprint');
+  if (reservation.kind === 'error') {
     return {
-      content: [
-        {
-          type: 'text',
-          text: `❌ Failed to create git worktree for sprint ${sprintId}.\n\nWorktree creation failed at: ${worktreePath}\nBranch: ${branchName}\n\nPlease check git status and try again.`,
-        },
-      ],
+      content: [{ type: 'text', text: reservation.message }],
       isError: true,
     };
   }
-  logger.info(`Created worktree: ${worktreePath}`);
 
-  // Step 4: Create sprint directory INSIDE worktree (unified model)
-  const archiveEnabled = await isArchiveEnabled();
-  const worktreePlanningDir = join(worktreePath, 'planning');
-  await ensureDir(worktreePlanningDir);
-  logger.info(`Created planning directory in worktree: ${worktreePlanningDir}`);
-
-  // Determine sprint parent directory (archive-aware, though typically not used in worktrees)
-  // Note: Archive structure (planning/active/) is used in main repo after PR merge,
-  // but we create flat structure in worktree for simplicity during active sprint
-  let sprintParentDir = worktreePlanningDir;
-  if (archiveEnabled) {
-    // For consistency with archive-aware structure, we could create active/ subdirectory
-    // But for unified worktree model, flat structure is simpler: planning/sprint-N/
-    // Keeping flat structure in worktree; archive structure applies after PR merge
-    sprintParentDir = worktreePlanningDir;
-    logger.debug('Archive enabled in project, but using flat structure in worktree');
-  }
-
-  const sprintDir = join(sprintParentDir, sprintId);
-  await ensureDir(sprintDir);
-  logger.info(`Created sprint directory in worktree: ${sprintDir}`);
-
-  // Step 5: Create sprint manifest
-  const manifest: SprintManifest = {
-    id: sprintId,
-    title: sprintArgs.title,
-    goal: sprintArgs.goal,
-    owner: sprintArgs.owner,
-    createdAt: new Date().toISOString(),
-    status: 'planning',
-    links: {
-      branch: branchName,
-    },
-    notes: 'Sprint initialized via MCP start-sprint tool',
-  };
-
-  const manifestPath = join(sprintDir, 'sprint-manifest.yaml');
-  await writeFile(manifestPath, stringifyYaml(manifest));
-  logger.info(`Created sprint manifest: ${manifestPath}`);
-
-  // Step 6: Create initial request log
-  const requestLogContent = `# Request Log – ${sprintId}
-
-## Request 1
-**Timestamp**: ${new Date().toISOString()}
-**Prompt**: Start sprint
-**Interpretation**: User initiated sprint via MCP start-sprint tool (unified worktree model)
-
-**Details**:
-- Title: ${sprintArgs.title}
-- Goal: ${sprintArgs.goal}
-- Owner: ${sprintArgs.owner}
-
-**Actions**:
-- Created git worktree: .worktrees/${sprintId}/
-- Created feature branch: ${branchName}
-- Created planning directory in worktree: .worktrees/${sprintId}/planning/${sprintId}/
-- Created sprint-manifest.yaml in worktree
-
-**Artifacts** (all in worktree, on feature branch):
-- .worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml
-- .worktrees/${sprintId}/planning/${sprintId}/request-log.md
-
-**Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
-happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/${archiveEnabled ? 'active/' : ''}${sprintId}/
-`;
-
-  const requestLogPath = join(sprintDir, 'request-log.md');
-  await writeFile(requestLogPath, requestLogContent);
-  logger.info(`Created request log: ${requestLogPath}`);
+  const {
+    sprintId,
+    branchName,
+    worktreePath,
+    sprintDir,
+    manifest,
+    archiveEnabled,
+    base,
+    otherActive,
+    limit,
+  } = reservation;
 
   // Step 6.5: Execute post-worktree-create hook (if present)
   logger.info('Checking for post-worktree-create hook...');
@@ -323,30 +458,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
       }
       hookOutput += '\n\n**Note**: Hook failure does not prevent sprint creation. Fix hook and run manually if needed.';
     }
-  }
-
-  // Step 7: Add sprint to index
-  try {
-    // Unified worktree model: manifestPath points to worktree (not main repo)
-    // After PR merge, this will be updated to point to main repo location
-    const manifestRelativePath = `.worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml`;
-
-    const indexEntry: SprintIndexEntry = {
-      id: sprintId,
-      title: sprintArgs.title,
-      status: manifest.status,
-      owner: sprintArgs.owner,
-      createdAt: manifest.createdAt,
-      manifestPath: manifestRelativePath,  // Points to worktree for active sprint
-      branch: branchName,
-      worktreePath: `.worktrees/${sprintId}`,
-    };
-
-    await addSprintToIndex(indexEntry);
-    logger.info(`Added sprint ${sprintId} to index with worktree manifestPath`);
-  } catch (error) {
-    // Non-fatal: log warning but continue
-    logger.warn(`Failed to add sprint to index (non-fatal): ${error}`);
   }
 
   // Validate the updated index (optional, non-blocking)
@@ -394,7 +505,12 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
     },
     {
       ref: 'S3',
-      description: 'Only one sprint may be active at a time (verified before start)',
+      description: `Concurrency limit respected (${otherActive.length + 1} of ${limit} active sprints, checked under repo lock)`,
+      satisfied: true,
+    },
+    {
+      ref: 'S3a',
+      description: `Work on this sprint only from its worktree (.worktrees/${sprintId}/)`,
       satisfied: true,
     },
   ];
@@ -407,10 +523,14 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Title: ${sprintArgs.title}
 - Goal: ${sprintArgs.goal}
 - Owner: ${sprintArgs.owner}
-- Status: planning
+- Status: ${manifest.status}
 - Worktree: .worktrees/${sprintId}/
 - Branch: ${branchName}
+- Base: ${base.ref} @ ${base.sha.substring(0, 7)} (recorded as baseCommit)${base.warning ? `\n- ⚠️  ${base.warning}` : ''}
 ${hookOutput}
+
+**Other Active Sprints** (${otherActive.length + 1} of ${limit} active including this one):
+${formatActiveSprints(otherActive)}
 
 **Sprint Artifacts Location** (in worktree, on feature branch):
 - Planning directory: .worktrees/${sprintId}/planning/${sprintId}/

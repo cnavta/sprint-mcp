@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:47:26Z'
+  updated_at: '2026-12-16T15:50:44Z'
   status_values:
     - todo
     - in-progress
@@ -293,7 +293,7 @@ items:
   - id: BL-008
     title: start-sprint structured capacity check
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -306,8 +306,10 @@ items:
       - Starts when active < maxActiveSprints and lists other active sprints in the response
       - Refuses when active >= maxActiveSprints and lists active sprints with worktree paths
       - Unit tests for 0, 2, and 3 active with limit 3
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - src/tools/start-sprint.ts reserveSprint() step 1
+      - start-sprint.test.ts 'Concurrent sprints (S3 capacity, BL-008)' 5 tests
+    updated_at: '2026-12-16T15:50:44Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -319,10 +321,20 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:47:48Z'
+        from: todo
+        to: in-progress
+        reason: Starting capacity check
+        turn_id: REQ-004
+      - at: '2026-12-16T15:50:44Z'
+        from: in-progress
+        to: done
+        reason: Structured capacity check under lock replaces substring match
+        turn_id: REQ-004
   - id: BL-009
     title: start-sprint sprint ID allocation under the lock
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -334,8 +346,10 @@ items:
       - Allocation, worktree creation, and index insert happen inside one withRepoLock
       - 'Test: two parallel startSprintTool calls yield distinct sprint numbers'
       - 'Test: a sprint existing only as a remote branch is counted'
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - start-sprint.ts allocateSprintNumber(); git-utils.ts listSprintBranchNumbers()
+      - start-sprint.test.ts parallel-start and remote-branch tests; git-utils.test.ts 2 tests
+    updated_at: '2026-12-16T15:50:44Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -347,10 +361,20 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:50:44Z'
+        from: todo
+        to: in-progress
+        reason: Allocation implemented together with BL-008 in reserveSprint
+        turn_id: REQ-004
+      - at: '2026-12-16T15:50:44Z'
+        from: in-progress
+        to: done
+        reason: Number = max(dirs, index, local+remote branches)+1 inside start-sprint lock
+        turn_id: REQ-004
   - id: BL-010
     title: Create worktree from explicit main base and record baseCommit
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -363,8 +387,11 @@ items:
       - New sprint branch's parent is the main tip even when the main checkout is on another branch
       - Manifest includes baseCommit (full SHA); manifest type updated
       - Unit and integration tests
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - git-utils.ts resolveSprintBase(), createWorktree(baseRef)
+      - 'types: SprintManifest.baseCommit, SprintIndexEntry.baseCommit'
+      - start-sprint.test.ts 3 base tests; git-utils.test.ts 4 tests; npm test 526/526
+    updated_at: '2026-12-16T15:50:44Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -376,6 +403,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:50:44Z'
+        from: todo
+        to: in-progress
+        reason: Base resolution implemented together with BL-008
+        turn_id: REQ-004
+      - at: '2026-12-16T15:50:44Z'
+        from: in-progress
+        to: done
+        reason: Worktree created from origin/main (fetched) or main; baseCommit in manifest and index
+        turn_id: REQ-004
   - id: BL-011
     title: Infer sprint ID from the working directory
     priority: P1

@@ -57,6 +57,9 @@ export interface SprintIndexEntry {
 
   /** Relative path to git worktree (optional) */
   worktreePath?: string;
+
+  /** Commit the sprint branch started from (optional; see SprintManifest.baseCommit) */
+  baseCommit?: string;
 }
 
 /**

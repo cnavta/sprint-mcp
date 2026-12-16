@@ -229,65 +229,176 @@ describe('startSprintTool - Integration Tests', () => {
     });
   });
 
-  describe('Active sprint blocking (S3 rule)', () => {
-    it('should block new sprint when active sprint exists', async () => {
-      // Create first sprint
-      await startSprintTool({
-        title: 'Active Sprint',
-        goal: 'First sprint',
-        owner: 'owner',
-      });
+  describe('Concurrent sprints (S3 capacity, BL-008)', () => {
+    const start = (title: string) => startSprintTool({ title, goal: 'Goal', owner: 'owner' });
+    const idOf = (result: Awaited<ReturnType<typeof startSprintTool>>) =>
+      extractResponseText(result).match(/sprint-\d+-[a-z0-9]+/)![0];
 
-      // Try to create second sprint without completing first
-      const result = await startSprintTool({
-        title: 'Blocked Sprint',
-        goal: 'Should be blocked',
-        owner: 'owner',
-      });
+    async function setStatus(sprintId: string, status: string) {
+      const manifestPath = join(testDir, '.worktrees', sprintId, 'planning', sprintId, 'sprint-manifest.yaml');
+      const manifest = parseYaml(await readFile(manifestPath, 'utf-8')) as SprintManifest;
+      (manifest as { status: string }).status = status;
+      await writeFile(manifestPath, stringifyYaml(manifest), 'utf-8');
+    }
 
-      expect(isValidMCPResponse(result)).toBe(true);
-      expect(isErrorResponse(result)).toBe(true);
+    it('allows up to three active sprints by default', async () => {
+      const r1 = await start('First');
+      const r2 = await start('Second');
+      const r3 = await start('Third');
 
-      const text = extractResponseText(result);
-      expect(text).toContain('Cannot start a new sprint');
-      expect(text).toContain('active sprint');
+      expect([r1, r2, r3].map(isErrorResponse)).toEqual([false, false, false]);
+      const text3 = extractResponseText(r3);
+      expect(text3).toContain('3 of 3 active including this one');
+      expect(text3).toContain(idOf(r1));
+      expect(text3).toContain(idOf(r2));
     });
 
-    it('should allow new sprint after previous sprint is complete', async () => {
-      // Create and complete first sprint
-      const result1 = await startSprintTool({
-        title: 'First Sprint',
-        goal: 'Goal',
-        owner: 'owner',
-      });
+    it('refuses a fourth active sprint and lists the active sprints', async () => {
+      const ids = [idOf(await start('One')), idOf(await start('Two')), idOf(await start('Three'))];
 
-      const text1 = extractResponseText(result1);
-      const id1Match = text1.match(/sprint-\d+-[a-z0-9]+/);
-      const sprintId1 = id1Match![0];
-      const manifestPath = join(testDir, '.worktrees', sprintId1, 'planning', sprintId1, 'sprint-manifest.yaml');
+      const result = await start('Four');
 
-      const manifestContent = await readFile(manifestPath, 'utf-8');
-      const manifest = parseYaml(manifestContent) as SprintManifest;
-      manifest.status = 'complete';
-      await writeFile(manifestPath, stringifyYaml(manifest), 'utf-8');
-
-      // Small delay to ensure file system write completes
-      await new Promise(resolve => setTimeout(resolve, 10));
-
-      // Create second sprint - should succeed (or be blocked due to timing)
-      const result2 = await startSprintTool({
-        title: 'Second Sprint',
-        goal: 'Goal',
-        owner: 'owner',
-      });
-
-      // In fast test environments, file system may not reflect update immediately
-      // Accept either success or timing-related failure
-      if (!isErrorResponse(result2)) {
-        const text2 = extractResponseText(result2);
-        expect(text2).toContain('initialized successfully');
+      expect(isErrorResponse(result)).toBe(true);
+      const text = extractResponseText(result);
+      expect(text).toContain('Cannot start a new sprint');
+      expect(text).toContain('limit of 3');
+      for (const id of ids) {
+        expect(text).toContain(id);
+        expect(text).toContain(`.worktrees/${id}`);
       }
-      // If error, it's due to file system timing - acceptable in integration tests
+      const { readdir } = await import('fs/promises');
+      expect((await readdir(join(testDir, '.worktrees'))).sort()).toEqual([...ids].sort());
+    });
+
+    it('does not count complete or cancelled sprints toward the limit', async () => {
+      const a = idOf(await start('A'));
+      const b = idOf(await start('B'));
+      await start('C');
+      await setStatus(a, 'complete');
+      await setStatus(b, 'cancelled');
+
+      const result = await start('D');
+
+      expect(isErrorResponse(result)).toBe(false);
+      expect(extractResponseText(result)).toContain('2 of 3 active including this one');
+    });
+
+    it('honours concurrency.maxActiveSprints from planning/sprint-config.yaml', async () => {
+      const { mkdir } = await import('fs/promises');
+      await mkdir(join(testDir, 'planning'), { recursive: true });
+      await writeFile(join(testDir, 'planning', 'sprint-config.yaml'), 'concurrency:\n  maxActiveSprints: 1\n');
+
+      expect(isErrorResponse(await start('Only'))).toBe(false);
+      const blocked = await start('Blocked');
+
+      expect(isErrorResponse(blocked)).toBe(true);
+      expect(extractResponseText(blocked)).toContain('limit of 1');
+    });
+
+    it('allows a new sprint after a previous sprint is complete (limit 1)', async () => {
+      const { mkdir } = await import('fs/promises');
+      await mkdir(join(testDir, 'planning'), { recursive: true });
+      await writeFile(join(testDir, 'planning', 'sprint-config.yaml'), 'concurrency:\n  maxActiveSprints: 1\n');
+
+      const first = idOf(await start('First'));
+      await setStatus(first, 'complete');
+
+      const second = await start('Second');
+      expect(isErrorResponse(second)).toBe(false);
+    });
+  });
+
+  describe('Sprint ID allocation (BL-009)', () => {
+    it('gives distinct sprint numbers to parallel start calls', async () => {
+      const results = await Promise.all(
+        ['P1', 'P2', 'P3'].map((title) => startSprintTool({ title, goal: 'g', owner: 'o' }))
+      );
+
+      expect(results.map(isErrorResponse)).toEqual([false, false, false]);
+      const numbers = results.map((r) =>
+        parseInt(extractResponseText(r).match(/sprint-(\d+)-[a-z0-9]+/)![1], 10)
+      );
+      expect(new Set(numbers).size).toBe(3);
+      expect([...numbers].sort((x, y) => x - y)).toEqual([1, 2, 3]);
+    });
+
+    it('counts sprints that exist only as a (remote) branch', async () => {
+      const { execSync } = await import('child_process');
+      // Simulate a sprint whose worktree was removed but whose branch is still open
+      execSync('git branch feature/sprint-41-zzz999-unmerged-work');
+      execSync('git update-ref refs/remotes/origin/feature/sprint-57-yyy888-remote-only HEAD');
+
+      const result = await startSprintTool({ title: 'After branches', goal: 'g', owner: 'o' });
+
+      expect(extractResponseText(result)).toMatch(/sprint-58-[a-z0-9]+/);
+    });
+  });
+
+  describe('Sprint branch base (BL-010)', () => {
+    const git = async (cmd: string, cwd = testDir) => {
+      const { execSync } = await import('child_process');
+      return execSync(`git ${cmd}`, { cwd, encoding: 'utf-8' }).trim();
+    };
+
+    async function manifestFor(result: Awaited<ReturnType<typeof startSprintTool>>) {
+      const id = extractResponseText(result).match(/sprint-\d+-[a-z0-9]+/)![0];
+      const path = join(testDir, '.worktrees', id, 'planning', id, 'sprint-manifest.yaml');
+      return { id, manifest: parseYaml(await readFile(path, 'utf-8')) as SprintManifest };
+    }
+
+    it('branches from main even when the main checkout is on another branch', async () => {
+      const mainSha = await git('rev-parse main');
+      await git('checkout -q -b feature/unrelated');
+      await writeFile(join(testDir, 'unrelated.txt'), 'x');
+      await git('add unrelated.txt');
+      await git('commit -q -m unrelated');
+
+      const result = await startSprintTool({ title: 'Based on main', goal: 'g', owner: 'o' });
+
+      expect(isErrorResponse(result)).toBe(false);
+      const { id, manifest } = await manifestFor(result);
+      expect(manifest.baseCommit).toBe(mainSha);
+      expect(await git('rev-parse HEAD', join(testDir, '.worktrees', id))).toBe(mainSha);
+      expect(extractResponseText(result)).toContain(`Base: main @ ${mainSha.substring(0, 7)}`);
+    });
+
+    it('prefers a freshly fetched origin/main over a stale local main', async () => {
+      const { mkdtemp: mkTmp } = await import('fs/promises');
+      const originDir = await mkTmp(join(tmpdir(), 'sprint-mcp-origin-'));
+      try {
+        await git(`init -q --bare -b main ${originDir}`);
+        await git(`remote add origin ${originDir}`);
+        await git('push -q origin main');
+
+        // Someone else advances origin/main
+        const otherClone = join(originDir + '-clone');
+        await git(`clone -q ${originDir} ${otherClone}`);
+        await git('config user.email o@example.com', otherClone);
+        await git('config user.name Other', otherClone);
+        await writeFile(join(otherClone, 'newer.txt'), 'y');
+        await git('add newer.txt', otherClone);
+        await git('commit -q -m newer', otherClone);
+        await git('push -q origin main', otherClone);
+        const originSha = await git('rev-parse HEAD', otherClone);
+        await rm(otherClone, { recursive: true, force: true });
+
+        const result = await startSprintTool({ title: 'From origin', goal: 'g', owner: 'o' });
+
+        expect(isErrorResponse(result)).toBe(false);
+        const { manifest } = await manifestFor(result);
+        expect(manifest.baseCommit).toBe(originSha);
+        expect(extractResponseText(result)).toContain('Base: origin/main');
+      } finally {
+        await rm(originDir, { recursive: true, force: true });
+      }
+    });
+
+    it('records baseCommit in the index entry', async () => {
+      const mainSha = await git('rev-parse main');
+      await startSprintTool({ title: 'Indexed base', goal: 'g', owner: 'o' });
+
+      const index = parseYaml(await readFile(join(testDir, 'planning', 'sprint-index.yaml'), 'utf-8'));
+      expect(index.sprints[0].baseCommit).toBe(mainSha);
     });
   });
 
