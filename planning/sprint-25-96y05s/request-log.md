@@ -73,3 +73,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - update-sprint-status: planning -> in-progress
 - backlog.yaml: all items approval pending -> approved; sprint.status -> in-progress
 - Committed planning artifacts (REQ-002..REQ-004) before rebase
+
+### REQ-004 / BL-001 – Rebase onto origin/main
+- `git fetch origin && git rebase --onto origin/main b68bb14` — dropped feature/next commit b68bb14 from sprint history.
+- New base: origin/main @ 269164d4594df9f10b5b76754c52bd73cb6fb785 (recorded as `baseCommit` in sprint-manifest.yaml).
+- Verified: `git merge-base --is-ancestor origin/main HEAD` succeeds; b68bb14 absent from `git log`.

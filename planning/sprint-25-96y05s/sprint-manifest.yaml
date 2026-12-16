@@ -6,6 +6,7 @@ goal: Enable multiple sprints to be active at the same time, replacing the
 owner: christophernavta
 createdAt: 2026-12-16T14:17:08.458Z
 status: in-progress
+baseCommit: 269164d4594df9f10b5b76754c52bd73cb6fb785
 links:
   branch: feature/sprint-25-96y05s-concurrent-active-sprints
 notes: Sprint initialized via MCP start-sprint tool
