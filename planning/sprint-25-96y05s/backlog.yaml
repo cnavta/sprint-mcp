@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:59:57Z'
+  updated_at: '2026-12-16T16:00:17Z'
   status_values:
     - todo
     - in-progress
@@ -724,18 +724,18 @@ items:
   - id: BL-018
     title: Recompress AGENTS.md and validate it
     priority: P2
-    status: todo
+    status: blocked
     approval: approved
     owner: llm
     dependencies:
       - BL-016
-    blocked_reason: null
+    blocked_reason: ANTHROPIC_API_KEY not available in the agent environment; human must provide it or run npm run compress:all
     acceptance:
       - npm run compress:all completes
       - compress:validate passes
       - AGENTS.md reflects S3/S3a-S3c and the rebase handoff step
     evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    updated_at: '2026-12-16T16:00:17Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -747,6 +747,18 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:00:02Z'
+        from: todo
+        to: in-progress
+        reason: Investigating compression tooling
+        turn_id: REQ-004
+      - at: '2026-12-16T16:00:17Z'
+        from: in-progress
+        to: blocked
+        reason: >-
+          compress:all calls the Anthropic API (src/compression/*.ts via @ai-sdk/anthropic) and ANTHROPIC_API_KEY is not
+          set; AGENTS.md must not be edited by hand
+        turn_id: REQ-004
   - id: BL-019
     title: Create validate_deliverable.sh
     priority: P1

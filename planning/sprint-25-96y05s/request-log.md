@@ -168,3 +168,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Sprint Control Rules: S3 (limit), S3a–S3c, amended S4/S5, S6, protocol-file rule.
 - Sprint Start Procedure rewritten for the worktree model via start-sprint (capacity, locked ID, branch from origin/main, baseCommit); pass sprintId/cwd to tools; rebase before handoff.
 - New "Running Sprints in Parallel" section (one session per worktree, no bare stash, index not committed, status, merge order).
+
+### REQ-004 / BL-018 – AGENTS.md recompression BLOCKED
+- `npm run compress:all` uses @ai-sdk/anthropic (claude-sonnet-4-5 in src/compression/compression-engine.ts and semantic-extractor.ts) and requires ANTHROPIC_API_KEY, which is not set in this environment.
+- Not attempted: AGENTS.md is generated and must not be edited by hand (CLAUDE.md).
+- BL-019 depends on BL-018, so it is held. BL-006 (P3 stretch) still todo.
+- Awaiting human: provide the key / run the command, or accept a deferral.
