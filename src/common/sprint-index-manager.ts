@@ -55,10 +55,13 @@ const INDEX_FILE_HEADER = `# Sprint Index
 /**
  * Load the sprint index from disk
  *
- * If the index file doesn't exist, returns an empty index structure.
+ * The index is a local, untracked cache (it is not committed to git), so it
+ * is routinely absent: in a fresh clone, or after a pull that removed a
+ * previously tracked copy. If the file doesn't exist, it is rebuilt from the
+ * sprint manifests and the rebuilt index is returned.
  * If the file exists but is invalid YAML, throws an error.
  *
- * @returns Promise<SprintIndex> The loaded or empty index
+ * @returns Promise<SprintIndex> The loaded (or freshly regenerated) index
  * @throws Error if index file exists but cannot be parsed
  */
 export async function loadSprintIndex(): Promise<SprintIndex> {
@@ -67,8 +70,13 @@ export async function loadSprintIndex(): Promise<SprintIndex> {
   const indexPath = getSprintIndexPath();
 
   if (!(await fileExists(indexPath))) {
-    logger.info('Sprint index does not exist, returning empty index');
-    return createEmptyIndex();
+    if (!(await fileExists(getPlanningDir()))) {
+      logger.info('Planning directory does not exist, returning empty index');
+      return createEmptyIndex();
+    }
+    logger.info('Sprint index does not exist, regenerating from manifests');
+    const { index } = await regenerateSprintIndex();
+    return index;
   }
 
   try {

@@ -84,3 +84,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - path-utils.ts: removed duplicate implementation; re-exports project-config.
 - Tests: project-config.test.ts now runs from a non-git scratch dir; 6 new tests with a real temp repo + worktree.
 - Validation: npm test 24 suites / 485 tests pass; main checkout git status unchanged by the test run.
+
+### REQ-004 / BL-003 – Sprint index removed from git
+- `git rm --cached` planning/sprint-index.yaml, planning/sprint-index.yaml.backup, planning/sprint-index-pre-migration-2026-08-03T14-14-13-098Z.yaml.backup (human decision 2).
+- .gitignore: sprint-index.yaml, sprint-index*.backup, sprint-index.yaml.tmp.
+- loadSprintIndex now regenerates from manifests when the file is missing (needed for fresh clones, and for main checkouts after a pull that deletes the previously tracked copy).
+- Kept tracked: planning/archive/2026/sprint-4-d9e2f1/sprint-index-architecture.md (documentation, not cache).
+- Validation: npm test 487/487.

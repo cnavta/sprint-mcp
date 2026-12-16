@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:43:11Z'
+  updated_at: '2026-12-16T15:44:06Z'
   status_values:
     - todo
     - in-progress
@@ -102,7 +102,7 @@ items:
   - id: BL-003
     title: Remove sprint index and its backups from git; add them to .gitignore
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -113,8 +113,11 @@ items:
       - .gitignore covers planning/sprint-index.yaml, *.backup variants, and *.tmp
       - Local index files are still on disk and regenerable
       - planning/archive/2026/sprint-4-d9e2f1/sprint-index-architecture.md (a doc, not the cache) is still tracked
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - git ls-files planning | grep -E 'sprint-index.*\.(yaml|backup)$' -> empty
+      - .gitignore (sprint index block)
+      - sprint-index-manager.ts loadSprintIndex regenerates when missing; 2 new tests; npm test 487/487
+    updated_at: '2026-12-16T15:44:06Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -126,6 +129,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:43:18Z'
+        from: todo
+        to: in-progress
+        reason: Starting index de-tracking
+        turn_id: REQ-004
+      - at: '2026-12-16T15:44:06Z'
+        from: in-progress
+        to: done
+        reason: Index untracked and gitignored; missing index self-regenerates
+        turn_id: REQ-004
   - id: BL-004
     title: Repo-level advisory lock utility (src/common/repo-lock.ts)
     priority: P0

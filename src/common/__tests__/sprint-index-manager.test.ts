@@ -66,6 +66,39 @@ describe('sprint-index-manager', () => {
       expect(index.statistics.byStatus.complete).toBe(0);
     });
 
+    it('should regenerate the index from manifests when the file is missing', async () => {
+      // Index is an untracked local cache: a fresh clone has manifests but no index
+      const sprintDir = join(planningDir, 'sprint-7-abc123');
+      await mkdir(sprintDir, { recursive: true });
+      await fsWriteFile(
+        join(sprintDir, 'sprint-manifest.yaml'),
+        stringifyYaml({
+          id: 'sprint-7-abc123',
+          title: 'Fresh clone sprint',
+          goal: 'g',
+          owner: 'o',
+          createdAt: '2026-12-01T00:00:00Z',
+          status: 'complete',
+          links: { branch: 'feature/sprint-7-abc123-x' },
+        })
+      );
+
+      const index = await loadSprintIndex();
+
+      expect(index.totalSprints).toBe(1);
+      expect(index.sprints[0].id).toBe('sprint-7-abc123');
+      expect(await fileExists(indexPath)).toBe(true);
+    });
+
+    it('should return empty index without writing when planning dir is missing', async () => {
+      await rm(planningDir, { recursive: true, force: true });
+
+      const index = await loadSprintIndex();
+
+      expect(index.totalSprints).toBe(0);
+      expect(await fileExists(indexPath)).toBe(false);
+    });
+
     it('should load valid index from disk', async () => {
       // Create a valid index file
       const validIndex: SprintIndex = {
