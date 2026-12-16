@@ -373,3 +373,49 @@ export function commitsBehindMain(ref: string): number | null {
   }
   return parseInt(out, 10);
 }
+
+/**
+ * A branch named for a sprint (e.g. feature/sprint-24-abc123-title)
+ */
+export interface SprintBranch {
+  /** Short ref name, e.g. "feature/sprint-24-abc123-x" or "origin/feature/..." */
+  ref: string;
+  /** Sprint ID parsed from the ref, e.g. "sprint-24-abc123" */
+  sprintId: string;
+  /** Whether this is a remote-tracking ref */
+  remote: boolean;
+}
+
+/**
+ * List local and remote-tracking branches named for sprints
+ *
+ * @returns One entry per ref (a sprint may appear locally and remotely)
+ */
+export function listSprintBranches(): SprintBranch[] {
+  const out = gitOutput(['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes']);
+  if (!out) {
+    return [];
+  }
+  const branches: SprintBranch[] = [];
+  for (const full of out.split('\n')) {
+    const match = full.match(/(?:^|\/)(sprint-\d+-[a-z0-9]+)(?:-|$)/);
+    if (!match) {
+      continue;
+    }
+    const remote = full.startsWith('refs/remotes/');
+    const ref = full.replace(/^refs\/(heads|remotes)\//, '');
+    branches.push({ ref, sprintId: match[1], remote });
+  }
+  return branches;
+}
+
+/**
+ * Read a file's content at a git ref without checking it out
+ *
+ * @param ref - Branch, tag, or commit
+ * @param path - Repo-relative file path
+ * @returns File content, or null if the ref or path does not exist
+ */
+export function readFileAtRef(ref: string, path: string): string | null {
+  return gitOutput(['show', `${ref}:${path}`]);
+}

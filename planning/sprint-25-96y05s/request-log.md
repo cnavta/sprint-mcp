@@ -195,3 +195,18 @@ Running compress:all surfaced pre-existing tooling defects, fixed within BL-018 
 - Steps: install (npm ci if lock present, else npm install — package-lock.json is gitignored), build, npm test, then checks: sprint index/backup/tmp/lock untracked and ignored; sprint-config maxActiveSprints: 3; architecture.yaml parses; no single-active-sprint text in architecture.yaml/AGENTS-uncompressed.md/AGENTS.md/CLAUDE.md; S3a/S3b/S3c/maxActiveSprints (+ rebase in protocol files) present; AGENTS.md documentation/ references exist. No local runtime/deploy (npm stdio MCP server).
 - Result: exit 0; 30 suites / 554 tests.
 - Negative test: appended "Only one sprint may be active at a time" to CLAUDE.md → exit 1 with the expected message; file restored.
+
+## Request 6 (REQ-006)
+**Timestamp**: 2026-12-16
+**Prompt**: BL-006 do-or-defer question → human answered "Do it now".
+**Interpretation**: Implement BL-006 (P3) before handoff.
+
+### REQ-006 / BL-006 – Branch-only sprints in the index
+- git-utils.ts: listSprintBranches() (local + remote-tracking refs named sprint-<n>-<hash>), readFileAtRef() (git show).
+- sprint-index-manager.ts: collectBranchOnlyCandidates() — for sprint IDs not found on disk, read planning/<id>/sprint-manifest.yaml from the branch (local preferred over remote); entry gets location: branch-only, manifestPath `<ref>:<path>`. Included in buildSprintIndex, so start-sprint capacity, check-sprint-status, and regenerate all see it.
+- sprint-index-validator.ts: skips on-disk manifest checks for branch-only entries.
+- check-sprint-status.ts: shows "Worktree: none — branch only (<ref>)" and no missing-worktree warning.
+- types/sprint-index.ts: optional `location`.
+- Docs: AGENTS-uncompressed.md §2.2 step 2 and §2.3.2 principle; architecture.yaml regenerate-sprint-index rule. AGENTS.md not regenerated: its capacity rule ("manifests with status not complete/cancelled") already covers branch manifests.
+- Tests: src/__tests__/integration/branch-only-sprints.test.ts (9). npm test 563/563; validate_deliverable.sh exit 0.
+- Real-repo dry run (built dist, SPRINT_ROOT = main checkout, read-only buildSprintIndex): no branch-only entries; 1 active sprint (sprint-25-96y05s). Main checkout git status unchanged.

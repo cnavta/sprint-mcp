@@ -111,7 +111,7 @@ The human owns intent and consequential decisions. The LLM owns faithful executi
 When a sprint starts, the LLM MUST:
 
 1. **Verify main branch baseline.** Ensure the `main` branch exists (locally or as `origin/main`) and contains at least one commit. This provides a stable baseline for feature branches. If verification fails, do not proceed; notify the human that the main branch must be initialized first.
-2. **Check capacity (Rule S3).** Count active sprints (manifests in worktrees and the main checkout whose status is not `complete` or `cancelled`). If the count is at or above `concurrency.maxActiveSprints`, do not start a new sprint; list the active sprints and tell the human that one must be completed or cancelled, or the limit raised (a human decision). Otherwise, list the other active sprints in the start report so the human can see possible overlap.
+2. **Check capacity (Rule S3).** Count active sprints (manifests in worktrees, in the main checkout, and on sprint branches whose worktree was removed, whose status is not `complete` or `cancelled`). If the count is at or above `concurrency.maxActiveSprints`, do not start a new sprint; list the active sprints and tell the human that one must be completed or cancelled, or the limit raised (a human decision). Otherwise, list the other active sprints in the start report so the human can see possible overlap.
 3. **Generate a sprint ID under the repo lock (Rule S3c)**
    ```
    sprint-<number>-<short-hash>
@@ -551,6 +551,7 @@ The **sprint index** (`planning/sprint-index.yaml`) is a derived, regenerable ca
 - **Local, Not Committed**: The index (and its `.backup`) is gitignored. It exists only in the main checkout and is regenerated automatically when missing, so concurrent sprint branches never carry or conflict on it (Rule S3c)
 - **Resolved from the Main Checkout**: Tools invoked from inside a sprint worktree resolve the project root to the main checkout, so a worktree never gets its own index
 - **One Entry per Sprint**: When a sprint's manifest exists both in its worktree and merged into the main checkout, the worktree copy wins while the sprint is active and the merged copy wins once it is complete or cancelled
+- **Branch-Only Sprints**: A sprint whose worktree was removed before its branch merged still has its manifest on its branch (local, or remote-tracking such as `origin/feature/sprint-<id>-...`). The index reads that manifest from git without checking it out, marks the entry `location: branch-only` with `manifestPath` as `<ref>:<path>`, and counts it toward the S3 limit until its status is `complete` or `cancelled`. Branches without a manifest are ignored
 - **Serialized Updates**: Every index read–modify–write runs under the repo lock, so concurrent sessions cannot lose each other's updates
 - **Regenerable**: Can be rebuilt from manifests at any time without data loss
 - **Atomic Updates**: Manifest updated first (authoritative), then index (derived)

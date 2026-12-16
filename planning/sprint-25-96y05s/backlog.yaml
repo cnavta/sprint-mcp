@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T16:29:20Z'
+  updated_at: '2026-12-16T16:33:13Z'
   status_values:
     - todo
     - in-progress
@@ -229,7 +229,7 @@ items:
   - id: BL-006
     title: Index lists sprints that exist only as a branch (stretch goal)
     priority: P3
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -238,8 +238,11 @@ items:
     acceptance:
       - 'Sprint branches with no worktree and no merged manifest appear with location: branch-only'
       - Unit test with a temporary repo
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - src/__tests__/integration/branch-only-sprints.test.ts 9/9
+      - npm test 563/563; validate_deliverable.sh exit 0
+      - 'Real repo dry run: no branch-only entries, 1 active (sprint-25)'
+    updated_at: '2026-12-16T16:33:13Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -251,6 +254,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T16:31:01Z'
+        from: todo
+        to: in-progress
+        reason: Human chose to implement BL-006 now
+        turn_id: REQ-006
+      - at: '2026-12-16T16:33:13Z'
+        from: in-progress
+        to: done
+        reason: Branch-only sprints indexed and counted toward S3
+        turn_id: REQ-006
   - id: BL-007
     title: Concurrency config loader (planning/sprint-config.yaml)
     priority: P0

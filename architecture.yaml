@@ -243,6 +243,7 @@ mcp_tools:
     protocol_rules:
       - Index is derived cache, manifests are source of truth; not committed to git (S3c)
       - Scans .worktrees/*/planning/, planning/active/, planning/archive/, and legacy planning/
+      - Also reads manifests of sprints that exist only on a sprint branch (worktree removed, not merged) via git; entries get location branch-only and count toward the S3 limit
       - One entry per sprint ID - worktree copy wins while active, merged main copy otherwise
       - Runs under the repo lock
       - Validates regenerated index

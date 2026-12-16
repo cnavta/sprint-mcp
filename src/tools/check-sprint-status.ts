@@ -41,6 +41,8 @@ function formatActiveSprint(sprint: SprintIndexEntry, allWorktrees: ReturnType<t
   text += `  Manifest: ${sprint.manifestPath}\n`;
   if (worktree) {
     text += `  Worktree: ${worktree.path} (branch: ${worktree.branch})\n`;
+  } else if (sprint.location === 'branch-only') {
+    text += `  Worktree: none — branch only (${sprint.manifestPath.split(':')[0]}); manifest read from git\n`;
   } else {
     text += `  Worktree: ⚠️  Not found at expected path ${getWorktreePath(sprint.id)}\n`;
   }
@@ -148,7 +150,9 @@ export async function checkSprintStatusTool(
   const hasErrors =
     overCapacity ||
     orphanedWorktrees.length > 0 ||
-    activeSprints.some((sprint) => !allWorktrees.find((wt) => wt.path.includes(sprint.id)));
+    activeSprints.some(
+      (sprint) => sprint.location !== 'branch-only' && !allWorktrees.find((wt) => wt.path.includes(sprint.id))
+    );
 
   if (hasConfigIssue || hasErrors) {
     resultText += `\n---\n\n**Configuration Diagnostics**:\n`;

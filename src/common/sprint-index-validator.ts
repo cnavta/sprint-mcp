@@ -264,6 +264,11 @@ async function validateManifestFiles(
   }
 
   for (const entry of index.sprints) {
+    // Branch-only sprints keep their manifest in git (ref:path), not on disk
+    if (entry.location === 'branch-only') {
+      continue;
+    }
+
     // Skip if manifestPath is missing, null, undefined, or empty string
     if (!entry.manifestPath || typeof entry.manifestPath !== 'string') {
       continue; // Already reported in validateEntries
@@ -297,6 +302,11 @@ async function validateDataConsistency(
   }
 
   for (const entry of index.sprints) {
+    // Branch-only sprints keep their manifest in git (ref:path), not on disk
+    if (entry.location === 'branch-only') {
+      continue;
+    }
+
     // Skip if manifestPath is missing, null, undefined, or empty string
     if (!entry.manifestPath || typeof entry.manifestPath !== 'string') {
       continue;

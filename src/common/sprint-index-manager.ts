@@ -40,6 +40,7 @@ import type {
 import type { SprintManifest } from '../types/sprint.js';
 import type { ArchiveConfig } from '../types/archive-config.js';
 import { withRepoLock } from './repo-lock.js';
+import { listSprintBranches, readFileAtRef } from './git-utils.js';
 import { isActiveStatus } from './sprint-status.js';
 
 /**
@@ -562,6 +563,68 @@ export function selectAuthoritativeEntries(candidates: IndexCandidate[]): Sprint
 }
 
 /**
+ * Build index candidates for sprints whose manifest exists only on a branch
+ *
+ * For each sprint branch whose sprint ID was not found in any worktree or in
+ * the main checkout, read the manifest from the branch tip (local branch
+ * preferred over remote-tracking). Branches without a manifest are ignored.
+ *
+ * @param knownIds - Sprint IDs already found on disk
+ * @returns Candidates marked location 'branch-only'
+ */
+export function collectBranchOnlyCandidates(knownIds: Set<string>): IndexCandidate[] {
+  const bySprint = new Map<string, { ref: string; remote: boolean }[]>();
+  for (const branch of listSprintBranches()) {
+    if (knownIds.has(branch.sprintId)) {
+      continue;
+    }
+    const list = bySprint.get(branch.sprintId) ?? [];
+    list.push(branch);
+    bySprint.set(branch.sprintId, list);
+  }
+
+  const result: IndexCandidate[] = [];
+  for (const [sprintId, refs] of bySprint) {
+    refs.sort((a, b) => Number(a.remote) - Number(b.remote)); // local first
+    for (const { ref } of refs) {
+      const path = `planning/${sprintId}/sprint-manifest.yaml`;
+      const content = readFileAtRef(ref, path);
+      if (!content) {
+        continue;
+      }
+      try {
+        const manifest = parseYaml(content) as SprintManifest;
+        if (manifest?.id !== sprintId) {
+          continue;
+        }
+        const entry: SprintIndexEntry = {
+          id: manifest.id,
+          title: manifest.title,
+          status: manifest.status,
+          owner: manifest.owner,
+          createdAt: manifest.createdAt,
+          manifestPath: `${ref}:${path}`,
+          branch: manifest.links?.branch || ref.replace(/^[^/]+\/(?=feature\/)/, ''),
+          location: 'branch-only',
+        };
+        const extra = manifest as unknown as Record<string, string | undefined>;
+        if (extra.startedAt) entry.startedAt = extra.startedAt;
+        if (extra.completedAt) entry.completedAt = extra.completedAt;
+        if (extra.completionMode) entry.completionMode = extra.completionMode as SprintIndexEntry['completionMode'];
+        if (manifest.links?.pr) entry.pr = manifest.links.pr;
+        if (manifest.baseCommit) entry.baseCommit = manifest.baseCommit;
+        logger.info(`Found branch-only sprint ${sprintId} on ${ref}`);
+        result.push({ entry, fromWorktree: false });
+        break;
+      } catch (error) {
+        logger.warn(`Failed to parse manifest for ${sprintId} on ${ref}`, error);
+      }
+    }
+  }
+  return result;
+}
+
+/**
  * Regenerate the entire sprint index from manifests
  *
  * Scans the planning directory for all sprint manifests, extracts metadata,
@@ -728,6 +791,10 @@ export async function buildSprintIndex(
         // Continue processing other manifests
       }
   }
+
+  // Sprints that exist only on a branch (worktree removed, not yet merged)
+  const knownIds = new Set(candidates.map((c) => c.entry.id));
+  candidates.push(...collectBranchOnlyCandidates(knownIds));
 
   // One entry per sprint ID (a sprint can have a manifest both in its worktree
   // and, once merged, in the main checkout)
