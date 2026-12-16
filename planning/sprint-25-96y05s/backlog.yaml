@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:45:33Z'
+  updated_at: '2026-12-16T15:46:51Z'
   status_values:
     - todo
     - in-progress
@@ -186,7 +186,7 @@ items:
   - id: BL-005
     title: Locked index read-modify-write and rule for which manifest copy wins
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -200,8 +200,11 @@ items:
         for terminal ones
       - 'Test: same sprint ID present in worktree and main produces exactly one index entry'
       - 'Test: two concurrent updateSprintInIndex calls both persist (no lost update)'
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - src/common/sprint-index-manager.ts (withRepoLock wrappers, selectAuthoritativeEntries)
+      - src/common/sprint-status.ts (TERMINAL_STATUSES)
+      - 'sprint-index-manager.test.ts: 6 concurrency tests; npm test 503/503'
+    updated_at: '2026-12-16T15:46:51Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -213,6 +216,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:45:42Z'
+        from: todo
+        to: in-progress
+        reason: Starting locked index + precedence
+        turn_id: REQ-004
+      - at: '2026-12-16T15:46:51Z'
+        from: in-progress
+        to: done
+        reason: Index writes locked; one entry per sprint ID; cancelled not active
+        turn_id: REQ-004
   - id: BL-006
     title: Index lists sprints that exist only as a branch (stretch goal)
     priority: P3

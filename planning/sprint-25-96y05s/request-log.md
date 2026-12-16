@@ -96,3 +96,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New src/common/repo-lock.ts: withRepoLock(operation, fn, opts) using planning/.sprint.lock (O_EXCL), holder info {pid, host, acquiredAt, operation, token}, backoff to 100ms, 30s default timeout (RepoLockTimeoutError names holder), stale reclaim (dead pid on same host, older than 10 min, or unreadable beyond 2s grace), re-entrant via AsyncLocalStorage. No new dependencies.
 - .gitignore: planning/.sprint.lock.
 - Tests: 10 (parallel exclusivity, lost-update counter, release on throw, re-entrancy, timeout, dead-pid / age / unreadable reclaim).
+
+### REQ-004 / BL-005 – Locked index updates and manifest precedence
+- sprint-index-manager.ts: saveSprintIndex, addSprintToIndex, updateSprintInIndex, regenerateSprintIndex now run under withRepoLock (updateSprintIndexPath inherits via updateSprintInIndex).
+- New selectAuthoritativeEntries(): one entry per sprint ID; worktree copy wins while active, merged main copy wins otherwise (keeps worktreePath). Fixes the duplicate sprint-21 listing seen at session start.
+- New src/common/sprint-status.ts: TERMINAL_STATUSES = complete, cancelled; active counts now exclude cancelled.
+- Tests: duplicates (active and complete), cancelled, fallback, concurrent updates, concurrent adds. npm test 503/503.

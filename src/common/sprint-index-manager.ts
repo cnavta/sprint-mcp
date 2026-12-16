@@ -10,6 +10,11 @@
  * - Derived data: Index computed from manifests, never manually edited
  * - Regenerable: Can be rebuilt from scratch at any time
  * - Atomic updates: Uses temp file + rename for safe writes
+ * - Serialized updates: every read-modify-write runs under the repo lock
+ *   (withRepoLock), so concurrent sessions on different sprints cannot lose
+ *   each other's updates (Protocol rule S3c)
+ * - Local cache: the index is not committed to git; it lives only in the
+ *   main checkout and is regenerated whenever it is missing
  */
 
 import { join } from 'path';
@@ -34,6 +39,8 @@ import type {
 } from '../types/sprint-index.js';
 import type { SprintManifest } from '../types/sprint.js';
 import type { ArchiveConfig } from '../types/archive-config.js';
+import { withRepoLock } from './repo-lock.js';
+import { isActiveStatus } from './sprint-status.js';
 
 /**
  * Header comment for the generated index file
@@ -106,6 +113,10 @@ export async function loadSprintIndex(): Promise<SprintIndex> {
  * @throws Error if write operation fails
  */
 export async function saveSprintIndex(index: SprintIndex): Promise<void> {
+  return withRepoLock('index:save', () => saveSprintIndexUnlocked(index));
+}
+
+async function saveSprintIndexUnlocked(index: SprintIndex): Promise<void> {
   logger.debug('Saving sprint index to disk');
 
   const indexPath = getSprintIndexPath();
@@ -167,6 +178,12 @@ export async function saveSprintIndex(index: SprintIndex): Promise<void> {
 export async function addSprintToIndex(
   entry: SprintIndexEntry
 ): Promise<void> {
+  return withRepoLock(`index:add ${entry.id}`, () => addSprintToIndexUnlocked(entry));
+}
+
+async function addSprintToIndexUnlocked(
+  entry: SprintIndexEntry
+): Promise<void> {
   logger.info(`Adding sprint to index: ${entry.id}`);
 
   const index = await loadSprintIndex();
@@ -192,7 +209,7 @@ export async function addSprintToIndex(
   index.statistics = computeStatistics(index.sprints);
   index.totalSprints = index.sprints.length;
   index.activeSprints = index.sprints.filter(
-    (s) => s.status !== 'complete'
+    (s) => isActiveStatus(s.status)
   ).length;
   index.completedSprints = index.sprints.filter(
     (s) => s.status === 'complete'
@@ -213,6 +230,13 @@ export async function addSprintToIndex(
  * @throws Error if sprint not found in index
  */
 export async function updateSprintInIndex(
+  sprintId: string,
+  updates: Partial<SprintIndexEntry>
+): Promise<void> {
+  return withRepoLock(`index:update ${sprintId}`, () => updateSprintInIndexUnlocked(sprintId, updates));
+}
+
+async function updateSprintInIndexUnlocked(
   sprintId: string,
   updates: Partial<SprintIndexEntry>
 ): Promise<void> {
@@ -241,7 +265,7 @@ export async function updateSprintInIndex(
   index.statistics = computeStatistics(index.sprints);
   index.totalSprints = index.sprints.length;
   index.activeSprints = index.sprints.filter(
-    (s) => s.status !== 'complete'
+    (s) => isActiveStatus(s.status)
   ).length;
   index.completedSprints = index.sprints.filter(
     (s) => s.status === 'complete'
@@ -484,6 +508,59 @@ async function getSprintDirectories(): Promise<string[]> {
 }
 
 /**
+ * A manifest found during regeneration, with where it was found
+ */
+interface IndexCandidate {
+  entry: SprintIndexEntry;
+  fromWorktree: boolean;
+}
+
+/**
+ * Pick exactly one index entry per sprint ID
+ *
+ * A sprint's manifest can exist in two places: its worktree (live copy on the
+ * feature branch) and the main checkout's planning/ (merged copy). Precedence:
+ * - Worktree copy wins while that copy says the sprint is active, because the
+ *   live branch is ahead of anything merged.
+ * - Otherwise the main checkout's copy wins (it is the merged, permanent
+ *   record), falling back to the worktree copy if no merged copy exists.
+ * Duplicates within the same location keep the first one found.
+ *
+ * @param candidates - All manifests found, in scan order
+ * @returns One entry per sprint ID
+ */
+export function selectAuthoritativeEntries(candidates: IndexCandidate[]): SprintIndexEntry[] {
+  const byId = new Map<string, IndexCandidate[]>();
+  for (const c of candidates) {
+    const list = byId.get(c.entry.id) ?? [];
+    list.push(c);
+    byId.set(c.entry.id, list);
+  }
+
+  const selected: SprintIndexEntry[] = [];
+  for (const [id, list] of byId) {
+    if (list.length > 1) {
+      logger.info(`Sprint ${id} has ${list.length} manifests; selecting authoritative copy`);
+    }
+    const worktree = list.find((c) => c.fromWorktree);
+    const main = list.find((c) => !c.fromWorktree);
+    let chosen: IndexCandidate;
+    if (worktree && isActiveStatus(worktree.entry.status)) {
+      chosen = worktree;
+    } else {
+      chosen = main ?? worktree!;
+    }
+    const entry = { ...chosen.entry };
+    // Keep the worktree reference even when the merged copy wins
+    if (!entry.worktreePath && worktree?.entry.worktreePath) {
+      entry.worktreePath = worktree.entry.worktreePath;
+    }
+    selected.push(entry);
+  }
+  return selected;
+}
+
+/**
  * Regenerate the entire sprint index from manifests
  *
  * Scans the planning directory for all sprint manifests, extracts metadata,
@@ -502,10 +579,16 @@ async function getSprintDirectories(): Promise<string[]> {
 export async function regenerateSprintIndex(
   options: RegenerateOptions = {}
 ): Promise<RegenerateResult> {
+  return withRepoLock('index:regenerate', () => regenerateSprintIndexUnlocked(options));
+}
+
+async function regenerateSprintIndexUnlocked(
+  options: RegenerateOptions = {}
+): Promise<RegenerateResult> {
   logger.info('Regenerating sprint index from manifests');
 
   const sprintDirs = await getSprintDirectories();
-  const entries: SprintIndexEntry[] = [];
+  const candidates: IndexCandidate[] = [];
   let skippedCount = 0;
   let repairedCount = 0;
 
@@ -617,13 +700,17 @@ export async function regenerateSprintIndex(
           entry.worktreePath = worktreePath;
         }
 
-        entries.push(entry);
-        logger.debug(`Added sprint ${manifest.id} to regenerated index`);
+        candidates.push({ entry, fromWorktree: isWorktree });
+        logger.debug(`Found manifest for ${manifest.id} at ${relativeManifestPath}`);
       } catch (error) {
         logger.warn(`Failed to parse manifest at ${manifestPath}`, error);
         // Continue processing other manifests
       }
   }
+
+  // One entry per sprint ID (a sprint can have a manifest both in its worktree
+  // and, once merged, in the main checkout)
+  const entries = selectAuthoritativeEntries(candidates);
 
   // Sort sprints by number
   entries.sort((a, b) => {
@@ -637,7 +724,7 @@ export async function regenerateSprintIndex(
     version: '1.0',
     generatedAt: new Date().toISOString(),
     totalSprints: entries.length,
-    activeSprints: entries.filter((s) => s.status !== 'complete').length,
+    activeSprints: entries.filter((s) => isActiveStatus(s.status)).length,
     completedSprints: entries.filter((s) => s.status === 'complete').length,
     sprints: entries,
     statistics: computeStatistics(entries),
