@@ -123,6 +123,10 @@ export const CompressionConfigSchema = z.object({
   templateReferencePatterns: z
     .array(TemplatePatternSchema)
     .describe('Patterns for replacing detailed examples with template references'),
+  excludedReferenceFiles: z
+    .array(z.string())
+    .optional()
+    .describe('documentation/reference files the compressor must not cite (e.g. deprecated formats)'),
   sectionOmissionRules: z.object({
     allowOmission: z
       .array(z.string())

@@ -9,7 +9,6 @@
 
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
-import { getProjectRoot } from '../common/project-config.js';
 import {
   CompressionConfig,
   CompressionConfigSchema,
@@ -57,10 +56,12 @@ export const DEFAULT_CONFIG: CompressionConfig = {
 export function loadCompressionConfig(
   configPath: string = 'config/compression-config.json'
 ): CompressionConfig {
-  // Resolve path relative to project root
+  // Resolve relative to the current checkout (like the CLI's other input
+  // paths). The config is versioned with AGENTS-uncompressed.md, so a sprint
+  // worktree must use its own copy, not the main checkout's.
   const resolvedPath = configPath.startsWith('/')
     ? configPath
-    : join(getProjectRoot(), configPath);
+    : join(process.cwd(), configPath);
 
   // Check if config file exists
   if (!existsSync(resolvedPath)) {
