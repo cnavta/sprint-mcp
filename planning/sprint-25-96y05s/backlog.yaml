@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:58:19Z'
+  updated_at: '2026-12-16T15:59:36Z'
   status_values:
     - todo
     - in-progress
@@ -640,7 +640,7 @@ items:
   - id: BL-016
     title: Update AGENTS-uncompressed.md for concurrent sprints
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -656,8 +656,13 @@ items:
       - '§2.8: rebase onto latest main and re-run validation before push'
       - '§2.9: completion declarations name the sprint when more than one is active'
       - Manifest schema includes baseCommit
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - >-
+        AGENTS-uncompressed.md §2 intro, §2.1 (S3, S3a-S3c, S4-S6, protocol-file rule), §2.2 steps 2/3/5 + tool note,
+        §2.2.1 repo-level ops + stash rule, manifest schema baseCommit, §2.3.2 principles + schema, §2.4 Concurrent
+        Sprints plan section, §2.8 step 4 rebase, §2.9 sprint-named completion + cleanup note
+      - npm test 546/546
+    updated_at: '2026-12-16T15:59:36Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -669,6 +674,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:59:04Z'
+        from: todo
+        to: in-progress
+        reason: Updating protocol source
+        turn_id: REQ-004
+      - at: '2026-12-16T15:59:36Z'
+        from: in-progress
+        to: done
+        reason: Protocol source updated for concurrent sprints
+        turn_id: REQ-004
   - id: BL-017
     title: Update CLAUDE.md sprint control and start procedure
     priority: P1

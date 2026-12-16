@@ -155,3 +155,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - mcp_tools: start-sprint (capacity, lock, numbering, branch base), check-sprint-status, update-sprint-status / complete-sprint (sprint resolution), regenerate-sprint-index (precedence, lock, untracked).
 - directory_structure / version_control: sprint-index.yaml as gitignored cache, sprint-config.yaml, .sprint.lock, baseCommit, integration.
 - Pre-existing defect fixed: architecture.yaml did not parse (LOG_LEVEL / NODE_ENV values contained ": "); values quoted. Now parses with js-yaml and yaml.
+
+### REQ-004 / BL-016 – AGENTS-uncompressed.md
+- §2.1: S3 (limit, default 3), S3a binding, S3b isolation, S3c shared state, amended S4/S5/S6, protocol-file rule (decision 4).
+- §2.2: capacity check replaces "no active sprint"; locked ID allocation incl. branches; worktree from origin/main (or main) with baseCommit; note on which steps start-sprint performs.
+- §2.2.1: repo-level operations in the main checkout, pass sprintId/cwd to tools, no bare git stash, no shared runtime resources.
+- §2.3 manifest schema: baseCommit. §2.3.2: index is a gitignored local cache in the main checkout, one entry per sprint (precedence), serialized updates.
+- §2.4: required "Concurrent Sprints" plan section. §2.8: new step 4 – rebase onto latest origin/main and re-validate (decision 3). §2.9: completion names the sprint when several are active; keep worktree until PR merges.
+- This sprint is the only active sprint changing protocol files (protocol-file rule satisfied).
