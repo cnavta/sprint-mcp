@@ -904,7 +904,3 @@ items:
         to: done
         reason: Quickstart written and checked against code
         turn_id: REQ-007
-    description: >-
-      Guide for sprint 26+: merge state and index conflict resolution, one-time setup after merge, starting and running
-      concurrent sprints, handoff, recommended next sprints, AGENTS.md regeneration, troubleshooting.
-    created_at: '2026-12-16T20:48:26Z'
