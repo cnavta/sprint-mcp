@@ -136,8 +136,8 @@ For human and LLM actors:
     {
       "id": "FLOW-001",
       "name": "Sprint Start",
-      "steps": ["Check for active sprints", "Generate sprint ID", "Create sprint directory", ...],
-      "gateChecks": ["No active sprints exist (S3)"]
+      "steps": ["Check active sprint count against the concurrency limit", "Generate sprint ID", "Create sprint worktree from main", ...],
+      "gateChecks": ["Active sprints below maxActiveSprints (S3)"]
     }
   ],
   "authorityBoundaries": [

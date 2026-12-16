@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:55:28Z'
+  updated_at: '2026-12-16T15:56:38Z'
   status_values:
     - todo
     - in-progress
@@ -512,7 +512,7 @@ items:
   - id: BL-013
     title: Update S3 references in tool responses and protocol phase map
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -523,8 +523,13 @@ items:
       - grep -rn 'Only one sprint\|single active sprint' src returns nothing outside tests that assert removal
       - Compliance footers cite S3 (capacity) and S3a-S3c where relevant
       - Every tool acting on one sprint names that sprint ID in its first line
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - grep -rni 'only one sprint|single active sprint' src (non-test) -> none
+      - >-
+        update-sprint-status.ts, complete-sprint.ts, archive-sprint.ts messages; response-composer.ts and
+        semantic-extractor.ts examples
+      - npm test 544/544
+    updated_at: '2026-12-16T15:56:38Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -536,6 +541,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:55:32Z'
+        from: todo
+        to: in-progress
+        reason: Starting S3 text cleanup
+        turn_id: REQ-004
+      - at: '2026-12-16T15:56:38Z'
+        from: in-progress
+        to: done
+        reason: No single-sprint wording left in src; single-sprint tool messages name the sprint
+        turn_id: REQ-004
   - id: BL-014
     title: 'Integration test: concurrent sprints end to end'
     priority: P1

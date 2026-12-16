@@ -130,3 +130,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Removed single-sprint "Multiple active sprints detected" / "Cannot start a new sprint" messaging.
 - buildSprintIndex no longer returns early when main planning/ is missing, so worktree-only sprints are still reported; loadSprintIndex builds without saving in that case. Removed unused createEmptyIndex.
 - Tests: 3 updated for new semantics, 4 new (within limit, at capacity, over capacity, base/drift with real worktree). npm test 544/544.
+
+### REQ-004 / BL-013 – Single-sprint wording removed from tools
+- Citations already updated in BL-008/BL-012 (S3 = capacity, S3a = worktree binding).
+- Messages for one sprint now name it first: invalid status / hook-blocked (update-sprint-status), invalid completion mode (complete-sprint), hook-blocked / move failure / index failure (archive-sprint). Original phrases kept after the prefix so existing assertions still hold.
+- update-sprint-status and complete-sprint success responses say how the sprint was resolved when inferred.
+- Updated single-sprint examples in response-composer.ts docs and semantic-extractor.ts prompt.
+- Follow-up candidate (out of Phase 1 scope): update-sprint-status cannot set `cancelled` (not in SprintStatus/isValidStatus) although the protocol and TERMINAL_STATUSES recognise it.
+- npm test 544/544.

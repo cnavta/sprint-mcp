@@ -92,7 +92,7 @@ export async function updateSprintStatusTool(
         content: [
           {
             type: 'text',
-            text: `❌ Invalid status: ${args.status}\n\nValid statuses: planning, in-progress, validating, verifying, published, complete`,
+            text: `❌ Sprint ${sprintId}: Invalid status: ${args.status}\n\nValid statuses: planning, in-progress, validating, verifying, published, complete`,
           },
         ],
         isError: true,
@@ -208,7 +208,7 @@ export async function updateSprintStatusTool(
         return {
           content: [{
             type: 'text',
-            text: `❌ Status update blocked by on-status-change hook (PRE phase)\n\n` +
+            text: `❌ Sprint ${sprintId}: Status update blocked by on-status-change hook (PRE phase)\n\n` +
                   `**Status Transition**: ${currentStatus} → ${updates.status}\n\n` +
                   `**Hook Error**:\n${preHookResult.stderr || preHookResult.error}\n\n` +
                   `Fix the issues reported by the hook and try again.`,
@@ -343,6 +343,9 @@ export async function updateSprintStatusTool(
 
     // Build success message
     let resultText = `✅ Sprint ${sprintId} status updated successfully!\n\n`;
+    if (resolution.source !== 'explicit') {
+      resultText += `ℹ️  Sprint ${describeSprintIdSource(resolution.source)}.\n\n`;
+    }
     resultText += `**Updated Fields**:\n`;
 
     if (updates.status) {

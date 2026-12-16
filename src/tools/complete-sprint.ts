@@ -299,7 +299,7 @@ export async function completeSprintTool(
       content: [
         {
           type: 'text',
-          text: `❌ Invalid completion mode: ${completionMode}\n\nValid modes: normal, forced\n\n- **normal**: Requires all completion artifacts (verification-report.md, retro.md, key-learnings.md, publication.yaml)\n- **forced**: Allows completion despite missing artifacts or validation failures`,
+          text: `❌ Sprint ${sprintId}: Invalid completion mode: ${completionMode}\n\nValid modes: normal, forced\n\n- **normal**: Requires all completion artifacts (verification-report.md, retro.md, key-learnings.md, publication.yaml)\n- **forced**: Allows completion despite missing artifacts or validation failures`,
         },
       ],
       isError: true,
@@ -366,6 +366,9 @@ export async function completeSprintTool(
 
     // Step 3: Build completion summary
     let resultText = `✅ Sprint ${sprintId} completed successfully!\n\n`;
+    if (resolution.source !== 'explicit') {
+      resultText += `ℹ️  Sprint ${describeSprintIdSource(resolution.source)}.\n\n`;
+    }
 
     resultText += `**Completion Details**:\n`;
     resultText += `- Completion Mode: ${completionMode}\n`;
