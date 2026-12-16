@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:59:36Z'
+  updated_at: '2026-12-16T15:59:57Z'
   status_values:
     - todo
     - in-progress
@@ -687,7 +687,7 @@ items:
   - id: BL-017
     title: Update CLAUDE.md sprint control and start procedure
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -696,8 +696,10 @@ items:
     acceptance:
       - S3 text and Sprint Start Procedure match AGENTS-uncompressed.md (worktree model, capacity, base)
       - No remaining 'Only one sprint may be active' text
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - CLAUDE.md Sprint Control Rules, Sprint Start Procedure, new 'Running Sprints in Parallel' section
+      - grep -i 'only one sprint' CLAUDE.md -> none
+    updated_at: '2026-12-16T15:59:57Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -709,6 +711,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:59:50Z'
+        from: todo
+        to: in-progress
+        reason: Updating CLAUDE.md
+        turn_id: REQ-004
+      - at: '2026-12-16T15:59:57Z'
+        from: in-progress
+        to: done
+        reason: CLAUDE.md matches protocol for S3-S6, start procedure, parallel sprints
+        turn_id: REQ-004
   - id: BL-018
     title: Recompress AGENTS.md and validate it
     priority: P2

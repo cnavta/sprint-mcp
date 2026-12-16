@@ -163,3 +163,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - §2.3 manifest schema: baseCommit. §2.3.2: index is a gitignored local cache in the main checkout, one entry per sprint (precedence), serialized updates.
 - §2.4: required "Concurrent Sprints" plan section. §2.8: new step 4 – rebase onto latest origin/main and re-validate (decision 3). §2.9: completion names the sprint when several are active; keep worktree until PR merges.
 - This sprint is the only active sprint changing protocol files (protocol-file rule satisfied).
+
+### REQ-004 / BL-017 – CLAUDE.md
+- Sprint Control Rules: S3 (limit), S3a–S3c, amended S4/S5, S6, protocol-file rule.
+- Sprint Start Procedure rewritten for the worktree model via start-sprint (capacity, locked ID, branch from origin/main, baseCommit); pass sprintId/cwd to tools; rebase before handoff.
+- New "Running Sprints in Parallel" section (one session per worktree, no bare stash, index not committed, status, merge order).
