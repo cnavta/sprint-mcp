@@ -123,3 +123,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - update-sprint-status and complete-sprint use it; schemas in src/index.ts mark sprintId optional and add `cwd`. Unresolvable cases keep the existing "Missing required argument(s)" error prefix, now with the active sprint list.
 - Scope revision: cleanup-sprint/archive-sprint keep explicit sprintId (repo-level main-checkout operations under S3a). Backlog BL-011 acceptance updated with history entry.
 - Tests: sprint-context.test.ts (13); update-sprint-status tests updated for inference (4). npm test 541/541.
+
+### REQ-004 / BL-012 – Structured check-sprint-status
+- check-sprint-status now uses buildSprintIndex() (new read-only, deduplicated build split out of regeneration) instead of its own scan, which double-counted sprints present in both a worktree and main.
+- Per active sprint: id, title, status, owner, branch, manifest, worktree, base commit, commits behind main (vs origin/main if present, no fetch). Reports "N of LIMIT allowed", capacity remaining / at capacity / over capacity (warning + unsatisfied S3 citation, not an error).
+- Removed single-sprint "Multiple active sprints detected" / "Cannot start a new sprint" messaging.
+- buildSprintIndex no longer returns early when main planning/ is missing, so worktree-only sprints are still reported; loadSprintIndex builds without saving in that case. Removed unused createEmptyIndex.
+- Tests: 3 updated for new semantics, 4 new (within limit, at capacity, over capacity, base/drift with real worktree). npm test 544/544.

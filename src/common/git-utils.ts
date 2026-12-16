@@ -355,3 +355,21 @@ export function listSprintBranchNumbers(): number[] {
   }
   return numbers;
 }
+
+/**
+ * Number of commits on main that `ref` does not contain
+ *
+ * Compares against `origin/main` when it exists (as of the last fetch; no
+ * fetch is performed), otherwise local `main`.
+ *
+ * @param ref - Branch name or commit SHA
+ * @returns Commit count, or null if either ref cannot be resolved
+ */
+export function commitsBehindMain(ref: string): number | null {
+  const mainRef = gitOutput(['rev-parse', '--verify', '--quiet', 'origin/main^{commit}']) ? 'origin/main' : 'main';
+  const out = gitOutput(['rev-list', '--count', `${ref}..${mainRef}`]);
+  if (out === null || !/^\d+$/.test(out)) {
+    return null;
+  }
+  return parseInt(out, 10);
+}

@@ -78,8 +78,9 @@ export async function loadSprintIndex(): Promise<SprintIndex> {
 
   if (!(await fileExists(indexPath))) {
     if (!(await fileExists(getPlanningDir()))) {
-      logger.info('Planning directory does not exist, returning empty index');
-      return createEmptyIndex();
+      // Nothing to write into yet; still report sprints living in worktrees
+      logger.info('Planning directory does not exist, building index without saving');
+      return (await buildSprintIndex()).index;
     }
     logger.info('Sprint index does not exist, regenerating from manifests');
     const { index } = await regenerateSprintIndex();
@@ -585,7 +586,24 @@ export async function regenerateSprintIndex(
 async function regenerateSprintIndexUnlocked(
   options: RegenerateOptions = {}
 ): Promise<RegenerateResult> {
-  logger.info('Regenerating sprint index from manifests');
+  const result = await buildSprintIndex(options);
+  await saveSprintIndex(result.index);
+  return result;
+}
+
+/**
+ * Build the sprint index from manifests without writing it
+ *
+ * Read-only unless `options.repair` is set (repair writes minimal manifests).
+ * Used by regeneration and by read-only status reporting.
+ *
+ * @param options Regeneration options
+ * @returns The built index and diagnostics
+ */
+export async function buildSprintIndex(
+  options: RegenerateOptions = {}
+): Promise<RegenerateResult> {
+  logger.info('Building sprint index from manifests');
 
   const sprintDirs = await getSprintDirectories();
   const candidates: IndexCandidate[] = [];
@@ -733,9 +751,7 @@ async function regenerateSprintIndexUnlocked(
     statistics: computeStatistics(entries),
   };
 
-  await saveSprintIndex(index);
-
-  let logMessage = `Successfully regenerated index with ${index.totalSprints} sprints`;
+  let logMessage = `Successfully built index with ${index.totalSprints} sprints`;
   if (repairedCount > 0) {
     logMessage += ` (${repairedCount} manifests created)`;
   }
@@ -750,36 +766,6 @@ async function regenerateSprintIndexUnlocked(
   }
 
   return { index, skippedDirectories: skippedCount, repairedDirectories: repairedCount };
-}
-
-/**
- * Create an empty sprint index
- *
- * @returns SprintIndex An empty index with default values
- */
-function createEmptyIndex(): SprintIndex {
-  return {
-    version: '1.0',
-    generatedAt: new Date().toISOString(),
-    totalSprints: 0,
-    activeSprints: 0,
-    completedSprints: 0,
-    sprints: [],
-    statistics: {
-      byStatus: {
-        planning: 0,
-        'in-progress': 0,
-        validating: 0,
-        verifying: 0,
-        published: 0,
-        complete: 0,
-      },
-      byCompletionMode: {
-        normal: 0,
-        forced: 0,
-      },
-    },
-  };
 }
 
 /**

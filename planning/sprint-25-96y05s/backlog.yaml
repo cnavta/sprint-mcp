@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:52:52Z'
+  updated_at: '2026-12-16T15:55:28Z'
   status_values:
     - todo
     - in-progress
@@ -471,7 +471,7 @@ items:
   - id: BL-012
     title: check-sprint-status structured list of active sprints
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -483,8 +483,11 @@ items:
       - Reports active/limit and warns (not errors) when over capacity
       - No 'S3 violation' language for multiple active sprints
       - Tests updated and added
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - src/tools/check-sprint-status.ts (formatActiveSprint, capacity messages)
+      - sprint-index-manager.ts buildSprintIndex() read-only; git-utils.ts commitsBehindMain()
+      - check-sprint-status.test.ts 4 new concurrency tests; npm test 544/544
+    updated_at: '2026-12-16T15:55:28Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -496,6 +499,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:52:55Z'
+        from: todo
+        to: in-progress
+        reason: Starting structured status
+        turn_id: REQ-004
+      - at: '2026-12-16T15:55:28Z'
+        from: in-progress
+        to: done
+        reason: Status lists active sprints with base, drift, capacity; over-capacity is a warning
+        turn_id: REQ-004
   - id: BL-013
     title: Update S3 references in tool responses and protocol phase map
     priority: P1
