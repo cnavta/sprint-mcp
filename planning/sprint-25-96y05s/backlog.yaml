@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-25-96y05s-backlog
-  updated_at: '2026-12-16T15:56:38Z'
+  updated_at: '2026-12-16T15:57:34Z'
   status_values:
     - todo
     - in-progress
@@ -554,7 +554,7 @@ items:
   - id: BL-014
     title: 'Integration test: concurrent sprints end to end'
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -567,8 +567,10 @@ items:
       - Starts 3 sprints, all based on main; 4th refused
       - Index regenerated with 3 active and no duplicates; no index file changes inside any worktree
       - Status updates from inside two different worktrees each change only their own manifest
-    evidence: []
-    updated_at: '2026-12-16T15:41:34Z'
+    evidence:
+      - src/__tests__/integration/concurrent-sprints.test.ts (2 tests)
+      - npm test 546/546
+    updated_at: '2026-12-16T15:57:34Z'
     history:
       - at: '2026-12-16T15:10:24Z'
         from: null
@@ -580,6 +582,16 @@ items:
         to: todo
         reason: REQ-004
         turn_id: Human approved implementation plan
+      - at: '2026-12-16T15:57:07Z'
+        from: todo
+        to: in-progress
+        reason: Writing end-to-end test
+        turn_id: REQ-004
+      - at: '2026-12-16T15:57:34Z'
+        from: in-progress
+        to: done
+        reason: End-to-end concurrency test passes
+        turn_id: REQ-004
   - id: BL-015
     title: Update architecture.yaml for concurrent sprints
     priority: P1

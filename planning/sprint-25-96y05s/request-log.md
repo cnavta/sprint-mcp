@@ -138,3 +138,13 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Updated single-sprint examples in response-composer.ts docs and semantic-extractor.ts prompt.
 - Follow-up candidate (out of Phase 1 scope): update-sprint-status cannot set `cancelled` (not in SprintStatus/isValidStatus) although the protocol and TERMINAL_STATUSES recognise it.
 - npm test 544/544.
+
+### REQ-004 / BL-014 – End-to-end concurrent sprints test
+- New src/__tests__/integration/concurrent-sprints.test.ts with a bare origin and the main checkout on an unrelated branch:
+  - 3 sprints start; each worktree HEAD and baseCommit = origin/main; main checkout branch unchanged.
+  - 4th refused at limit 3; no extra worktree created.
+  - Regenerated index has 3 unique active entries, only in the main checkout; worktrees contain no index or lock changes.
+  - Status updates: server cwd inside worktree A (inferred), caller cwd for worktree B (inferred), ambiguous call refused; sprint C untouched.
+  - check-sprint-status shows 3 of 3, at capacity; completing one allows a new sprint from origin/main.
+  - Parallel starts get numbers 1, 2, 3; lock file released.
+- npm test 546/546; main checkout git status unchanged by the run.
