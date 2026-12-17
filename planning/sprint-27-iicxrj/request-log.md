@@ -135,3 +135,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `npm run compress:all` (output to a scratch log, not committed): 44 semantic invariants; 33.64% token reduction; structural sections, rules, references PASS; LLM semantic validation 44/44; overall PASS. Lower reduction than sprint 26 (39.72%): the source grew with the new subsection.
 - `config/agents-source.sha256` rewritten; `npm run compress:check` PASS (29 sections, 13 rule IDs, 8 references).
 - Key check: no `sk-ant` in the log, AGENTS.md, or config/. Spot check: stackApproved, dependsOn, rebase --onto, SPRINT_PORT_BASE, backlog:check, commit: true, npm ci appear in AGENTS.md.
+
+### REQ-003 / BL-015 – User guide and quickstart
+- documentation/getting-started/developers/running-sprints-in-parallel.md: `npm ci` and hook runtime values; overlap acknowledgement (example refusal matches the code's format); new §5 "When one sprint needs another" (dependsOn, stacking with approval, `git rebase --onto` after a squash merge, cross-sprint backlog items and `backlog:check`); archive `commit: true`; quick reference; §5–§7 renumbered to §6–§8.
+- New planning/sprint-27-iicxrj/next-sprints-quickstart.md (supersedes sprint 26's): what sprint 27 added, state (main checkout branch, worktrees 24–26, release script), post-merge setup with `npm ci`, running a sprint, messages, next sprints, troubleshooting. Every quoted message and warning code found in src (grep, 15/15).
+- changelog.d/sprint-27-iicxrj.md completed with all sprint 27 changes.

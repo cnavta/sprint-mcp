@@ -36,7 +36,9 @@ cd .worktrees/sprint-30-k2x9qa && claude
 cd .worktrees/sprint-31-m4h7pd && claude   # in a second terminal
 ```
 
-Each session works only in its own worktree, and never edits another sprint's worktree, branch, or planning files.
+Each session works only in its own worktree, and never edits another sprint's worktree, branch, or planning files. Install dependencies in each worktree with `npm ci` (the lockfile is committed, so every worktree gets the same versions).
+
+If your project starts local services, use the values hooks receive instead of fixed ports and names: `SPRINT_PORT_BASE` (10 ports reserved for the sprint, `4000 + 10 × sprint number`), `SPRINT_SLUG` (for container and database names) and `SPRINT_NUMBER`.
 
 Two rules for shared git state:
 
@@ -54,6 +56,15 @@ touches:
 ```
 
 `touches` is optional. Overlap detection also uses the files your branch has actually changed, but declaring them warns the other sprints before you've committed anything.
+
+**Acknowledge overlap before you start.** When your sprint overlaps another active sprint, `update-sprint-status` won't move it from `planning` to `in-progress` until the plan's Concurrent Sprints section names that sprint's ID and every hot file you both change. The refusal tells you exactly what to add, for example:
+
+```
+❌ Sprint sprint-31-m4h7pd: cannot start implementation until the plan acknowledges its overlap with other active sprints.
+- sprint-30-k2x9qa: add hot file(s) AGENTS-uncompressed.md (both change: AGENTS-uncompressed.md, src/config/limits.ts)
+```
+
+Say in the plan how you'll handle it (who changes what, who merges first). The tool only checks that it's named; you approve the handling with the plan.
 
 ## 4. Check status and overlap
 
@@ -89,7 +100,34 @@ Some files are changed by nearly every sprint and conflict on merge. `architectu
 | `CHANGELOG.md` | Don't edit it from a sprint. Write `changelog.d/<sprint-id>.md` instead. On main, `npm run changelog:compose` merges the fragments into the Unreleased section. |
 | `package.json` (version) | Versions change only in the human release step. |
 
-## 5. Hand off
+## 5. When one sprint needs another
+
+**Depend on it.** If your sprint needs another sprint's work to land first, list it in the manifest (or pass `dependsOn` to `start-sprint`):
+
+```yaml
+dependsOn:
+  - sprint-30-k2x9qa
+```
+
+Your sprint still starts from main and you can plan and build it, but it can't be handed off until `sprint-30-k2x9qa` has merged: `update-sprint-status` refuses `verifying`, `published` and `complete`, and `complete-sprint` refuses normal completion. `check-sprint-status` shows each dependency's state. If a dependency is cancelled, you decide whether to remove it from `dependsOn` or cancel the dependent sprint. "Force complete sprint" completes anyway and lists what was unmet.
+
+**Stack on it.** If you can't even start without the other sprint's unmerged code, you can approve stacking: the new sprint starts from the other sprint's branch instead of main.
+
+```
+Start sprint: "Rate limit dashboard", stacked on sprint-30-k2x9qa — I approve stacking
+```
+
+The agent passes `stackOn` and `stackApproved: true` to `start-sprint`, which refuses without your approval. While the base sprint is open, `check-sprint-status` shows how far you are behind its branch. When it squash-merges, rebase onto main with the command `check-sprint-status` prints:
+
+```bash
+git rebase --onto origin/main <baseCommit>
+```
+
+A plain `git rebase origin/main` would replay the base sprint's commits on top of its own squash commit. After rebasing, update `baseCommit` in the manifest; the handoff is then allowed.
+
+**Backlog items across sprints.** A backlog item can depend on another sprint's item: `dependencies: ["sprint-30-k2x9qa:BL-004"]`. `npm run backlog:check` checks your backlog, including that the other sprint's item is `done` before yours starts.
+
+## 6. Hand off
 
 Before the completion handoff push, each sprint rebases onto the latest main and re-runs its validation:
 
@@ -99,7 +137,7 @@ git rebase origin/main
 ./planning/<sprint-id>/validate_deliverable.sh
 ```
 
-## 6. Cancel a sprint
+## 7. Cancel a sprint
 
 Only the human cancels a sprint, and must give a reason:
 
@@ -109,7 +147,7 @@ Cancel sprint-31-m4h7pd — reason: superseded by sprint-30
 
 The agent calls `update-sprint-status` with `status: cancelled` and the reason. The sprint stops counting toward the limit. `cancelled` is final: the sprint can't be completed or reopened afterwards. Push any work worth keeping first.
 
-## 7. After a sprint's PR merges: clean up and archive
+## 8. After a sprint's PR merges: clean up and archive
 
 Order matters. From the main checkout:
 
@@ -122,7 +160,7 @@ Order matters. From the main checkout:
    ```
 
    The worktree is removed only if the sprint is merged (squash merges count) or cancelled, it has no uncommitted changes, and its branch has no changes missing from the merge. Otherwise it's kept and the reasons are listed. While a sprint's PR is open, its worktree holds the only local copy of its planning files, so it's always kept.
-4. **Archive (optional):** `archive-sprint` with the sprint ID moves `planning/<sprint-id>/` to `planning/archive/<year>/<sprint-id>/`. Commit that move on main.
+4. **Archive (optional):** `archive-sprint` with the sprint ID moves `planning/<sprint-id>/` to `planning/archive/<year>/<sprint-id>/`. Pass `commit: true` to commit just that move on the main checkout's current branch (it never pushes, and refuses if you already have staged changes), or commit it yourself.
 
 `--force` skips the cleanup checks and discards whatever is in the worktree. Use it only when you are sure.
 
@@ -134,7 +172,7 @@ Sprint branches are left in place. To see which ones are safe to delete, run `np
 
 | Task | Tool or command |
 |---|---|
-| Start a sprint | `start-sprint` (title, goal, owner) |
+| Start a sprint | `start-sprint` (title, goal, owner; optional `dependsOn`, or `stackOn` + `stackApproved`) |
 | See active sprints, overlap, worktrees | `check-sprint-status` |
 | Change status | `update-sprint-status` (pass `sprintId` or `cwd`) |
 | Cancel | `update-sprint-status` with `status: cancelled` and `reason` |
@@ -142,7 +180,8 @@ Sprint branches are left in place. To see which ones are safe to delete, run `np
 | Preview worktree cleanup | `cleanup-sprint` |
 | Remove worktrees | `npm run sprint:cleanup -- --sprint=<id>` |
 | List deletable sprint branches | `npm run sprint:branches` (read-only) |
-| Archive | `archive-sprint` (`dryRun: true` to preview), `auto-archive-sprints` |
+| Archive | `archive-sprint` (`dryRun: true` to preview, `commit: true` to commit the move), `auto-archive-sprints` |
+| Check a backlog | `npm run backlog:check` (in the worktree, or `-- <sprint-id>`) |
 | Rebuild the index | `regenerate-sprint-index` |
 | Check `AGENTS.md` without a key | `npm run compress:check` |
 | Merge changelog fragments | `npm run changelog:compose` (`-- --dry-run` to preview) |

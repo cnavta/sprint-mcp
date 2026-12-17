@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:50:12Z'
+  updated_at: '2026-12-17T17:51:36Z'
   status_values:
     - todo
     - in-progress
@@ -712,7 +712,7 @@ items:
   - id: BL-015
     title: User guide and next-sprints quickstart
     priority: P2
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -723,8 +723,16 @@ items:
         documentation/getting-started/developers/running-sprints-in-parallel.md covers dependencies, stacking, the
         handoff gate, acknowledgement and archive commit
       - planning/sprint-27-iicxrj/next-sprints-quickstart.md replaces sprint 26's; every quoted message exists in src
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        documentation/getting-started/developers/running-sprints-in-parallel.md: npm ci + hook runtime values (§2),
+        overlap acknowledgement with real refusal text (§3), new §5 'When one sprint needs another' (dependsOn, stacking
+        with approval, rebase --onto, cross-sprint backlog items), archive commit, quick reference rows; sections
+        renumbered
+      - >-
+        planning/sprint-27-iicxrj/next-sprints-quickstart.md replaces sprint 26's; all 15 quoted messages/codes found in
+        src (grep)
+    updated_at: '2026-12-17T17:51:36Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -735,6 +743,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:50:12Z'
+        from: todo
+        to: in-progress
+        reason: Guide and quickstart
+        turn_id: REQ-003
+      - at: '2026-12-17T17:51:36Z'
+        from: in-progress
+        to: done
+        reason: Guide and quickstart written
         turn_id: REQ-003
   - id: BL-016
     title: 'R9 hook environment: SPRINT_NUMBER, SPRINT_SLUG, SPRINT_PORT_BASE'
