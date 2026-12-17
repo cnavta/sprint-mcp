@@ -50,3 +50,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-001 – Config
 - `src/backlog/config.ts`; `loadBacklogConfigSection()` in `src/common/sprint-config.ts`; tests (config 15, sprint-config +2).
+
+#### BL-002 – Document layer
+- `src/backlog/yaml-splice.ts` (field-level splicing, inferred formatting, post-render semantic check), `src/backlog/document.ts` (load, parse diagnosis, items, atomic save with hash check, exclusive create). 27 tests.
+- Found: under Jest, `structuredClone` returns objects from another realm, so `util.isDeepStrictEqual` failed; replaced with plain-data `cloneData`/`sameData`.

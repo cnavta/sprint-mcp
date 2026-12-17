@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:07:42Z'
+  updated_at: '2026-12-17T19:11:59Z'
   status_values:
     - todo
     - in-progress
@@ -81,7 +81,7 @@ items:
   - id: BL-002
     title: 'Backlog document: load, locate items, edit nodes, safe save'
     priority: P0
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -97,8 +97,18 @@ items:
         edit
       - Save refuses when the file hash changed since load (concurrent edit)
       - Unit tests cover each failure mode
-    evidence: []
-    updated_at: '2026-12-17T19:07:42Z'
+    evidence:
+      - >-
+        src/backlog/yaml-splice.ts: field-level splice editor (set, append, insert) with inferred formatting; render()
+        re-parses and compares with the intended data (sameData) before returning
+      - >-
+        src/backlog/document.ts: backlogFromText/loadBacklog (profile from meta.profile, itemsPath candidates),
+        BacklogParseError with line/column and likely cause, saveBacklog (hash check, temp file + rename),
+        createBacklogFile (exclusive create)
+      - >-
+        src/backlog/__tests__/document.test.ts 27 tests; deviation: splice instead of whole-document re-serialization
+        (73/184 real backlogs changed formatting on re-serialization)
+    updated_at: '2026-12-17T19:11:59Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -115,10 +125,15 @@ items:
         to: in-progress
         reason: BL-001 done
         turn_id: REQ-004
+      - at: '2026-12-17T19:11:59Z'
+        from: in-progress
+        to: done
+        reason: Document layer and splice editor implemented and tested
+        turn_id: REQ-004
   - id: BL-003
     title: Round-trip fixtures prove comments and formatting survive
     priority: P0
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -132,7 +147,7 @@ items:
       - Each edit operation changes only the lines of the edited item and the meta timestamp
       - Optional read-only corpus test runs when BACKLOG_CORPUS is set; skipped in CI
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:11:59Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -143,6 +158,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:11:59Z'
+        from: todo
+        to: in-progress
+        reason: BL-002 done
         turn_id: REQ-004
   - id: BL-004
     title: 'Rules: transition and check rules with configurable severity'
