@@ -127,3 +127,12 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - checkMergedContent gained an optional headRef (default HEAD) so a branch can be checked from the main checkout.
 - Real repo (read-only run of this branch's dist from the main checkout): 13 deletable, 14 kept (older sprints whose branch differs from the first manifest-adding commit, sprints 24/25 checked out, sprint 26 active, origin sprint-24 unmerged). Nothing was deleted; branch deletion stays with the human.
 - Test: src/common/__tests__/sprint-branch-report.test.ts (2). Guide updated. npm test 620/620.
+
+### REQ-004 – "Look for the key now."
+- Checked that ANTHROPIC_API_KEY is exported in the session shell (presence and length only; value never printed or written). Present (D5).
+
+### REQ-004 / BL-016 – Recompress AGENTS.md
+- `npm run compress:all` from the sprint worktree (output to a scratch log, not committed). Result: invariants extracted (60), compressed (39.72% token reduction), validation PASS — structural sections, rules, references PASS; semantic 60/60.
+- `config/agents-source.sha256` written by the compress step; `npm run compress:check` PASS (29 sections, 13 rule IDs, 7 references), which also satisfies BL-012's "passes on this branch" criterion.
+- Key check: no `sk-ant` string in the log, AGENTS.md, or config/. JSON reports stay gitignored.
+- npm test passes.

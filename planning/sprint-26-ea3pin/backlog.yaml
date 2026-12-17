@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:39:17Z'
+  updated_at: '2026-12-17T14:46:08Z'
   status_values:
     - todo
     - in-progress
@@ -690,7 +690,7 @@ items:
   - id: BL-016
     title: Recompress AGENTS.md and validate
     priority: P2
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -701,8 +701,14 @@ items:
       - npm run compress:all PASS (sections, rules, references, semantic)
       - config/agents-source.sha256 updated and compress:check passes
       - API key used only from the human shell environment, never written to files or logs
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        npm run compress:all (key from the human's shell only; not in files/logs — grep sk-ant in log, AGENTS.md,
+        config/ = 0): 60/60 semantic checks, sections/rules/references PASS, 39.72% token reduction
+      - >-
+        config/agents-source.sha256 written (3b9b489aaf5e…); npm run compress:check PASS (29 sections, 13 rule IDs, 7
+        references) — also closes BL-012's 'passes on this branch' criterion
+    updated_at: '2026-12-17T14:46:08Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -713,6 +719,21 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:39:27Z'
+        from: todo
+        to: blocked
+        reason: ANTHROPIC_API_KEY not exported in the session shell (checked without printing)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:42:22Z'
+        from: blocked
+        to: in-progress
+        reason: Human exported ANTHROPIC_API_KEY; running compress:all
+        turn_id: REQ-003
+      - at: '2026-12-17T14:46:08Z'
+        from: in-progress
+        to: done
+        reason: AGENTS.md recompressed and validated
         turn_id: REQ-003
   - id: BL-017
     title: 'User guide: Running sprints in parallel'
@@ -762,7 +783,7 @@ items:
   - id: BL-018
     title: Quickstart for the next sprints (sprint 26 edition)
     priority: P2
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -774,7 +795,7 @@ items:
         R9)
       - Tool names, arguments and messages checked against code
     evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    updated_at: '2026-12-17T14:39:27Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -785,6 +806,11 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:39:27Z'
+        from: todo
+        to: in-progress
+        reason: Writing sprint 26 quickstart
         turn_id: REQ-003
   - id: BL-019
     title: Read-only report of merged sprint branches
