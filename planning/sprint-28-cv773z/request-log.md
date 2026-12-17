@@ -91,3 +91,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-013 – Protocol paragraph and recompression (D6)
 - `AGENTS-uncompressed.md` §2.3.1 'Backlog tooling'. `npm run compress:all` (key exported by the human; presence checked by length only, value never printed): validation PASS 53/53; `compress:check` up to date. `AGENTS.md` recompressed in full (237+/250−).
+
+#### BL-014 – Changelog and quickstart
+- `changelog.d/sprint-28-cv773z.md`, `planning/sprint-28-cv773z/next-sprints-quickstart.md`; reference doc message text corrected to match the code.

@@ -73,7 +73,7 @@ Exit codes: `0` done; `1` refused, failed or check errors (nothing written); `2`
 
 - **Edits, not rewrites.** Only the changed `key: value` pairs are replaced. New list entries and new items are inserted at the right place in the original text. Comments, key order, blank lines, quoting and unknown fields elsewhere in the file are untouched. On the 242 backlogs analysed, a full rewrite would have reformatted 73 of 184 parseable files. Splice edits changed nothing but the edited values in 782 trial edits.
 - **Checked before saving.** The result is re-parsed and compared with the expected data; on any difference nothing is written.
-- **Atomic.** Changes go to a temporary file that is renamed into place. A content hash taken at load refuses the save if someone else changed the file meanwhile ("changed since it was read").
+- **Atomic.** Changes go to a temporary file that is renamed into place. A content hash taken at load refuses the save if someone else changed the file meanwhile ("changed on disk since it was read").
 - **Invalid YAML is never repaired.** The tool reports the line, column and likely cause (an unquoted backtick, `@` or `: `, several documents, a duplicate key, indentation) and writes nothing. About a quarter of older backlogs have such errors; fix them by hand.
 
 ## Configuration

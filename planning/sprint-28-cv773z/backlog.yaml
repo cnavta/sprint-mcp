@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:32:19Z'
+  updated_at: '2026-12-17T19:33:03Z'
   status_values:
     - todo
     - in-progress
@@ -599,7 +599,7 @@ items:
   - id: BL-014
     title: Changelog fragment and quickstart for sprint 29
     priority: P2
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -608,8 +608,8 @@ items:
     acceptance:
       - changelog.d/sprint-28-cv773z.md lists the additions
       - planning/sprint-28-cv773z/next-sprints-quickstart.md; every quoted message exists in src
-    evidence: []
-    updated_at: '2026-12-17T19:32:19Z'
+    evidence: ["changelog.d/sprint-28-cv773z.md (Added, Changed)", "planning/sprint-28-cv773z/next-sprints-quickstart.md (what changed, setup after merge, working with the backlog, messages, next sprints)"]
+    updated_at: '2026-12-17T19:33:02Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -626,10 +626,15 @@ items:
         to: in-progress
         reason: Docs done
         turn_id: REQ-004
+      - at: 2026-12-17T19:33:02Z
+        from: in-progress
+        to: done
+        reason: Changelog fragment and quickstart written
+        turn_id: REQ-004
   - id: BL-015
     title: Validation, verification, retro, key learnings, handoff
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -650,7 +655,7 @@ items:
         Branch rebased onto origin/main, re-validated, pushed; push recorded in the manifest; status verifying; no PR
         unless assigned
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:33:03Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -661,4 +666,9 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:33:03Z
+        from: todo
+        to: in-progress
+        reason: BL-001..BL-014 done
         turn_id: REQ-004
