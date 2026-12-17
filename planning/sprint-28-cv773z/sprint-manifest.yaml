@@ -1,0 +1,11 @@
+id: sprint-28-cv773z
+title: Backlog Management Tooling
+goal: Create simple, basic backlog management tooling to aid an agent during
+  sprint planning and execution.
+owner: christophernavta
+createdAt: 2026-12-17T18:26:46.975Z
+status: planning
+baseCommit: 022eb5055193855d19b6ac10774163cb818ca6bf
+links:
+  branch: feature/sprint-28-cv773z-backlog-management-tooling
+notes: Sprint initialized via MCP start-sprint tool

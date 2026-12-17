@@ -1,0 +1,37 @@
+# Request Log – sprint-28-cv773z
+
+## Request 1
+**Timestamp**: 2026-12-17T18:26:46.975Z
+**Prompt**: Start sprint
+**Interpretation**: User initiated sprint via MCP start-sprint tool (unified worktree model)
+
+**Details**:
+- Title: Backlog Management Tooling
+- Goal: Create simple, basic backlog management tooling to aid an agent during sprint planning and execution.
+- Owner: christophernavta
+- Base: origin/main @ 022eb5055193855d19b6ac10774163cb818ca6bf
+- Other active sprints at start: none
+- Depends on: none
+
+**Actions**:
+- Created git worktree: .worktrees/sprint-28-cv773z/
+- Created feature branch: feature/sprint-28-cv773z-backlog-management-tooling (from origin/main)
+- Created planning directory in worktree: .worktrees/sprint-28-cv773z/planning/sprint-28-cv773z/
+- Created sprint-manifest.yaml in worktree
+
+**Artifacts** (all in worktree, on feature branch):
+- .worktrees/sprint-28-cv773z/planning/sprint-28-cv773z/sprint-manifest.yaml
+- .worktrees/sprint-28-cv773z/planning/sprint-28-cv773z/request-log.md
+
+**Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
+happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/sprint-28-cv773z/ (archive later with archive-sprint → planning/archive/<year>/sprint-28-cv773z/)
+
+### REQ-001 – "Start a new sprint. The goal of the sprint is to create simple, basic backlog management tooling to aid an agent during sprint planning and execution. Please initialize the sprint, and then wait for your next task."
+- `start-sprint` (title "Backlog Management Tooling", owner christophernavta): sprint-28-cv773z, worktree `.worktrees/sprint-28-cv773z/`, branch `feature/sprint-28-cv773z-backlog-management-tooling` from origin/main 022eb50. No other active sprints.
+- Worktree setup: `npm ci` and `npm run build` succeeded.
+- Status: planning. Waiting for the next task before writing the implementation plan.
+
+### REQ-002 – "Based on how I have directed agents to use a Trackable Prioritized YAML Backlog in this project and in ../BitBratPlatform/planning, we would like to add simple, flexible tooling to aid in the creation and management of this artifact. … keep the actual schema of the backlog as open and undefined as possible, just requiring some assumed basic structure that can be overriden via configs. Please analyze how it has been used and create a design doc laying out a recommended implementation."
+- Read-only analysis of every `*backlog*.yaml` in sprint-mcp and BitBratPlatform (242 files; profiling scripts in the session scratchpad, not committed): item roles and field-name variants, item containers, status/priority vocabulary, ID formats, history/log shapes, parse failures (58 of 242), items left open in archived backlogs (29%), comment usage (123 of 242), sizes. Read §2.3.1, `documentation/reference/backlog-example.yaml`, `src/scripts/backlog-check.ts`, sprint 27's ad-hoc backlog helper usage, `planning/sprint-config.yaml`. No BitBratPlatform files were changed.
+- Wrote `planning/sprint-28-cv773z/backlog-tooling-design.md`: findings, role-based model with config/profiles, operations, safe-write approach (yaml Document API, comment-preserving, atomic, hash check), interfaces (library, CLI, MCP tools), integration, alternatives, risks, stages A–E, decisions D1–D7.
+- Status: planning. Implementation plan and backlog follow once the design decisions are made.
