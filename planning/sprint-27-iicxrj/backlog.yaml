@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:31:41Z'
+  updated_at: '2026-12-17T17:31:59Z'
   status_values:
     - todo
     - in-progress
@@ -168,7 +168,7 @@ items:
   - id: BL-004
     title: Compose changelog.d into CHANGELOG.md; add this sprint's fragment (D2)
     priority: P2
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -178,8 +178,12 @@ items:
       - npm run changelog:compose moves sprint-26-ea3pin.md into CHANGELOG.md Unreleased and deletes the fragment
       - changelog.d/sprint-27-iicxrj.md describes this sprint and is not composed in this sprint
       - No version number changes
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        npm run changelog:compose: sprint-26-ea3pin fragment merged into CHANGELOG.md Unreleased (+14 lines), fragment
+        deleted; no version heading or package.json version change
+      - changelog.d/sprint-27-iicxrj.md created (updated as items land); compose --dry-run lists only sprint-27-iicxrj
+    updated_at: '2026-12-17T17:31:59Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -190,6 +194,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:31:44Z'
+        from: todo
+        to: in-progress
+        reason: Composing changelog (D2)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:31:59Z'
+        from: in-progress
+        to: done
+        reason: Changelog composed; sprint 27 fragment added
         turn_id: REQ-003
   - id: BL-005
     title: archive-sprint and auto-archive-sprints commit option (D4)

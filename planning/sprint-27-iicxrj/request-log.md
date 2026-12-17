@@ -68,3 +68,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - .github/workflows/ci.yml: `npm ci --no-audit --no-fund`, `actions/setup-node` `cache: npm`; header comment updated.
 - Check: `git clone --branch <sprint branch>` of the local repo into the scratchpad → `npm ci` exit 0, `git status` clean, `npm run build` OK, `npm test` 38 suites, 622/622. Clone removed.
 - `npm ci` advice in start-sprint.ts and hook-message-templates.ts is now correct; no text change.
+
+### REQ-003 / BL-004 – Compose the changelog (D2)
+- `npm run changelog:compose -- --dry-run`, then `npm run changelog:compose`: sprint-26-ea3pin's fragment merged into CHANGELOG.md Unreleased (+14 lines) and deleted. Composed on this branch per D2 (changes reach main through the PR); the CLI's "Commit both on main" hint is satisfied by the merge.
+- New changelog.d/sprint-27-iicxrj.md (kept current as items land; not composed in this sprint). Versions unchanged (package.json 0.1.0).
