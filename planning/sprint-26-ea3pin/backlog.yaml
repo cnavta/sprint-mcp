@@ -905,7 +905,7 @@ items:
   - id: BL-021
     title: Validation and completion handoff
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -926,7 +926,7 @@ items:
       - verification-report.md, retro.md, key-learnings.md per 2.9.1
       - Rebased onto origin/main, re-validated, pushed; push recorded in manifest
     evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    updated_at: '2026-12-17T14:53:18Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -938,3 +938,8 @@ items:
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
         turn_id: REQ-003
+      - at: '2026-12-17T14:53:18Z'
+        from: todo
+        to: in-progress
+        reason: Validation, verification, retro, handoff
+        turn_id: REQ-005

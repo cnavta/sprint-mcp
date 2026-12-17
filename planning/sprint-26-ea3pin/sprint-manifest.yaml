@@ -6,7 +6,7 @@ goal: "Continue sprint 25's concurrent-sprints work: close the remaining Phase 1
   and related hygiene)."
 owner: christophernavta
 createdAt: 2026-12-17T14:02:20.355Z
-status: in-progress
+status: verifying
 baseCommit: ac7f0f02c0c9b28993c7d5933f80ff08c9e4aa0f
 links:
   branch: feature/sprint-26-ea3pin-concurrent-sprints-phase-2

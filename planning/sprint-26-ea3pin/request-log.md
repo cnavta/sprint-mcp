@@ -145,3 +145,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-005 / BL-018 – Quickstart for the next sprints
 - New planning/sprint-26-ea3pin/next-sprints-quickstart.md (supersedes sprint 25's): sprint 26 features, state at handoff, one-time post-merge setup, running a sprint, messages and what to do, next sprints (R7 dependencies, R9 runtime isolation, lockfile, archive commits, LLM validation in CI, overlap acknowledgement), troubleshooting.
 - Checked: each quoted tool message exists in src (grep); arguments match src/index.ts; lock staleness 10 minutes (src/common/repo-lock.ts).
+
+### REQ-005 / BL-021 – Validation and handoff
+- planning/sprint-26-ea3pin/validate_deliverable.sh: install (npm install; lockfile gitignored), build, npm test, compress:check, YAML parses, CI runs the same commands without secrets, hot-file lists match, npm scripts and minimatch, changelog fragment instead of CHANGELOG.md + compose dry run changes nothing, Phase 2 protocol text and no stale text, guide linked, no API key in the diff. Two false positives in the first runs fixed in the script (secrets check matched a comment; a legacy `planning/active/` sentence). Final run: exit 0, 620/620 tests.
+- `git fetch origin`: origin/main = ac7f0f0 = baseCommit, branch 0 behind → no rebase needed; validation result above stands.
+- verification-report.md, retro.md (OBS-001..006, PART-001..002, FOLLOW-001..005), key-learnings.md (LEARN-001..004) written per §2.9.1.
+- update-sprint-status (sprint-mcp-local, sprintId + cwd) → status verifying.
