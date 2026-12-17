@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:04:59Z'
+  updated_at: '2026-12-17T14:10:20Z'
   status_values:
     - todo
     - in-progress
@@ -22,20 +22,20 @@ sprint:
   goal: >-
     Concurrent Sprints Phase 2: cancellation, safe archive/cleanup (R10), overlap awareness (R6), and key-free AGENTS.md
     checks, continuing sprint-25-96y05s.
-  status: planning
+  status: in-progress
   wip_limit: 1
-  pending_decisions:
-    - D1 archive from flat layout
-    - D2 add CI workflow
-    - D3 changelog fragments in scope
-    - D4 cancellation requires reason
-    - D5 API key exported for BL-016
+  decisions:
+    D1: Archive merged sprints from flat planning/<id>/ (yes)
+    D2: Add GitHub Actions CI (yes)
+    D3: Changelog fragments in scope, first to drop (yes)
+    D4: Cancellation requires a recorded reason (yes)
+    D5: Human exports ANTHROPIC_API_KEY in shell for BL-016 (agreed)
 items:
   - id: BL-001
     title: update-sprint-status supports cancelled with a required reason
     priority: P0
-    status: todo
-    approval: pending
+    status: in-progress
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -47,18 +47,28 @@ items:
       - 'A cancelled sprint is excluded from active counts: start-sprint capacity and check-sprint-status'
       - Unit and integration tests cover accept, reject-without-reason, and capacity freed
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:10:20Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:10:20Z'
+        from: todo
+        to: in-progress
+        reason: Starting cancellation support
+        turn_id: REQ-003
   - id: BL-002
     title: Correct post-merge planning path text
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -69,18 +79,23 @@ items:
         the archive step accurately
       - grep finds no remaining claim that merged sprints land in planning/active/ (outside archive-migration docs)
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-003
     title: archive-sprint archives from the flat planning/<id>/ layout
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -92,18 +107,23 @@ items:
         working
       - Integration test in a temp repo archives a flat-layout sprint
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan (depends on decision D1)
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-004
     title: auto-archive-sprints considers both layouts safely
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-003
@@ -113,18 +133,23 @@ items:
       - Age/count/hybrid criteria unchanged; dry-run output lists the layout of each candidate
       - Tests cover flat and active layouts and the worktree exclusion
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-005
     title: cleanup-sprint removes only merged, clean, terminal sprints
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -138,18 +163,23 @@ items:
         Integration test: squash-merged sprint is removable; complete-but-unmerged (PR open) sprint is refused; dirty
         worktree refused
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-006
     title: check-sprint-status classifies sprint worktrees
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-005
@@ -159,18 +189,23 @@ items:
       - Only the 'merged' and 'cancelled' categories suggest cleanup-sprint
       - Uses the same merge-detection helper as BL-005; tests for each category
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-007
     title: Optional touches field in the sprint manifest
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -179,18 +214,23 @@ items:
       - documentation/reference/sprint-manifest-example.yaml shows touches with a comment
       - Invalid values (non-array, non-string entries) are ignored with a validator warning; tests
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-008
     title: Sprint overlap detection module
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-007
@@ -207,18 +247,23 @@ items:
         by name
       - Missing baseCommit or branch degrades to touches-only with a note; unit tests in temp repos
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-009
     title: Overlap warnings in check-sprint-status and start-sprint
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-008
@@ -228,18 +273,23 @@ items:
       - start-sprint response lists other active sprints' footprints so the new plan can declare overlap
       - 'Integration test: two sprints with overlapping diffs produce a warning; disjoint sprints produce none'
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-010
     title: Hot-file policy in the protocol
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-008
@@ -250,18 +300,23 @@ items:
         step; CHANGELOG via fragments (if BL-011 done)
       - architecture.yaml lists the hot files in one place used by the overlap module (or code cites it)
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-011
     title: Changelog fragments and compose script
     priority: P3
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-010
@@ -273,18 +328,23 @@ items:
         result
       - Tests for compose ordering and idempotence
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan (depends on decision D3; first to drop if time runs short)
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-012
     title: Key-free compress:check for AGENTS.md
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -295,18 +355,23 @@ items:
       - Compress step writes config/agents-source.sha256; compress:check fails when AGENTS-uncompressed.md hash differs
       - Passes on this branch after BL-016; fails when AGENTS-uncompressed.md is edited without recompressing (tested)
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-013
     title: GitHub Actions CI workflow
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-012
@@ -316,18 +381,23 @@ items:
       - No secrets required; the same commands pass locally
       - Workflow YAML validated (actionlint if available, else YAML parse)
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan (depends on decision D2)
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-014
     title: AGENTS-uncompressed.md updates for Phase 2
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-001
@@ -341,18 +411,23 @@ items:
         Sprints section, compress:check
       - Rule IDs and section numbering preserved; no single-active-sprint text reintroduced
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-015
     title: architecture.yaml and CLAUDE.md aligned
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-014
@@ -361,18 +436,23 @@ items:
       - architecture.yaml tool entries and rules match the new behavior and still parse
       - CLAUDE.md Running Sprints in Parallel / Archive System sections match; no stale planning/active claims
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-016
     title: Recompress AGENTS.md and validate
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-014
@@ -383,18 +463,23 @@ items:
       - config/agents-source.sha256 updated and compress:check passes
       - API key used only from the human shell environment, never written to files or logs
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: 'Created from sprint 26 implementation plan (needs decision D5: ANTHROPIC_API_KEY exported by the human)'
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-017
     title: 'User guide: Running sprints in parallel'
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-009
@@ -405,18 +490,23 @@ items:
         finish/cleanup/archive order
       - Linked from documentation/README.md; commands match the tools
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-018
     title: Quickstart for the next sprints (sprint 26 edition)
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-015
@@ -427,18 +517,23 @@ items:
         R9)
       - Tool names, arguments and messages checked against code
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-019
     title: Read-only report of merged sprint branches
     priority: P3
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-005
@@ -447,18 +542,23 @@ items:
       - npm script or check-sprint-status section lists local/remote sprint branches whose sprint is terminal and merged
       - Deletes nothing; output gives the commands for the human to run
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-020
     title: Repo tidy-up outside this sprint (human)
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: human
     dependencies: []
     blocked_reason: null
@@ -467,18 +567,23 @@ items:
       - feature/next merged into main (fixes sprints 1, 2, 18, 21); index regenerates with 0 warnings
       - 'PR #24 merged or closed; main checkout back on main'
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan (tracked only; not done by the LLM)
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
   - id: BL-021
     title: Validation and completion handoff
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-001
@@ -498,10 +603,15 @@ items:
       - verification-report.md, retro.md, key-learnings.md per 2.9.1
       - Rebased onto origin/main, re-validated, pushed; push recorded in manifest
     evidence: []
-    updated_at: '2026-12-17T14:04:59Z'
+    updated_at: '2026-12-17T14:09:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
         to: todo
         reason: Created from sprint 26 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T14:09:45Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003

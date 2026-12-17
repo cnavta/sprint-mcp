@@ -41,3 +41,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 **Artifacts:**
 - planning/sprint-26-ea3pin/implementation-plan.md (findings F1–F8, decisions D1–D5, stages A–F)
 - planning/sprint-26-ea3pin/backlog.yaml (21 items: P0×3, P1×11, P2×5, P3×2; all approval pending)
+
+## Request 3 (REQ-003)
+**Timestamp**: 2026-12-17
+**Prompt**: "Decisions: 1. Yes 2. Yes 3. Yes 4. Yes 5. Agreed. Approved"
+**Interpretation**: Plan and backlog approved. D1 archive from flat layout; D2 add CI; D3 changelog fragments in scope (first to drop); D4 cancellation requires a reason; D5 human exports ANTHROPIC_API_KEY for BL-016.
+**Actions**:
+- backlog.yaml: all 21 items approval → approved; sprint.decisions recorded; sprint.status in-progress. (Fixed the scratch backlog helper's approve-all, which swapped turn_id and reason — the cause of the mixed-up BL-001 history entry in sprint 25's backlog.)
+- update-sprint-status (cwd = this worktree, no sprintId) → in-progress; sprint inferred from cwd.
