@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:55:48Z'
+  updated_at: '2026-12-17T17:59:21Z'
   status_values:
     - todo
     - in-progress
@@ -22,7 +22,7 @@ sprint:
   goal: >-
     Sprint dependencies and stacked sprints (R7), overlap acknowledgement, and post-merge hygiene (lost manifest fixes,
     lockfile, changelog compose, archive commits), continuing sprint-26-ea3pin.
-  status: in-progress
+  status: complete
   wip_limit: 1
   decisions:
     D1: Restore b68bb14 manifest fixes on this branch (approved)

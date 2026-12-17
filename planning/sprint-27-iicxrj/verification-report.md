@@ -39,3 +39,10 @@ Sprint: Sprint Dependencies and Post-Merge Hygiene. Branch `feature/sprint-27-ii
 - **Defect found by validation (pre-existing):** with the project root inside `.worktrees/`, the index builder gave every merged sprint the root sprint's manifest path. Fixed in `sprint-index-manager.ts` with a regression test (e645ad3). BL-001's first check printed only warnings and missed these errors; its evidence was corrected.
 - **Doc fix outside the plan:** `02-project-setup.md` advised `git worktree remove --force`; now `npm run sprint:cleanup` (cc02aca).
 - **Not exercised on GitHub:** the CI change (`npm ci`) runs when a PR is opened; the same commands pass locally and in a fresh clone.
+
+## Completion
+
+- Human declared "Sprint complete" for sprint-27-iicxrj on 2026-12-17 (REQ-004).
+- `origin/main` unchanged at 94b3bbf at completion; no rebase; validation result (exit 0, 667/667) applies to the final commit, whose later changes are planning documents only.
+- No PR opened (not assigned, S14); the human accepted closure without one (S13). The branch is pushed for the human to merge.
+- BL-017 (human tidy-up) remains open with the human, as listed above.

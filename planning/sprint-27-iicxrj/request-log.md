@@ -154,3 +154,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Wrote verification-report.md, retro.md, key-learnings.md; commit 5032977; `git push -u origin HEAD` (new branch).
 - `update-sprint-status` sprint-27-iicxrj → verifying (index validation in the main checkout reported 3 warnings: the main checkout's pre-BL-001 manifests; cleared once merged).
 - Manifest `publication` recorded. No PR opened (S14).
+
+### REQ-004 – "Sprint complete, please finalized required documents, complete the sprint, then commit and push all changes"
+- `git fetch origin`: origin/main still 94b3bbf (= baseCommit); branch up to date with its remote; no rebase needed, so the validation result from BL-018 (exit 0, 667/667) stands for the handoff commit.
+- No PR exists for the branch (`gh pr list --head … --state all`: none); none opened (not assigned, S14). The human's "Sprint complete" accepts closure without a PR (S13b).
+- Verification report (completion section), backlog (sprint status complete), manifest updated; `complete-sprint` (normal mode, sprintId + cwd) run; commit and push.
+- `complete-sprint` result: completed (normal) at 2026-12-17T17:59:23Z; artifacts validated. Its next steps still suggest `git worktree remove` because the MCP server runs main's sprint 26 build; BL-002 fixes this after merge and rebuild. Use `cleanup-sprint` instead.
