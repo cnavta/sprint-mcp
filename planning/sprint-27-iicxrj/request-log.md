@@ -62,3 +62,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-003 / BL-002 – complete-sprint next steps
 - src/tools/complete-sprint.ts: next steps built by new exported `formatCompletionNextSteps`; order: review artifacts, PR (when none recorded), after merge update main + `regenerate-sprint-index`, `cleanup-sprint` / `npm run sprint:cleanup -- --sprint=<id>`, optional `archive-sprint` + commit, next sprint. The `git worktree remove` suggestion is gone (no other user-facing occurrence in src).
 - Test: complete-sprint.test.ts "next steps (BL-002)" (2). Suite 11/11.
+
+### REQ-003 / BL-003 – Commit package-lock.json (D3)
+- .gitignore no longer ignores package-lock.json; committed the lockfile from this worktree's `npm install` (lockfileVersion 3, 384 packages, all from registry.npmjs.org). package.json unchanged.
+- .github/workflows/ci.yml: `npm ci --no-audit --no-fund`, `actions/setup-node` `cache: npm`; header comment updated.
+- Check: `git clone --branch <sprint branch>` of the local repo into the scratchpad → `npm ci` exit 0, `git status` clean, `npm run build` OK, `npm test` 38 suites, 622/622. Clone removed.
+- `npm ci` advice in start-sprint.ts and hook-message-templates.ts is now correct; no text change.

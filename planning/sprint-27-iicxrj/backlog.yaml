@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:30:52Z'
+  updated_at: '2026-12-17T17:31:41Z'
   status_values:
     - todo
     - in-progress
@@ -125,7 +125,7 @@ items:
   - id: BL-003
     title: Commit package-lock.json; CI and validation use npm ci (D3)
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -135,8 +135,15 @@ items:
       - npm ci succeeds in a fresh clone of the branch, followed by build and npm test passing
       - .github/workflows/ci.yml and validate_deliverable.sh use npm ci
       - The npm ci advice in start-sprint and hook messages is now correct (no text change needed, or adjusted if wrong)
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        e28b893: package-lock.json (lockfileVersion 3, all 384 packages from registry.npmjs.org) un-ignored and
+        committed; package.json unchanged
+      - 'Fresh clone of the branch: npm ci exit 0, working tree unchanged, build OK, npm test 622/622'
+      - >-
+        ci.yml: npm ci --no-audit --no-fund with setup-node cache npm; sprint 27 validate_deliverable.sh will use npm ci
+        (BL-018); start-sprint/hook npm ci advice now correct, no text change needed
+    updated_at: '2026-12-17T17:31:41Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -147,6 +154,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:30:56Z'
+        from: todo
+        to: in-progress
+        reason: Committing lockfile (D3)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:31:41Z'
+        from: in-progress
+        to: done
+        reason: Lockfile committed; npm ci verified
         turn_id: REQ-003
   - id: BL-004
     title: Compose changelog.d into CHANGELOG.md; add this sprint's fragment (D2)
