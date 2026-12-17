@@ -284,13 +284,15 @@ async function updateIndexForArchive(
 /**
  * Archive sprint MCP tool handler
  *
- * Moves a completed sprint from planning/active/ to planning/archive/{year}/.
- * Updates the sprint index with the new path. Supports dry-run mode for preview.
+ * Moves a finished sprint from its merged location (planning/<id>/, or legacy
+ * planning/active/<id>/) to planning/archive/{year}/. Updates the sprint index
+ * with the new path. Supports dry-run mode for preview.
  *
  * **Prerequisites:**
  * - Archive system must be enabled (archive-config.yaml exists with enabled: true)
- * - Sprint must exist in planning/active/
- * - Sprint status must be 'complete'
+ * - Sprint is merged into the main checkout (planning/<id>/ or planning/active/<id>/)
+ * - Sprint status is 'complete' or 'cancelled'
+ * - Any remaining sprint worktree holds no unmerged work
  * - Archive destination must not already exist
  *
  * **What this tool does:**

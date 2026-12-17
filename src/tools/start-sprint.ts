@@ -79,8 +79,8 @@ async function isArchiveEnabled(): Promise<boolean> {
  *
  * Scans:
  * 1. Worktrees: .worktrees/sprint-N/ (active sprints)
- * 2. Archive structure: planning/active/ + planning/archive/{year}/
- * 3. Flat structure: planning/
+ * 2. Merged sprints: planning/<id>/ (and legacy planning/active/<id>/)
+ * 3. Archived sprints: planning/archive/{year}/
  */
 async function getNextSprintNumber(): Promise<number> {
   const planningDir = getPlanningDir();
@@ -265,8 +265,8 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
   const worktreePlanningDir = join(worktreePath, 'planning');
   await ensureDir(worktreePlanningDir);
 
-  // Flat structure in the worktree; archive structure (planning/active/)
-  // applies in the main checkout after PR merge
+  // Flat structure in the worktree; after PR merge the artifacts are in the
+  // main checkout at planning/<id>/ until archived to planning/archive/{year}/
   const sprintDir = join(worktreePlanningDir, sprintId);
   await ensureDir(sprintDir);
   logger.info(`Created sprint directory in worktree: ${sprintDir}`);
@@ -316,7 +316,7 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
 - .worktrees/${sprintId}/planning/${sprintId}/request-log.md
 
 **Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
-happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/${archiveEnabled ? 'active/' : ''}${sprintId}/
+happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/${sprintId}/${archiveEnabled ? ` (archive later with archive-sprint → planning/archive/<year>/${sprintId}/)` : ''}
 `;
 
   await writeFile(join(sprintDir, 'request-log.md'), requestLogContent);
@@ -552,7 +552,7 @@ ${formatActiveSprints(otherActive)}
 ✅ Commit captures both code and planning together
 ✅ PR will merge both code and planning artifacts to main
 
-After PR merge, planning artifacts will be in main repo at: planning/${archiveEnabled ? 'active/' : ''}${sprintId}/
+After PR merge, planning artifacts will be in main repo at: planning/${sprintId}/${archiveEnabled ? `\nArchive them later with \`archive-sprint\` (moves them to planning/archive/<year>/${sprintId}/).` : ''}
 
 ${validationStatus ? `\n${validationStatus}\n` : ''}
 **Index**: planning/sprint-index.yaml updated (manifestPath points to worktree for active sprint)

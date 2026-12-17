@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:22:31Z'
+  updated_at: '2026-12-17T14:24:08Z'
   status_values:
     - todo
     - in-progress
@@ -78,7 +78,7 @@ items:
   - id: BL-002
     title: Correct post-merge planning path text
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -89,8 +89,15 @@ items:
         AGENTS-uncompressed.md 'After PR Merge' and the CLAUDE.md 'Archive System' section describe the flat layout and
         the archive step accurately
       - grep finds no remaining claim that merged sprints land in planning/active/ (outside archive-migration docs)
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        start-sprint response + request log: planning/<id>/ (+ archive hint); AGENTS-uncompressed.md After PR Merge;
+        CLAUDE.md Archive System; architecture.yaml start-sprint creates/after_merge and archive-sprint rules; code doc
+        comments
+      - >-
+        Test: start-sprint.test.ts BL-002 (both archive settings); grep: remaining planning/active mentions are
+        legacy/migration only; npm test 589/589
+    updated_at: '2026-12-17T14:24:08Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -101,6 +108,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:22:31Z'
+        from: todo
+        to: in-progress
+        reason: Fixing post-merge path text
+        turn_id: REQ-003
+      - at: '2026-12-17T14:24:08Z'
+        from: in-progress
+        to: done
+        reason: Post-merge path text corrected
         turn_id: REQ-003
   - id: BL-003
     title: archive-sprint archives from the flat planning/<id>/ layout

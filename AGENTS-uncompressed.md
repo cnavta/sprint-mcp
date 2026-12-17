@@ -219,10 +219,11 @@ edit src/tools/example.ts
 
 ### After PR Merge
 
-Once the PR is merged:
-- Planning artifacts are now in main repo: `planning/active/sprint-<id>/` (or `planning/sprint-<id>/` if no archive system)
-- Sprint can be archived: `planning/archive/2026/sprint-<id>/`
-- Worktree can be cleaned up: `git worktree remove .worktrees/sprint-<id>/`
+Once the PR is merged and the main checkout is updated:
+- Planning artifacts are in the main repo at `planning/sprint-<id>/`. (Sprints from before the unified worktree model may be in `planning/active/sprint-<id>/`.)
+- Run `regenerate-sprint-index` so the index points at the merged copy.
+- Remove the worktree with `cleanup-sprint`. It refuses while the sprint is not merged, while the worktree has uncommitted changes, or while the branch has changes that are not in the merge.
+- Optionally archive with `archive-sprint`, which moves the artifacts to `planning/archive/<year>/sprint-<id>/`. The move is a change in the main checkout; commit it to main.
 
 ### Legacy Sprints (Pre-Sprint-16)
 

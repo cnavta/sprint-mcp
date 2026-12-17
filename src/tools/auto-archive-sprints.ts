@@ -246,7 +246,7 @@ async function findEligibleSprints(
  *
  * **What this tool does:**
  * 1. Loads archive configuration
- * 2. Finds completed sprints in planning/active/
+ * 2. Finds complete sprints in planning/<id>/ or planning/active/<id>/ (no unmerged worktree)
  * 3. Applies archival criteria (age, count, or hybrid)
  * 4. Archives each eligible sprint (calls archive-sprint tool)
  * 5. Returns summary of archived sprints

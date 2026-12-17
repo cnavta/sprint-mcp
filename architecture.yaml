@@ -152,11 +152,10 @@ mcp_tools:
     sprint_number: Highest number referenced by sprint directories, index entries, and local/remote sprint branches, plus one
     branch_base: Fetches origin main (non-fatal on failure) and branches from origin/main, else local main - never from the main checkout's HEAD; records the start commit as baseCommit in the manifest and index
     creates:
-      - planning/active/sprint-{id}/sprint-manifest.yaml
-      - planning/active/sprint-{id}/implementation-plan.md
-      - planning/active/sprint-{id}/request-log.md
-      - planning/active/sprint-{id}/backlog.yaml (if enabled)
+      - .worktrees/sprint-{id}/planning/sprint-{id}/sprint-manifest.yaml
+      - .worktrees/sprint-{id}/planning/sprint-{id}/request-log.md
       - feature branch feature/sprint-{id}-{description}
+    after_merge: Planning artifacts land in planning/sprint-{id}/ in the main checkout (archive later with archive-sprint)
     worktree_model: Creates .worktrees/sprint-{id}/ worktree for isolation
 
   check-sprint-status:
@@ -215,8 +214,10 @@ mcp_tools:
     phase: "§2.9.1"
     description: Move completed sprints to archive/{year}/ with knowledge extraction
     protocol_rules:
-      - Only archives complete sprints
-      - Moves from planning/active/ to planning/archive/{year}/
+      - Archives complete or cancelled sprints that are merged into the main checkout
+      - Moves from planning/sprint-{id}/ (or legacy planning/active/sprint-{id}/) to planning/archive/{year}/
+      - Refuses while a remaining sprint worktree holds unmerged work (same check as cleanup-sprint)
+      - Move and index update run under the repo lock (S3c)
       - Extracts knowledge (lessons, patterns, anti-patterns)
       - Updates sprint index
     lifecycle_hooks:

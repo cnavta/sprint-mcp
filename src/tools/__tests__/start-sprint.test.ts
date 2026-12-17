@@ -5,7 +5,7 @@
  */
 
 import { startSprintTool } from '../start-sprint.js';
-import { mkdtemp, rm, writeFile, readFile } from 'fs/promises';
+import { mkdtemp, rm, writeFile, readFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
@@ -146,6 +146,25 @@ describe('startSprintTool - Integration Tests', () => {
       expect(requestLogContent).toContain('Request Log');
       expect(requestLogContent).toContain(sprintId);
       expect(requestLogContent).toContain('Start sprint');
+    });
+
+    it('states the flat post-merge location planning/<id>/ for both archive settings (BL-002)', async () => {
+      for (const enabled of [false, true]) {
+        await mkdir(join(testDir, 'planning'), { recursive: true });
+        await writeFile(join(testDir, 'planning', 'archive-config.yaml'), `archive:\n  enabled: ${enabled}\n`);
+        const result = await startSprintTool({ title: `Path ${enabled}`, goal: 'g', owner: 'o' });
+        const text = extractResponseText(result);
+        const sprintId = text.match(/sprint-\d+-[a-z0-9]+/)![0];
+        const log = await readFile(join(testDir, '.worktrees', sprintId, 'planning', sprintId, 'request-log.md'), 'utf-8');
+
+        for (const content of [text, log]) {
+          expect(content).toContain(`planning/${sprintId}/`);
+          expect(content).not.toContain('planning/active/');
+        }
+        if (enabled) {
+          expect(text).toContain(`planning/archive/<year>/${sprintId}/`);
+        }
+      }
     });
 
     it('should generate unique sprint IDs for sequential sprints', async () => {

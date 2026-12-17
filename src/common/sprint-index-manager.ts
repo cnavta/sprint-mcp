@@ -405,7 +405,7 @@ async function isArchiveEnabled(): Promise<boolean> {
  * Scans in priority order:
  * 1. Worktrees: .worktrees/sprint-N/planning/sprint-N/ (active sprints, unified model)
  * 2. Archive enabled:
- *    - planning/active/ (completed sprints awaiting archival)
+ *    - planning/active/ (legacy: completed sprints awaiting archival)
  *    - planning/archive/{year}/ (archived sprints)
  *    - planning/ root (legacy sprints not yet migrated)
  * 3. Flat structure:

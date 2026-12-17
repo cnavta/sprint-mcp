@@ -276,7 +276,8 @@ Agents MUST:
 ### Overview
 
 The archive system organizes completed sprints into a year-based hierarchy:
-- **Active sprints**: `planning/active/{sprint-id}/`
+- **Sprints in progress**: `.worktrees/{sprint-id}/planning/{sprint-id}/` (on the sprint branch)
+- **Merged sprints**: `planning/{sprint-id}/` (legacy: `planning/active/{sprint-id}/`)
 - **Archived sprints**: `planning/archive/{year}/{sprint-id}/`
 - **Configuration**: `planning/archive-config.yaml`
 - **Knowledge base**: `planning/knowledge/knowledge-base.yaml`
@@ -395,4 +396,4 @@ This:
 4. Updates `planning/sprint-index.yaml`
 5. Backs up old index
 
-After migration, all new sprints go to `planning/active/`.
+This migration is for old repositories only. Sprints created with worktrees merge into `planning/{sprint-id}/`, and `archive-sprint` archives them from there.

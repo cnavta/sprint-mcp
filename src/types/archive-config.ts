@@ -51,7 +51,7 @@ export interface AutoArchiveConfig {
    * Enable automatic archiving
    *
    * When true, sprints meeting archive criteria will be automatically moved
-   * from planning/active/ to planning/archive/{year}/.
+   * from planning/<id>/ (or legacy planning/active/<id>/) to planning/archive/{year}/.
    *
    * When false, archiving is manual-only via archive-sprint tool.
    *

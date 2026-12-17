@@ -72,3 +72,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-003 / BL-004 – Auto-archive in both layouts
 - auto-archive-sprints: candidates are complete sprints whose merged copy is in planning/<id>/ or planning/active/<id>/, excluding any with a remaining worktree that is not safe to remove (same assessment as cleanup). Criteria unchanged. Dry-run lists the source layout per sprint; "no eligible" text names both layouts.
 - Test: archive-flat-layout.test.ts — flat + legacy-active archived, post-merge-work worktree and active sprint skipped. npm test 588/588.
+
+### REQ-003 / BL-002 – Post-merge location text
+- start-sprint: response and request-log now say artifacts land in planning/<id>/ after merge (with an archive-sprint hint when archiving is enabled).
+- AGENTS-uncompressed.md "After PR Merge": flat location, regenerate index, cleanup-sprint conditions, archive-sprint and committing the move. CLAUDE.md Archive System: in-progress / merged / archived locations; migration marked legacy. architecture.yaml: start-sprint `creates` lists worktree paths + `after_merge`; archive-sprint rules match BL-003. Code doc comments updated. (Protocol files: this sprint is the only active sprint changing them.)
+- Test: start-sprint.test.ts (archive disabled and enabled). npm test 589/589.
