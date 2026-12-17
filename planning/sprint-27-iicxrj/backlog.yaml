@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:30:27Z'
+  updated_at: '2026-12-17T17:30:52Z'
   status_values:
     - todo
     - in-progress
@@ -83,7 +83,7 @@ items:
   - id: BL-002
     title: complete-sprint next steps follow the merge and cleanup order
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -94,8 +94,13 @@ items:
         Next steps list: PR merge, update main, regenerate-sprint-index, cleanup-sprint (npm run sprint:cleanup --
         --sprint=<id>), optional archive-sprint
       - complete-sprint test asserts the new text and the absence of git worktree remove
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        complete-sprint.ts formatCompletionNextSteps: PR (if none) -> after merge update main + regenerate-sprint-index
+        -> cleanup-sprint / npm run sprint:cleanup -- --sprint=<id> -> optional archive-sprint + commit -> next sprint;
+        no git worktree remove
+      - 'complete-sprint.test.ts BL-002 (2 tests): order and absence of git worktree remove; suite 11/11'
+    updated_at: '2026-12-17T17:30:52Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -106,6 +111,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:30:30Z'
+        from: todo
+        to: in-progress
+        reason: Fixing complete-sprint next steps
+        turn_id: REQ-003
+      - at: '2026-12-17T17:30:52Z'
+        from: in-progress
+        to: done
+        reason: Next steps follow merge and cleanup order
         turn_id: REQ-003
   - id: BL-003
     title: Commit package-lock.json; CI and validation use npm ci (D3)

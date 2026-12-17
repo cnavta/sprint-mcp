@@ -4,7 +4,7 @@
  * Uses real file system operations with temporary directories for isolation.
  */
 
-import { completeSprintTool } from '../complete-sprint.js';
+import { completeSprintTool, formatCompletionNextSteps } from '../complete-sprint.js';
 import { mkdtemp, rm, writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
@@ -265,5 +265,27 @@ describe('complete-sprint - Integration Tests', () => {
       const text = result.content[0].text;
       expect(text).toContain('https://github.com/owner/repo/pull/123');
     });
+  });
+});
+
+describe('complete-sprint next steps (BL-002)', () => {
+  it('follows the post-merge order and never suggests git worktree remove', () => {
+    const text = formatCompletionNextSteps('sprint-9-abc123', false);
+    expect(text).not.toContain('git worktree remove');
+    const order = [
+      'Create Pull Request',
+      'regenerate-sprint-index',
+      'npm run sprint:cleanup -- --sprint=sprint-9-abc123',
+      'archive-sprint',
+      'Start next sprint',
+    ].map((s) => text.indexOf(s));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('omits the PR step when a PR is recorded and renumbers', () => {
+    const text = formatCompletionNextSteps('sprint-9-abc123', true);
+    expect(text).not.toContain('Create Pull Request');
+    expect(text).toContain('2. After the PR merges');
   });
 });

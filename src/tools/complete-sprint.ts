@@ -390,13 +390,7 @@ export async function completeSprintTool(
       }
     }
 
-    resultText += `\n**Next Steps**:\n`;
-    resultText += `1. Review completion artifacts in planning/${sprintId}/\n`;
-    if (!pr) {
-      resultText += `2. Create Pull Request if desired (human-owned per Protocol S14)\n`;
-    }
-    resultText += `${pr ? '2' : '3'}. Optionally clean up worktree: \`git worktree remove .worktrees/${sprintId}\`\n`;
-    resultText += `${pr ? '3' : '4'}. Start next sprint when ready\n`;
+    resultText += formatCompletionNextSteps(sprintId, Boolean(pr));
 
     // Build protocol citations
     const citations: ProtocolCitation[] = [];
@@ -462,4 +456,23 @@ export async function completeSprintTool(
       isError: true,
     };
   }
+}
+
+/**
+ * Next steps after completion, in the post-merge order (Protocol §2.9
+ * "Worktree Cleanup"): the worktree is removed only through cleanup-sprint,
+ * which refuses unmerged sprints, never with a bare `git worktree remove`.
+ */
+export function formatCompletionNextSteps(sprintId: string, hasPr: boolean): string {
+  const steps = [`Review completion artifacts in planning/${sprintId}/`];
+  if (!hasPr) {
+    steps.push('Create Pull Request if desired (human-owned per Protocol S14)');
+  }
+  steps.push(
+    'After the PR merges: update main in the main checkout, then run `regenerate-sprint-index`',
+    `Remove the worktree with \`cleanup-sprint\` (preview), then \`npm run sprint:cleanup -- --sprint=${sprintId}\`. It refuses while the sprint is unmerged or the worktree holds work`,
+    `Optionally \`archive-sprint\` ${sprintId} and commit the move`,
+    'Start next sprint when ready'
+  );
+  return `\n**Next Steps**:\n` + steps.map((step, i) => `${i + 1}. ${step}\n`).join('');
 }
