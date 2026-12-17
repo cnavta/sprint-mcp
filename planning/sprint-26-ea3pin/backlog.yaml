@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:26:48Z'
+  updated_at: '2026-12-17T14:28:30Z'
   status_values:
     - todo
     - in-progress
@@ -337,7 +337,7 @@ items:
   - id: BL-008
     title: Sprint overlap detection module
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -354,8 +354,13 @@ items:
         Hot files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml, CHANGELOG.md, package.json version) are flagged
         by name
       - Missing baseCommit or branch degrades to touches-only with a note; unit tests in temp repos
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        src/common/sprint-overlap.ts: footprint = baseCommit...branch diff + uncommitted worktree changes + touches (own
+        planning dir excluded); definite overlap (file/file, file/glob via minimatch, literal touches as files);
+        possible overlap (glob/glob literal prefix); HOT_FILES flagged; touches-only fallback with notes
+      - 'minimatch ^9.0.9 direct dependency (node>=16); Test: sprint-overlap.test.ts (9); npm test'
+    updated_at: '2026-12-17T14:28:30Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -366,6 +371,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:26:48Z'
+        from: todo
+        to: in-progress
+        reason: Building sprint-overlap module
+        turn_id: REQ-003
+      - at: '2026-12-17T14:28:30Z'
+        from: in-progress
+        to: done
+        reason: sprint-overlap module done
         turn_id: REQ-003
   - id: BL-009
     title: Overlap warnings in check-sprint-status and start-sprint

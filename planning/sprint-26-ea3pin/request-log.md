@@ -85,3 +85,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-003 / BL-007 – Optional `touches` manifest field
 - Types: SprintManifest and SprintIndexEntry gain `touches?: string[]` (repo-relative globs). The index copies the value as written (worktree/on-disk and branch-only sprints). New src/common/sprint-touches.ts: isValidTouches / touchesOf (usable globs only). Validator warning INVALID_TOUCHES for non-list or non-string/empty entries. documentation/reference/sprint-manifest-example.yaml documents the field.
 - Test: src/common/__tests__/sprint-touches.test.ts (4). npm test 593/593.
+
+### REQ-003 / BL-008 – Sprint overlap detection module
+- New src/common/sprint-overlap.ts: sprintFootprint (git diff --name-only <baseCommit>...<branch> on local or origin branch, plus uncommitted/untracked worktree files, plus touches; own planning/<id>/ excluded; notes + touches-only fallback when baseCommit/branch is missing), compareFootprints/findOverlaps (definite: shared files and file-vs-glob via minimatch with dot:true, literal touches count as files; possible: glob pairs whose literal directory prefixes contain one another), HOT_FILES (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml, CHANGELOG.md, package.json) flagged; detectSprintOverlaps.
+- `npm install minimatch@^9` → package.json dependency (9.x supports node >=16; engines is >=18). Note: package-lock.json is gitignored in this repo, so CI must use `npm install` (relevant to BL-013).
+- Test: src/common/__tests__/sprint-overlap.test.ts (9: pure comparisons + temp-repo branches/worktrees).
