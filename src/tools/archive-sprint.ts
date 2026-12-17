@@ -5,9 +5,14 @@
  * Supports dry-run mode for preview and integrates with knowledge extraction.
  */
 
-import { join } from 'path';
+import { join, dirname } from 'path';
+import { existsSync } from 'fs';
 import { logger } from '../common/logger.js';
-import { getPlanningDir } from '../common/path-utils.js';
+import { getPlanningDir, getProjectRoot } from '../common/path-utils.js';
+import { isTerminalStatus } from '../common/sprint-status.js';
+import { withRepoLock } from '../common/repo-lock.js';
+import { worktreeExists } from '../common/git-utils.js';
+import { resolveMainRef, assessSprintWorktree } from '../common/sprint-merge-status.js';
 import { fileExists, readFile } from '../common/file-utils.js';
 import { parse as parseYaml } from 'yaml';
 import { executeHook } from '../common/hook-manager.js';
@@ -93,8 +98,8 @@ function determineArchiveDestination(
 ): ArchiveDestination {
   const planningDir = getPlanningDir();
 
-  // Determine archive year from completedAt or createdAt
-  const dateString = sprint.completedAt || sprint.createdAt;
+  // Determine archive year from completedAt, cancelledAt, or createdAt
+  const dateString = sprint.completedAt || sprint.cancelledAt || sprint.createdAt;
   const date = new Date(dateString);
   const year = date.getFullYear();
 
@@ -103,7 +108,9 @@ function determineArchiveDestination(
     createdAt: sprint.createdAt,
   });
 
-  const sourcePath = join(planningDir, 'active', sprintId);
+  // Source is wherever the merged copy lives in the main checkout:
+  // planning/<id>/ (sprints merged from worktrees) or planning/active/<id>/
+  const sourcePath = join(getProjectRoot(), dirname(sprint.manifestPath));
   const destinationPath = join(planningDir, 'archive', String(year), sprintId);
   const manifestPath = `planning/archive/${year}/${sprintId}/sprint-manifest.yaml`;
 
@@ -145,21 +152,51 @@ async function validateArchival(
     return { valid: false, errors, warnings };
   }
 
-  // Check 3: Sprint is completed
-  if (sprint.status !== 'complete') {
-    errors.push(`Sprint status is '${sprint.status}', must be 'complete'`);
-    errors.push('Only completed sprints can be archived');
+  // Check 3: Sprint is complete or cancelled
+  if (!isTerminalStatus(sprint.status)) {
+    errors.push(`Sprint status is '${sprint.status}', must be 'complete' or 'cancelled'`);
+    errors.push('Only finished sprints can be archived');
     return { valid: false, errors, warnings };
   }
 
-  // Check 4: Sprint is in active directory
-  const planningDir = getPlanningDir();
-  const activeSprintPath = join(planningDir, 'active', sprintId);
+  // Check 4: Sprint is merged into the main checkout (planning/<id>/ or
+  // planning/active/<id>/), not only in its worktree or on its branch
+  const manifestPath = sprint.manifestPath;
+  const inMainCheckout =
+    manifestPath === `planning/${sprintId}/sprint-manifest.yaml` ||
+    manifestPath === `planning/active/${sprintId}/sprint-manifest.yaml`;
 
-  if (!(await fileExists(activeSprintPath))) {
-    errors.push(`Sprint is not in active directory: ${activeSprintPath}`);
-    errors.push('Sprint must be in planning/active/ to be archived');
+  if (!inMainCheckout) {
+    if (manifestPath.startsWith('planning/archive/')) {
+      errors.push(`Sprint is already archived: ${manifestPath}`);
+    } else {
+      errors.push(`Sprint is not merged into the main checkout yet (manifest: ${manifestPath})`);
+      errors.push(
+        'Merge its branch into main, update the main checkout, and run regenerate-sprint-index; then archive'
+      );
+    }
     return { valid: false, errors, warnings };
+  }
+
+  const sourcePath = join(getProjectRoot(), dirname(manifestPath));
+  if (!(await fileExists(sourcePath))) {
+    errors.push(`Sprint directory not found: ${sourcePath}`);
+    errors.push('Run regenerate-sprint-index to refresh the index');
+    return { valid: false, errors, warnings };
+  }
+
+  // Check 4b: A remaining worktree must not hold unmerged work (R10)
+  const worktreePath = getWorktreePath(sprintId);
+  if (existsSync(worktreePath) && worktreeExists(worktreePath)) {
+    const main = resolveMainRef({ fetch: true });
+    const assessment = assessSprintWorktree(sprintId, worktreePath, sprint, main?.ref ?? null);
+    if (!assessment.removable) {
+      errors.push(`Sprint worktree still holds work that is not merged: ${worktreePath}`);
+      errors.push(...assessment.reasons);
+      errors.push('Merge or discard that work first (cleanup-sprint shows the same checks)');
+      return { valid: false, errors, warnings };
+    }
+    warnings.push(`Worktree ${worktreePath} is merged and clean; remove it with cleanup-sprint`);
   }
 
   // Check 5: Destination doesn't already exist
@@ -329,9 +366,10 @@ export async function archiveSprintTool(
       '',
       '**Prerequisites**:',
       '1. Archive system must be enabled',
-      '2. Sprint must be in planning/active/',
-      '3. Sprint status must be "complete"',
-      '4. Archive destination must not exist'
+      '2. Sprint status must be "complete" or "cancelled"',
+      '3. Sprint must be merged into the main checkout (planning/<id>/ or planning/active/<id>/)',
+      '4. Any remaining sprint worktree must hold no unmerged work',
+      '5. Archive destination must not exist'
     );
 
     return {
@@ -368,7 +406,7 @@ export async function archiveSprintTool(
 
     resultText += `**Would archive sprint**:\n`;
     resultText += `- Sprint: ${sprintId}\n`;
-    resultText += `- Status: complete\n`;
+    resultText += `- Status: ${sprint.status}\n`;
     resultText += `- Archive Year: ${destination.year}\n`;
     resultText += `- Source: ${destination.sourcePath}\n`;
     resultText += `- Destination: ${destination.destinationPath}\n`;
@@ -475,42 +513,53 @@ export async function archiveSprintTool(
     logger.info('pre-archive hook passed');
   }
 
-  // Step 3: Move sprint to archive
-  try {
-    await moveSprintToArchive(destination, false);
-  } catch (error) {
-    logger.error(`Failed to move sprint to archive`, error);
+  // Steps 3-4 change repo-level state (planning/ and the index): hold the
+  // repo lock so concurrent sessions cannot interleave (Rule S3c)
+  const lockedFailure = await withRepoLock(
+    `archive-sprint ${sprintId}`,
+    async (): Promise<ArchiveSprintResult | null> => {
+      // Step 3: Move sprint to archive
+      try {
+        await moveSprintToArchive(destination, false);
+      } catch (error) {
+        logger.error(`Failed to move sprint to archive`, error);
 
-    const errorMessage = error instanceof Error ? error.message : String(error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
 
-    return {
-      content: [
-        {
-          type: 'text',
-          text: `❌ Sprint ${sprintId}: Failed to move sprint to archive\n\nError: ${errorMessage}\n\nThe sprint directory could not be moved. Please check file system permissions.`,
-        },
-      ],
-      isError: true,
-    };
-  }
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `❌ Sprint ${sprintId}: Failed to move sprint to archive\n\nError: ${errorMessage}\n\nThe sprint directory could not be moved. Please check file system permissions.`,
+            },
+          ],
+          isError: true,
+        };
+      }
 
-  // Step 4: Update sprint index
-  try {
-    await updateIndexForArchive(sprintId, destination, false);
-  } catch (error) {
-    logger.error(`Failed to update sprint index`, error);
+      // Step 4: Update sprint index
+      try {
+        await updateIndexForArchive(sprintId, destination, false);
+      } catch (error) {
+        logger.error(`Failed to update sprint index`, error);
 
-    const errorMessage = error instanceof Error ? error.message : String(error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
 
-    return {
-      content: [
-        {
-          type: 'text',
-          text: `⚠️  Sprint ${sprintId} moved but index update failed\n\nError: ${errorMessage}\n\nThe sprint was moved to archive but sprint-index.yaml was not updated.\nRun: npm run sprint:index:regenerate`,
-        },
-      ],
-      isError: true,
-    };
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `⚠️  Sprint ${sprintId} moved but index update failed\n\nError: ${errorMessage}\n\nThe sprint was moved to archive but sprint-index.yaml was not updated.\nRun: npm run sprint:index:regenerate`,
+            },
+          ],
+          isError: true,
+        };
+      }
+      return null;
+    }
+  );
+  if (lockedFailure) {
+    return lockedFailure;
   }
 
   // Step 5: Execute post-archive hook (NON-BLOCKING)
@@ -596,7 +645,7 @@ export async function archiveSprintTool(
 
   resultText += `\n**Completed Operations**:\n`;
   resultText += `✅ Created archive year directory\n`;
-  resultText += `✅ Moved sprint from active/ to archive/${destination.year}/\n`;
+  resultText += `✅ Moved sprint from ${destination.sourcePath.replace(getProjectRoot() + '/', '')}/ to planning/archive/${destination.year}/\n`;
   resultText += `✅ Updated sprint-index.yaml\n`;
 
   if (knowledgeExtracted) {
@@ -612,8 +661,9 @@ export async function archiveSprintTool(
 
   resultText += `\n**Next Steps**:\n`;
   resultText += `1. Review archived sprint: ${destination.destinationPath}\n`;
-  resultText += `2. Optionally clean up worktree: \`git worktree remove .worktrees/${sprintId}\`\n`;
-  resultText += `3. Archive older sprints as needed\n`;
+  resultText += `2. The move is an uncommitted change in the main checkout: commit it to main (it is not part of any sprint branch)\n`;
+  resultText += `3. Remove a remaining worktree with \`cleanup-sprint\` (only allowed once it is merged and clean)\n`;
+  resultText += `4. Archive older sprints as needed\n`;
 
   // Build protocol citations
   const citations: ProtocolCitation[] = [

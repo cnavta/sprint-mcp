@@ -284,7 +284,7 @@ describe('archive-sprint - Integration Tests', () => {
 
       expect(isErrorResponse(result)).toBe(true);
       expect(result.content[0].text).toContain('❌');
-      expect(result.content[0].text).toContain('not in active directory');
+      expect(result.content[0].text).toContain('Sprint directory not found');
     });
 
     it('should fail if archive destination already exists', async () => {
