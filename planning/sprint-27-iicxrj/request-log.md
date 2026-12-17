@@ -1,0 +1,46 @@
+# Request Log – sprint-27-iicxrj
+
+## Request 1
+**Timestamp**: 2026-12-17T17:20:38.423Z
+**Prompt**: Start sprint
+**Interpretation**: User initiated sprint via MCP start-sprint tool (unified worktree model)
+
+**Details**:
+- Title: Sprint Dependencies and Post-Merge Hygiene
+- Goal: Continue the concurrent-sprints work from sprint-26-ea3pin's next-sprints-quickstart.md: add sprint dependencies and stacked sprints (R7), require plans to acknowledge overlaps with other active sprints, close the post-merge gaps (archive commits, changelog compose, lost manifest fixes), and make installs reproducible.
+- Owner: christophernavta
+- Base: origin/main @ 94b3bbf4b96ab333e93283ab9c67778a2d68f2e2
+- Other active sprints at start: sprint-18-y4v2xi
+
+**Actions**:
+- Created git worktree: .worktrees/sprint-27-iicxrj/
+- Created feature branch: feature/sprint-27-iicxrj-sprint-dependencies-and-post-m (from origin/main)
+- Created planning directory in worktree: .worktrees/sprint-27-iicxrj/planning/sprint-27-iicxrj/
+- Created sprint-manifest.yaml in worktree
+
+**Artifacts** (all in worktree, on feature branch):
+- .worktrees/sprint-27-iicxrj/planning/sprint-27-iicxrj/sprint-manifest.yaml
+- .worktrees/sprint-27-iicxrj/planning/sprint-27-iicxrj/request-log.md
+
+**Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
+happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/sprint-27-iicxrj/ (archive later with archive-sprint → planning/archive/<year>/sprint-27-iicxrj/)
+
+## Request 2 (REQ-002)
+**Timestamp**: 2026-12-17
+**Prompt**: "We have merged sprint 26. The feature/next branch has been deleted. Based on the quickstart document from Sprint 26, start sprint 27 and create an Implementation Plan and Trackable Prioritized YAML Backlog breaking down the sprint into accomplishable, verifyable tasks."
+**Interpretation**: Do the quickstart's post-merge checks, start sprint 27 from origin/main, and write the plan and backlog from planning/sprint-26-ea3pin/next-sprints-quickstart.md §6. No implementation until the plan is approved.
+
+**Commands and results** (main checkout, read-only except the index):
+- `git fetch origin --prune`: origin/main = 94b3bbf (Sprint 26 merged); main checkout clean, on `unjust/floamy-sweet` at origin/main; dist already contains sprint 26 tools.
+- `regenerate-sprint-index`: 25 sprints, 1 active (sprint-18-y4v2xi, `published`), 3 warnings (sprints 1, 2, 21). Cause: `feature/next` deleted unmerged; its fix commit b68bb14 still exists locally (finding F1).
+- `check-sprint-status`: 1 of 3 active; worktrees of sprints 24, 25, 26 merged and safe to remove.
+- `start-sprint` → sprint-27-iicxrj, branch feature/sprint-27-iicxrj-sprint-dependencies-and-post-m, base origin/main 94b3bbf.
+- In the worktree: `npm install` (lockfile gitignored, so `npm ci` cannot work; finding F2) and `npm run build` OK.
+- Read: sprint 26 quickstart, retro, plan and backlog format; sprint 25 recommendation R7/R9; start-sprint base resolution, sprint types, complete-sprint next steps (finding F3), hook environment.
+
+**Files**:
+- planning/sprint-27-iicxrj/implementation-plan.md (findings F1–F8, decisions D1–D8, stages A–E)
+- planning/sprint-27-iicxrj/backlog.yaml (18 items: P0 ×4, P1 ×8, P2 ×4, P3 ×2; BL-017 owned by the human)
+- planning/sprint-27-iicxrj/sprint-manifest.yaml (`touches`)
+
+**Status**: awaiting plan approval and decisions D1–D8.

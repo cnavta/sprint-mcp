@@ -1,0 +1,34 @@
+id: sprint-27-iicxrj
+title: Sprint Dependencies and Post-Merge Hygiene
+goal: >-
+  Continue the concurrent-sprints work from sprint-26-ea3pin's
+  next-sprints-quickstart.md: add sprint dependencies and stacked sprints (R7),
+  require plans to acknowledge overlaps with other active sprints, close the
+  post-merge gaps (archive commits, changelog compose, lost manifest fixes), and
+  make installs reproducible.
+owner: christophernavta
+createdAt: '2026-12-17T17:20:38.423Z'
+status: planning
+baseCommit: 94b3bbf4b96ab333e93283ab9c67778a2d68f2e2
+links:
+  branch: feature/sprint-27-iicxrj-sprint-dependencies-and-post-m
+notes: Sprint initialized via MCP start-sprint tool
+touches:
+  - src/**
+  - scripts/**
+  - .github/**
+  - .gitignore
+  - package.json
+  - package-lock.json
+  - CHANGELOG.md
+  - changelog.d/**
+  - AGENTS-uncompressed.md
+  - AGENTS.md
+  - architecture.yaml
+  - CLAUDE.md
+  - config/**
+  - documentation/**
+  - planning/archive/2026/sprint-1-a9f3c2/sprint-manifest.yaml
+  - planning/archive/2026/sprint-2-b7e4d1/sprint-manifest.yaml
+  - planning/sprint-18-y4v2xi/sprint-manifest.yaml
+  - planning/sprint-21-0oh8mw/sprint-manifest.yaml
