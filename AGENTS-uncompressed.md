@@ -572,6 +572,12 @@ Fields may be extended for project needs, but their meanings MUST NOT be redefin
 
 Every transition or material revision MUST update both `item.updated_at` and `meta.updated_at`, append a concise `history` entry, and link the responsible `request-log.md` turn through `turn_id`. The backlog is the source of truth for current status; the request log is the source of truth for the interaction and rationale.
 
+### Backlog tooling
+
+Create and change the backlog with the backlog tooling rather than by editing YAML by hand: the `backlog-write` MCP tool, or `npm run backlog -- <operation>` (`add`, `move`, `approve`, `evidence`, `set`). Before writing, the tooling applies the transition rules above. It then sets `item.updated_at` and `meta.updated_at` and appends the history entry, taking `turn_id` from the `turn` you pass. When a change breaks a rule, it refuses and writes nothing. Use `force` only on the human's direction; the override is recorded in the item's history. `start-sprint` creates the empty backlog, and `update-sprint-status` keeps `sprint.status` in step and lists open items at handoff. Use `backlog-read` `next` to choose the next item, and `summary` for the verification report.
+
+A repository may configure field names, statuses, priorities and rules in the `backlog:` section of `planning/sprint-config.yaml` (with named profiles for other backlog layouts); the defaults are this contract. Edit the file by hand only when the tooling cannot make the change, for example when the YAML is invalid (the tooling reports where, but never rewrites it), and follow the rules above when you do. See `documentation/reference/backlog-tooling.md`.
+
 ---
 
 ## 2.3.2 Sprint Index

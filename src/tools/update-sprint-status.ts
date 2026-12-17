@@ -5,6 +5,7 @@
  * the sprint index (derived cache). This ensures consistency between the two.
  */
 
+import { syncBacklogWithSprintStatus, formatBacklogSync } from '../backlog/sprint-sync.js';
 import { join } from 'path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { logger } from '../common/logger.js';
@@ -371,6 +372,14 @@ export async function updateSprintStatusTool(
     await writeFile(manifestPath, stringifyYaml(manifest));
     logger.info(`Updated sprint manifest: ${manifestPath}`);
 
+    // Step 2b: Keep the backlog's sprint status in step; report open items at handoff (sprint-28 BL-011)
+    let backlogSection = '';
+    if (updates.status) {
+      const sync = await syncBacklogWithSprintStatus(manifestPath, updates.status);
+      backlogSection = formatBacklogSync(sync, updates.status);
+      if (sync.path && sync.synced) logger.info(`Updated backlog sprint status: ${sync.path}`);
+    }
+
     // Step 3: Update index (derived cache)
     try {
       const indexUpdates: Record<string, unknown> = {};
@@ -481,6 +490,7 @@ export async function updateSprintStatusTool(
     resultText += `\n**Files Updated**:\n`;
     resultText += `- ${manifestPath} (authoritative)\n`;
     resultText += `- planning/sprint-index.yaml (derived cache)\n`;
+    resultText += backlogSection;
 
     // Include validation results if available
     if (validationResult) {

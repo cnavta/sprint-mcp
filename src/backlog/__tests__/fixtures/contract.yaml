@@ -1,0 +1,67 @@
+meta:
+  backlog_id: sprint-9-abc123-backlog
+  updated_at: '2026-12-17T17:59:21Z'
+  status_values:
+    - todo
+    - in-progress
+    - blocked
+    - done
+    - deferred
+    - cancelled
+  approval_values:
+    - not-required
+    - pending
+    - approved
+sprint:
+  id: sprint-9-abc123
+  goal: >-
+    A long goal that js-yaml folded over two lines because it is longer than the line width
+    used when the file was dumped.
+  status: in-progress
+  wip_limit: 1
+items:
+  - id: BL-001
+    title: Restore the manifest fixes
+    priority: P0
+    status: done
+    approval: approved
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - >-
+        Only the four manifests change: sprint-1 and sprint-2 get completedAt; sprint-18 status complete with
+        completedAt and completionMode normal
+    evidence:
+      - 'git diff b68bb14^ b68bb14 applied to the 4 manifests only'
+    updated_at: '2026-12-17T17:30:00Z'
+    history:
+      - at: '2026-12-17T17:20:00Z'
+        from: null
+        to: todo
+        reason: Created in the plan
+        turn_id: REQ-002
+      - at: '2026-12-17T17:30:00Z'
+        from: todo
+        to: done
+        reason: Done
+        turn_id: REQ-003
+  - id: BL-002
+    title: 'Next steps: follow the merge order'
+    priority: P1
+    status: todo
+    approval: approved
+    owner: llm
+    dependencies:
+      - BL-001
+    blocked_reason: null
+    acceptance:
+      - Next steps list cleanup-sprint
+    evidence: []
+    updated_at: '2026-12-17T17:20:00Z'
+    history:
+      - at: '2026-12-17T17:20:00Z'
+        from: null
+        to: todo
+        reason: Created in the plan
+        turn_id: REQ-002

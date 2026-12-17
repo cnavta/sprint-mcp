@@ -148,6 +148,29 @@ describe('startSprintTool - Integration Tests', () => {
       expect(requestLogContent).toContain('Start sprint');
     });
 
+    it('creates an empty backlog skeleton that passes the contract check (sprint-28 BL-010)', async () => {
+      const result = await startSprintTool({ title: 'Backlog Sprint', goal: 'Have a backlog', owner: 'o' });
+      const text = extractResponseText(result);
+      const sprintId = text.match(/sprint-\d+-[a-z0-9]+/)![0];
+      const backlogText = await readFile(join(testDir, '.worktrees', sprintId, 'planning', sprintId, 'backlog.yaml'), 'utf-8');
+      const { parse } = await import('yaml');
+      const { checkBacklog } = await import('../../scripts/backlog-check.js');
+      const backlog = parse(backlogText);
+      expect(backlog.sprint).toMatchObject({ id: sprintId, goal: 'Have a backlog', status: 'planning' });
+      expect(backlog.items).toEqual([]);
+      expect(checkBacklog(backlog, () => null)).toEqual([]);
+      expect(text).toContain(`- Backlog: .worktrees/${sprintId}/planning/${sprintId}/backlog.yaml (empty;`);
+    });
+
+    it('still starts the sprint when the backlog config is invalid, and says so (sprint-28 BL-010)', async () => {
+      await mkdir(join(testDir, 'planning'), { recursive: true });
+      await writeFile(join(testDir, 'planning', 'sprint-config.yaml'), 'backlog:\n  statuses: 42\n');
+      const result = await startSprintTool({ title: 'Bad Config', goal: 'g', owner: 'o' });
+      const text = extractResponseText(result);
+      expect(text).toContain('initialized successfully');
+      expect(text).toMatch(/⚠️  Backlog skeleton not created \(.*statuses/);
+    });
+
     it('states the flat post-merge location planning/<id>/ for both archive settings (BL-002)', async () => {
       for (const enabled of [false, true]) {
         await mkdir(join(testDir, 'planning'), { recursive: true });

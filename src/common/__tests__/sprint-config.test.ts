@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { mkdtemp, rm, mkdir, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { loadSprintConfig, DEFAULT_MAX_ACTIVE_SPRINTS, getSprintConfigPath } from '../sprint-config.js';
+import { loadSprintConfig, DEFAULT_MAX_ACTIVE_SPRINTS, getSprintConfigPath, loadBacklogConfigSection } from '../sprint-config.js';
 
 describe('sprint-config', () => {
   let testDir: string;
@@ -54,5 +54,18 @@ describe('sprint-config', () => {
   it('falls back to default for unparseable YAML', async () => {
     await writeConfig('concurrency: [unclosed\n');
     expect((await loadSprintConfig()).concurrency.maxActiveSprints).toBe(3);
+  });
+
+  it('returns the raw backlog section, or undefined (BL-001)', async () => {
+    expect(await loadBacklogConfigSection()).toBeUndefined();
+    await writeConfig('concurrency:\n  maxActiveSprints: 3\n');
+    expect(await loadBacklogConfigSection()).toBeUndefined();
+    await writeConfig('backlog:\n  id:\n    prefix: TASK-\n');
+    expect(await loadBacklogConfigSection()).toEqual({ id: { prefix: 'TASK-' } });
+  });
+
+  it('throws for an unparseable file when the backlog section is read (BL-001)', async () => {
+    await writeConfig('backlog: [unclosed\n');
+    await expect(loadBacklogConfigSection()).rejects.toThrow(/not valid YAML/);
   });
 });

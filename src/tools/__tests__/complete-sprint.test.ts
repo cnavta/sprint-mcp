@@ -5,10 +5,10 @@
  */
 
 import { completeSprintTool, formatCompletionNextSteps } from '../complete-sprint.js';
-import { mkdtemp, rm, writeFile, mkdir } from 'fs/promises';
+import { mkdtemp, rm, writeFile, mkdir, readFile } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { stringify as stringifyYaml } from 'yaml';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
   isValidMCPResponse,
   isErrorResponse,
@@ -175,6 +175,22 @@ describe('complete-sprint - Integration Tests', () => {
       const text = result.content[0].text;
       expect(text).toContain('completed successfully');
       expect(text).toContain('sprint-1-test');
+    });
+
+    it('completes with open backlog items, listing them and syncing the backlog (sprint-28 BL-011)', async () => {
+      await createSprint('sprint-1-test', 'in-progress');
+      await writeFile(
+        join(testDir, 'planning', 'sprint-1-test', 'backlog.yaml'),
+        'sprint:\n  id: sprint-1-test\n  status: in-progress\nitems:\n  - id: BL-001\n    status: done\n  - id: BL-002\n    title: Left over\n    status: todo\n'
+      );
+      const result = await completeSprintTool({ sprintId: 'sprint-1-test', completionMode: 'normal' });
+      expect(isErrorResponse(result)).toBe(false);
+      const text = result.content[0].text;
+      expect(text).toContain('**Backlog**:');
+      expect(text).toContain('⚠️  1 open item(s)');
+      expect(text).toContain('  - BL-002 (todo) Left over');
+      const backlog = parseYaml(await readFile(join(testDir, 'planning', 'sprint-1-test', 'backlog.yaml'), 'utf-8'));
+      expect(backlog.sprint.status).toBe('complete');
     });
 
     it('should fail in normal mode when artifact missing', async () => {

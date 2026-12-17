@@ -1,0 +1,37 @@
+meta:
+  backlog_id: comments-backlog   # trailing comment with spaces
+  updated_at: 2026-05-28
+  status_values: [todo, in_progress, blocked, done]
+
+sprint:
+  id: sprint-310-b4c5d6
+  wip_limit: 3
+  goal: "Update auth service to emit system events."
+
+items:
+  - id: AUTH-001
+    title: "Define Event Types and Constants"
+    priority: P0
+    status: done
+    owner: agent
+    deps: []
+    blocked_reason: null
+    acceptance:
+      - "system.user.first_message added to InternalEventType"
+    updated_at: 2026-05-28
+    log: []  # nothing yet
+
+  # Comment between items
+  - id: AUTH-002
+    title: "Implement Event Emission"
+    priority: P0
+    status: todo
+    owner: agent
+    deps: [AUTH-001]
+    blocked_reason: null
+    acceptance:
+      - "AuthServer publishes system events"
+    updated_at: 2026-05-28
+    log:
+      - {at: 2026-05-28, note: created}
+# trailing comment at end of file

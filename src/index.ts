@@ -22,6 +22,7 @@ import { completeSprintTool } from './tools/complete-sprint.js';
 import { cleanupSprintTool } from './tools/cleanup-sprint.js';
 import { archiveSprintTool } from './tools/archive-sprint.js';
 import { autoArchiveSprintsTool } from './tools/auto-archive-sprints.js';
+import { backlogReadTool, backlogWriteTool, BACKLOG_READ_TOOL, BACKLOG_WRITE_TOOL } from './tools/backlog-tools.js';
 
 /**
  * Initialize and start the MCP server
@@ -237,6 +238,8 @@ async function main() {
             required: [],
           },
         },
+        BACKLOG_READ_TOOL,
+        BACKLOG_WRITE_TOOL,
       ],
     };
   });
@@ -270,6 +273,12 @@ async function main() {
           break;
         case 'auto-archive-sprints':
           result = await autoArchiveSprintsTool(request.params.arguments);
+          break;
+        case 'backlog-read':
+          result = await backlogReadTool(request.params.arguments);
+          break;
+        case 'backlog-write':
+          result = await backlogWriteTool(request.params.arguments);
           break;
         default:
           throw new Error(`Unknown tool: ${request.params.name}`);

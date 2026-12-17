@@ -28,6 +28,7 @@
     "compress:all": "npm run compress:extract && npm run compress:agents && npm run compress:validate",
     "compress:check": "tsc && node dist/compression/check-cli.js",
     "changelog:compose": "tsc && node dist/scripts/changelog-compose-cli.js",
+    "backlog": "node dist/scripts/backlog-cli.js",
     "backlog:check": "tsc && node dist/scripts/backlog-check-cli.js",
     "release": "node scripts/release.js",
     "release:dry": "node scripts/release.js --dry-run"
