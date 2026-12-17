@@ -19,6 +19,14 @@ import { getProjectRoot } from '../common/project-config.js';
 import { fileExists } from '../common/file-utils.js';
 import { loadSprintIndex } from '../common/sprint-index-manager.js';
 import { updateSprintStatusTool } from './update-sprint-status.js';
+import { parse as parseYaml } from 'yaml';
+import { readFile } from '../common/file-utils.js';
+import {
+  assessHandoffDependencies,
+  formatUnmetDependencies,
+  type SprintDependencyReport,
+} from '../common/sprint-dependencies.js';
+import type { SprintManifest } from '../types/sprint.js';
 import {
   formatProtocolCitationsSection,
   type ProtocolCitation,
@@ -347,6 +355,25 @@ export async function completeSprintTool(
     };
   }
 
+  // Step 1b: Dependencies (R7, BL-010). Normal mode refuses while any is
+  // unmet; forced mode completes and lists them.
+  let dependencyReport: SprintDependencyReport | null = null;
+  const sprintEntry = (await loadSprintIndex()).sprints.find((s) => s.id === sprintId);
+  if (sprintEntry) {
+    try {
+      const manifest = parseYaml(await readFile(join(getProjectRoot(), sprintEntry.manifestPath))) as SprintManifest;
+      dependencyReport = await assessHandoffDependencies({ ...manifest, id: sprintId });
+    } catch (error) {
+      logger.warn(`Could not check dependencies of ${sprintId}`, error);
+    }
+  }
+  if (dependencyReport && dependencyReport.unmet.length > 0 && completionMode === 'normal') {
+    return {
+      content: [{ type: 'text', text: formatUnmetDependencies(dependencyReport, 'complete') }],
+      isError: true,
+    };
+  }
+
   // Step 2: Update sprint status to complete
   const completedAt = new Date().toISOString();
 
@@ -375,6 +402,11 @@ export async function completeSprintTool(
     resultText += `- Completed At: ${completedAt}\n`;
     if (pr) {
       resultText += `- Pull Request: ${pr}\n`;
+    }
+
+    if (dependencyReport && dependencyReport.unmet.length > 0) {
+      resultText += `\n**⚠️  Completed with unmet dependencies (forced)**:\n`;
+      resultText += dependencyReport.unmet.map((u) => `- ${u}`).join('\n') + '\n';
     }
 
     resultText += `\n**Validated Artifacts**:\n`;

@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:39:33Z'
+  updated_at: '2026-12-17T17:41:03Z'
   status_values:
     - todo
     - in-progress
@@ -451,7 +451,7 @@ items:
   - id: BL-010
     title: Handoff gate for unmet dependencies
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -469,8 +469,18 @@ items:
         this sprint
       - Sprints without dependsOn are unaffected (existing tests pass unchanged)
       - Tests cover refuse, pass after merge + rebase, and forced
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        sprint-dependencies.ts assessHandoffDependencies (manifest authoritative, fresh read-only index, fetches origin
+        main) + formatUnmetDependencies; update-sprint-status refuses verifying/published/complete with unmet
+        dependencies (except complete with completionMode forced); complete-sprint normal refuses, forced completes and
+        lists unmet
+      - >-
+        stacked-sprints.test.ts BL-010 (3): base unmerged -> verifying + normal refused, forced lists unmet; after
+        squash merge not rebased -> refused with rebase --onto; rebased -> verifying OK; cancelled dependency blocks
+        with guidance; sprint without dependencies unaffected
+      - Full suite 42 suites, 648/648 (existing tests unchanged)
+    updated_at: '2026-12-17T17:41:03Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -481,6 +491,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:39:38Z'
+        from: todo
+        to: in-progress
+        reason: Handoff gate
+        turn_id: REQ-003
+      - at: '2026-12-17T17:41:03Z'
+        from: in-progress
+        to: done
+        reason: Handoff gate implemented and tested
         turn_id: REQ-003
   - id: BL-011
     title: npm run backlog:check validates backlog.yaml, including cross-sprint dependencies

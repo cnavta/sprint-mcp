@@ -16,6 +16,8 @@ import { join } from 'path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { startSprintTool } from '../../tools/start-sprint.js';
 import { checkSprintStatusTool } from '../../tools/check-sprint-status.js';
+import { updateSprintStatusTool } from '../../tools/update-sprint-status.js';
+import { completeSprintTool } from '../../tools/complete-sprint.js';
 import { regenerateSprintIndex } from '../../common/sprint-index-manager.js';
 import { clearProjectRootCache } from '../../common/project-config.js';
 import type { SprintManifest } from '../../types/sprint.js';
@@ -191,6 +193,68 @@ describe('Stacked sprints and dependencies', () => {
       expect(section).toContain('Rebased onto main after the base sprint merged');
       expect(section).toContain('Dependencies met: can be handed off');
       expect(section).toContain('Behind main: 0 commit(s)');
+    });
+  });
+
+  describe('handoff gate (BL-010)', () => {
+    const toStatus = (sprintId: string, status: string, extra: Record<string, unknown> = {}) =>
+      updateSprintStatusTool({ sprintId, status, ...extra }) as Promise<ToolResult>;
+
+    async function writeCompletionArtifacts(id: string) {
+      for (const f of ['verification-report.md', 'retro.md', 'key-learnings.md']) {
+        await writeFile(join(worktree(id), 'planning', id, f), `# ${f}\n`);
+      }
+    }
+
+    it('refuses verifying and normal completion while the base is unmerged; forced completes and lists it', async () => {
+      const { a, b } = await stackedPair();
+      expect((await toStatus(b, 'in-progress')).isError).toBeFalsy();
+
+      const verifying = await toStatus(b, 'verifying');
+      expect(verifying.isError).toBe(true);
+      expect(text(verifying)).toContain(`cannot move to verifying while its dependencies are unmet`);
+      expect(text(verifying)).toContain(`${a} is still in progress`);
+      expect((await manifestOf(b)).status).toBe('in-progress');
+
+      await writeCompletionArtifacts(b);
+      const normal = (await completeSprintTool({ sprintId: b, completionMode: 'normal' })) as ToolResult;
+      expect(normal.isError).toBe(true);
+      expect(text(normal)).toContain('cannot complete while its dependencies are unmet');
+
+      const forced = (await completeSprintTool({ sprintId: b, completionMode: 'forced' })) as ToolResult;
+      expect(forced.isError).toBeFalsy();
+      expect(text(forced)).toContain('Completed with unmet dependencies (forced)');
+      expect(text(forced)).toContain(`${a} is still in progress`);
+      expect((await manifestOf(b)).status).toBe('complete');
+    });
+
+    it('allows the handoff once the base is squash-merged and the branch rebased', async () => {
+      const { a, b, baseCommit } = await stackedPair();
+      await completeAndSquashMerge(a);
+
+      const notRebased = await toStatus(b, 'verifying');
+      expect(notRebased.isError).toBe(true);
+      expect(text(notRebased)).toContain(`git rebase --onto origin/main ${baseCommit}`);
+
+      sh(`git rebase -q --onto origin/main ${baseCommit}`, worktree(b));
+      const ok = await toStatus(b, 'verifying');
+      expect(ok.isError).toBeFalsy();
+      expect((await manifestOf(b)).status).toBe('verifying');
+    });
+
+    it('blocks on a cancelled dependency with guidance, and leaves sprints without dependencies alone', async () => {
+      const a = idOf(await start('Doomed'));
+      expect((await toStatus(a, 'cancelled', { reason: 'superseded' })).isError).toBeFalsy();
+      await regenerateSprintIndex();
+      const c = otherId(await start('Dependent', { dependsOn: [a] }), a);
+
+      const blocked = await toStatus(c, 'verifying');
+      expect(blocked.isError).toBe(true);
+      expect(text(blocked)).toContain(`${a} was cancelled`);
+      expect(text(blocked)).toContain('remove it from dependsOn');
+
+      const solo = otherId(await start('Solo'), c);
+      expect((await toStatus(solo, 'verifying')).isError).toBeFalsy();
     });
   });
 });

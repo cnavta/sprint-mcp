@@ -11,6 +11,11 @@ import { logger } from '../common/logger.js';
 import { getProjectRoot } from '../common/project-config.js';
 import { readFile, writeFile, fileExists } from '../common/file-utils.js';
 import { loadSprintIndex, updateSprintInIndex } from '../common/sprint-index-manager.js';
+import {
+  HANDOFF_STATUSES,
+  assessHandoffDependencies,
+  formatUnmetDependencies,
+} from '../common/sprint-dependencies.js';
 import { validateSprintIndex } from '../common/sprint-index-validator.js';
 import { executeHook } from '../common/hook-manager.js';
 import {
@@ -227,6 +232,24 @@ export async function updateSprintStatusTool(
         ],
         isError: true,
       };
+    }
+
+    // Handoff gate (R7, BL-010): a sprint that depends on other sprints is
+    // handed off only after they have merged and it is based on main.
+    // Forced completion is the human's override.
+    if (
+      updates.status &&
+      updates.status !== currentStatus &&
+      HANDOFF_STATUSES.includes(updates.status) &&
+      !(updates.status === 'complete' && updates.completionMode === 'forced')
+    ) {
+      const deps = await assessHandoffDependencies({ ...manifest, id: sprintId });
+      if (deps && deps.unmet.length > 0) {
+        return {
+          content: [{ type: 'text', text: formatUnmetDependencies(deps, `move to ${updates.status}`) }],
+          isError: true,
+        };
+      }
     }
 
     // Execute on-status-change hook (PRE phase) if status is being updated

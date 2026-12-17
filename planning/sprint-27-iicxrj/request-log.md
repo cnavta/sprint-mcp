@@ -100,3 +100,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-003 / BL-009 – Dependencies in check-sprint-status
 - check-sprint-status: each active sprint gets `formatDependencyReport` lines (stack base, each dependency's state, the rebase --onto command once the base is merged, met/unmet summary). A stacked sprint shows "Behind base <branch>" until its base merges (new `commitsBehind(ref, upstream)` in git-utils.ts; `commitsBehindMain` uses it).
 - Test: stacked-sprints.test.ts "check-sprint-status (BL-009)" (2), with a real squash merge pushed to a bare origin and the printed `git rebase --onto origin/main <baseCommit>` run in the stacked worktree. Integration + check-sprint-status suites pass.
+
+### REQ-003 / BL-010 – Handoff gate
+- sprint-dependencies.ts: `HANDOFF_STATUSES` (verifying, published, complete), `assessHandoffDependencies` (only when the manifest declares dependsOn or a stack base; manifest fields are authoritative; other sprints from a fresh read-only `buildSprintIndex`; fetches origin main).
+- update-sprint-status: refuses a move into a handoff status while dependencies are unmet, naming each and what to do; `complete` with `completionMode: forced` is exempt (human override).
+- complete-sprint: normal mode refuses after the artifact checks; forced mode completes and lists the unmet dependencies under "Completed with unmet dependencies (forced)".
+- Test: stacked-sprints.test.ts "handoff gate (BL-010)" (3). Full suite: 42 suites, 648/648; existing tests unchanged.

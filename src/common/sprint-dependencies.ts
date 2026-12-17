@@ -18,7 +18,9 @@ import { execFileSync } from 'child_process';
 import { logger } from './logger.js';
 import { getProjectRoot } from './path-utils.js';
 import { findMergedManifest, resolveMainRef } from './sprint-merge-status.js';
+import { buildSprintIndex } from './sprint-index-manager.js';
 import type { SprintIndex, SprintIndexEntry, ValidationIssue } from '../types/sprint-index.js';
+import type { SprintManifest, SprintStatus } from '../types/sprint.js';
 
 export const SPRINT_ID_PATTERN = /^sprint-\d+-[a-z0-9]+$/;
 
@@ -371,4 +373,38 @@ export function formatUnmetDependencies(report: SprintDependencyReport, action: 
     `\n\nA sprint that depends on other sprints is handed off only after each of them has merged into main and the branch is based on main.` +
     ` The human can remove a dependency from dependsOn, or force-complete the sprint.`
   );
+}
+
+// ---------------------------------------------------------------------------
+// Handoff gate (BL-010)
+// ---------------------------------------------------------------------------
+
+/** Statuses that mean the sprint is being handed off */
+export const HANDOFF_STATUSES: readonly SprintStatus[] = ['verifying', 'published', 'complete'];
+
+/**
+ * Dependency report for a sprint about to be handed off, using its manifest
+ * (authoritative) for dependsOn and the stack base and a fresh, read-only
+ * index for the other sprints. Sprints with no dependencies are not checked.
+ *
+ * @returns null when the manifest declares no dependencies
+ */
+export async function assessHandoffDependencies(
+  manifest: Pick<SprintManifest, 'id' | 'dependsOn' | 'baseSprint' | 'baseBranch' | 'baseCommit' | 'links'>
+): Promise<SprintDependencyReport | null> {
+  if (dependsOnOf(manifest.dependsOn).length === 0 && !manifest.baseSprint) {
+    return null;
+  }
+  const { index } = await buildSprintIndex();
+  const fromIndex = index.sprints.find((s) => s.id === manifest.id);
+  const entry = {
+    ...(fromIndex ?? {}),
+    id: manifest.id,
+    branch: fromIndex?.branch ?? manifest.links?.branch ?? '',
+    dependsOn: manifest.dependsOn,
+    baseSprint: manifest.baseSprint,
+    baseBranch: manifest.baseBranch,
+    baseCommit: manifest.baseCommit,
+  } as SprintIndexEntry;
+  return assessSprintDependencies(entry, index, { fetch: true });
 }
