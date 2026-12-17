@@ -230,11 +230,16 @@ Requirements:
 - Don't commit `planning/sprint-index.yaml`; it is regenerated from manifests on demand (`regenerate-sprint-index`).
 - `check-sprint-status` shows every active sprint with its worktree, base commit, and how far it is behind main. It warns when two active sprints change the same files, naming hot files (see below), and says for each finished sprint's worktree whether it is safe to remove.
 - Declare the files a sprint expects to change under `touches` (globs) in its manifest; `start-sprint` shows the other active sprints' footprints so the plan can name any overlap.
+- Before implementation starts, the plan's "Concurrent Sprints" section must name every active sprint this one overlaps with and each hot file they share: `update-sprint-status` refuses `planning → in-progress` until it does, and lists what to add.
+- A sprint that needs another sprint's work lists it under `dependsOn` (or `start-sprint` `dependsOn`). It is handed off only after each dependency has merged into main: `update-sprint-status` refuses `verifying`/`published`/`complete` and `complete-sprint` refuses normal completion until then. "Force complete sprint" overrides and lists what was unmet.
+- Stacking a sprint on another active sprint's branch needs the human's explicit approval (`start-sprint` `stackOn` + `stackApproved: true`). After the base sprint squash-merges, rebase with `git rebase --onto origin/main <baseCommit>`; `check-sprint-status` prints the command.
+- Backlog items may depend on another sprint's items (`sprint-<id>:BL-<n>`); `npm run backlog:check` checks a backlog against §2.3.1, including those.
+- `package-lock.json` is committed: install with `npm ci`. Hooks get `SPRINT_NUMBER`, `SPRINT_SLUG` and `SPRINT_PORT_BASE` so local runtimes of concurrent sprints don't collide.
 - The first sprint to merge wins; later sprints rebase onto main before handoff.
 - Hot files (listed in `architecture.yaml` `llm_guidance.hot_file_policy`): only one sprint at a time changes the protocol files; versions change only in the human release step; write changelog entries to `changelog.d/<sprint-id>.md`, not `CHANGELOG.md` (`npm run changelog:compose` merges them on main).
 - After changing `AGENTS-uncompressed.md`, recompress `AGENTS.md` (`npm run compress:all`, with the API key exported in the human's shell). `npm run compress:check` needs no key and fails when `AGENTS.md` is stale; CI (`.github/workflows/ci.yml`) runs it with the build and tests on every pull request.
 - Cancel a sprint only on the human's instruction: `update-sprint-status` with `status: cancelled` and a `reason`. Cancelled is final and frees the sprint's slot.
-- After a PR merges: update main, `regenerate-sprint-index`, then `cleanup-sprint` (it refuses unmerged sprints and worktrees that still hold work), then optionally `archive-sprint` and commit the move on main.
+- After a PR merges: update main, `regenerate-sprint-index`, then `cleanup-sprint` (it refuses unmerged sprints and worktrees that still hold work), then optionally `archive-sprint` with `commit: true` (commits only the move, never pushes) or commit the move on main yourself.
 
 ## Amending Active Sprints
 
@@ -363,7 +368,7 @@ For multiple projects using sprint-mcp:
 ```
 1. Complete sprint-12-abc123
 2. (PR merges; update main and regenerate the sprint index)
-3. Archive sprint-12-abc123
+3. Archive sprint-12-abc123 (with commit: true to commit the move)
 ```
 → Sprint moved to archive/2026/, knowledge extracted
 

@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:44:55Z'
+  updated_at: '2026-12-17T17:46:47Z'
   status_values:
     - todo
     - in-progress
@@ -597,7 +597,7 @@ items:
   - id: BL-013
     title: Protocol text, architecture.yaml and CLAUDE.md for dependencies, acknowledgement, archive commit, npm ci
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -621,8 +621,23 @@ items:
       - CLAUDE.md Running Sprints in Parallel and Archive System updated
       - Section numbers and rule IDs preserved
       - Hook environment section lists SPRINT_NUMBER, SPRINT_SLUG, SPRINT_PORT_BASE (from BL-016)
-    evidence: []
-    updated_at: '2026-12-17T17:43:28Z'
+    evidence:
+      - >-
+        AGENTS-uncompressed.md: §2.2 step 5 stacked sprints (stackOn + stackApproved after explicit human approval);
+        overlap acknowledgement bullet; new subsection 'Sprint Dependencies and Stacked Sprints' (dependsOn, stacking,
+        rebase --onto after squash merge, handoff gate, status, cross-sprint backlog items); hook env
+        SPRINT_NUMBER/SLUG/PORT_BASE; manifest schema dependsOn/baseSprint/baseBranch; §2.3.1 cross-sprint dependencies
+        + backlog:check; plan template Dependencies/Concurrent Sprints; npm ci from lockfile; §2.8 step 4; archive
+        commit in After PR Merge and Worktree Cleanup
+      - >-
+        architecture.yaml: start-sprint dependencies/stacking, check-sprint-status, update-sprint-status
+        (acknowledgement, dependency gate), complete-sprint modes + next_steps, archive-sprint/auto-archive commit,
+        regenerate-sprint-index fields/warnings, testing.ci npm ci, testing.backlog_check; YAML parses; schema has no
+        closed objects for these keys
+      - >-
+        CLAUDE.md Running Sprints in Parallel (+5 bullets, archive commit) and Archive workflow 1; compress:check
+        structure PASS (29 sections, 13 rule IDs, 7 references), hash stale until BL-014; npm test passes
+    updated_at: '2026-12-17T17:46:47Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -638,6 +653,16 @@ items:
         from: todo
         to: todo
         reason: Took over BL-016 documentation acceptance; added BL-016 dependency
+        turn_id: REQ-003
+      - at: '2026-12-17T17:45:02Z'
+        from: todo
+        to: in-progress
+        reason: Protocol text
+        turn_id: REQ-003
+      - at: '2026-12-17T17:46:47Z'
+        from: in-progress
+        to: done
+        reason: Protocol, architecture.yaml and CLAUDE.md updated
         turn_id: REQ-003
   - id: BL-014
     title: Recompress AGENTS.md (D7)
