@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:34:16Z'
+  updated_at: '2026-12-17T17:36:01Z'
   status_values:
     - todo
     - in-progress
@@ -260,7 +260,7 @@ items:
   - id: BL-006
     title: Manifest fields dependsOn, baseSprint, baseBranch with validation
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -274,8 +274,17 @@ items:
         DEPENDENCY_CYCLE, BASE_SPRINT_NOT_IN_DEPENDS_ON
       - Manifest example documents the fields
       - Unit tests cover each warning and a valid chain
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        Types (SprintManifest, SprintIndexEntry): dependsOn, baseSprint, baseBranch; index copies them in both scan
+        paths (sprint-index-manager.ts); validator calls validateDependencies (src/common/sprint-dependencies.ts)
+      - >-
+        Warnings: INVALID_DEPENDS_ON, UNKNOWN_DEPENDENCY, SELF_DEPENDENCY, DEPENDENCY_CYCLE (once per cycle),
+        BASE_SPRINT_NOT_IN_DEPENDS_ON, INCOMPLETE_STACK_BASE (added: baseSprint without baseBranch)
+      - >-
+        documentation/reference/sprint-manifest-example.yaml documents the fields;
+        sprint-dependencies-validation.test.ts (9) + index suites 56/56
+    updated_at: '2026-12-17T17:36:01Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -286,6 +295,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:34:20Z'
+        from: todo
+        to: in-progress
+        reason: Adding dependency manifest fields
+        turn_id: REQ-003
+      - at: '2026-12-17T17:36:01Z'
+        from: in-progress
+        to: done
+        reason: Dependency fields and validation done
         turn_id: REQ-003
   - id: BL-007
     title: Dependency state module (src/common/sprint-dependencies.ts)

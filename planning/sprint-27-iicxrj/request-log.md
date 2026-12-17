@@ -79,3 +79,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - auto-archive-sprints: `commit` argument; one commit for the batch from the collected `archivedPaths`; without commit the summary says the moves are uncommitted.
 - src/index.ts: `commit` in both input schemas; archive-sprint description now matches its behavior (flat layout, cancelled, commit).
 - Test: src/__tests__/integration/archive-commit.test.ts (4). Archive and tool suites 164/164.
+
+### REQ-003 / BL-006 – Dependency fields in the manifest
+- src/types/sprint.ts, src/types/sprint-index.ts: `dependsOn?: string[]`, `baseSprint?: string`, `baseBranch?: string`.
+- src/common/sprint-index-manager.ts copies them into the index (worktree/main scan and branch-only scan).
+- New src/common/sprint-dependencies.ts (validation part): `isValidDependsOn`, `dependsOnOf`, `findDependencyCycles`, `validateDependencies` → warnings INVALID_DEPENDS_ON, UNKNOWN_DEPENDENCY, SELF_DEPENDENCY, DEPENDENCY_CYCLE, BASE_SPRINT_NOT_IN_DEPENDS_ON, plus INCOMPLETE_STACK_BASE (baseSprint without baseBranch or the reverse). Hooked into `validateSprintIndex` as step 2b. Warnings only.
+- documentation/reference/sprint-manifest-example.yaml documents the fields.
+- Test: src/common/__tests__/sprint-dependencies-validation.test.ts (9); index suites pass (56/56 in the run).

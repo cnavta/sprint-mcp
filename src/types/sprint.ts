@@ -82,6 +82,21 @@ export interface SprintManifest {
    */
   touches?: string[];
 
+  /**
+   * Sprint IDs whose work this sprint needs (R7). The sprint is handed off
+   * only after each of them has merged into main (BL-010).
+   */
+  dependsOn?: string[];
+
+  /**
+   * Set only for a stacked sprint (human-approved): the sprint whose branch
+   * this sprint's branch started from. Always also listed in dependsOn.
+   */
+  baseSprint?: string;
+
+  /** Set only for a stacked sprint: the branch it started from */
+  baseBranch?: string;
+
   /** Git and PR links */
   links?: {
     /** GitHub Pull Request URL (optional) */

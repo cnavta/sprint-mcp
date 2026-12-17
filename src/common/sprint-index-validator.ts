@@ -23,6 +23,7 @@ import {
 import { loadSprintIndex } from './sprint-index-manager.js';
 import { getPlanningDir, getProjectRoot } from './project-config.js';
 import { isValidTouches } from './sprint-touches.js';
+import { validateDependencies } from './sprint-dependencies.js';
 import type {
   SprintIndex,
   ValidationIssue,
@@ -97,6 +98,9 @@ export async function validateSprintIndex(): Promise<IndexValidationResult> {
 
     // 2. Entry validation
     validateEntries(index, errors, warnings);
+
+    // 2b. Sprint dependencies: dependsOn, baseSprint, baseBranch (R7, BL-006)
+    validateDependencies(index, warnings);
 
     // 3. File existence validation
     await validateManifestFiles(index, errors);
