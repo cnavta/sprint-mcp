@@ -1,0 +1,507 @@
+meta:
+  backlog_id: sprint-26-ea3pin-backlog
+  updated_at: '2026-12-17T14:04:59Z'
+  status_values:
+    - todo
+    - in-progress
+    - blocked
+    - done
+    - deferred
+    - cancelled
+  approval_values:
+    - not-required
+    - pending
+    - approved
+  priority_meaning:
+    P0: 'Must ship: correctness/safety gap in concurrent sprints'
+    P1: 'Should ship: core Phase 2 behavior and its docs'
+    P2: 'Planned: important but can slip without breaking Phase 2'
+    P3: 'Stretch: drop first if time runs short'
+sprint:
+  id: sprint-26-ea3pin
+  goal: >-
+    Concurrent Sprints Phase 2: cancellation, safe archive/cleanup (R10), overlap awareness (R6), and key-free AGENTS.md
+    checks, continuing sprint-25-96y05s.
+  status: planning
+  wip_limit: 1
+  pending_decisions:
+    - D1 archive from flat layout
+    - D2 add CI workflow
+    - D3 changelog fragments in scope
+    - D4 cancellation requires reason
+    - D5 API key exported for BL-016
+items:
+  - id: BL-001
+    title: update-sprint-status supports cancelled with a required reason
+    priority: P0
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - >-
+        update-sprint-status accepts status 'cancelled' only with a non-empty reason; without one it returns a clear
+        error
+      - Manifest records cancelledAt (ISO 8601) and cancellationReason; index entry status is cancelled
+      - 'A cancelled sprint is excluded from active counts: start-sprint capacity and check-sprint-status'
+      - Unit and integration tests cover accept, reject-without-reason, and capacity freed
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-002
+    title: Correct post-merge planning path text
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - start-sprint response and request-log text state planning/<id>/ (flat) after merge, not planning/active/
+      - >-
+        AGENTS-uncompressed.md 'After PR Merge' and the CLAUDE.md 'Archive System' section describe the flat layout and
+        the archive step accurately
+      - grep finds no remaining claim that merged sprints land in planning/active/ (outside archive-migration docs)
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-003
+    title: archive-sprint archives from the flat planning/<id>/ layout
+    priority: P0
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - archive-sprint archives a complete sprint from planning/<id>/ as well as planning/active/<id>/
+      - 'Refuses: non-terminal status, sprint with a worktree holding unmerged work, target already archived'
+      - >-
+        Moves to planning/archive/<year>/<id>/, updates the index under the repo lock, and keeps knowledge extraction
+        working
+      - Integration test in a temp repo archives a flat-layout sprint
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan (depends on decision D1)
+        turn_id: REQ-002
+  - id: BL-004
+    title: auto-archive-sprints considers both layouts safely
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-003
+    blocked_reason: null
+    acceptance:
+      - Eligible sprints = complete, manifest in planning/<id>/ or planning/active/<id>/, no worktree with unmerged work
+      - Age/count/hybrid criteria unchanged; dry-run output lists the layout of each candidate
+      - Tests cover flat and active layouts and the worktree exclusion
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-005
+    title: cleanup-sprint removes only merged, clean, terminal sprints
+    priority: P0
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - >-
+        Removes a worktree only when: status complete or cancelled; manifest present on origin/main (squash-merge safe)
+        or sprint cancelled; no uncommitted changes; no unpushed commits
+      - Refusal message names the failing condition(s) and the safe next step
+      - force=true overrides with an explicit warning listing what will be lost
+      - >-
+        Integration test: squash-merged sprint is removable; complete-but-unmerged (PR open) sprint is refused; dirty
+        worktree refused
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-006
+    title: check-sprint-status classifies sprint worktrees
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-005
+    blocked_reason: null
+    acceptance:
+      - 'Replaces ''orphaned'' with categories: merged (safe to clean up), complete not merged (keep), cancelled, unknown'
+      - Only the 'merged' and 'cancelled' categories suggest cleanup-sprint
+      - Uses the same merge-detection helper as BL-005; tests for each category
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-007
+    title: Optional touches field in the sprint manifest
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - 'SprintManifest and SprintIndexEntry types gain optional touches: string[] (globs); index copies it'
+      - documentation/reference/sprint-manifest-example.yaml shows touches with a comment
+      - Invalid values (non-array, non-string entries) are ignored with a validator warning; tests
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-008
+    title: Sprint overlap detection module
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-007
+    blocked_reason: null
+    acceptance:
+      - >-
+        src/common/sprint-overlap.ts computes each active sprint footprint = touches globs + git diff --name-only
+        <baseCommit>...<branch>
+      - >-
+        Pairwise overlap: file-vs-glob via minimatch (direct dependency); glob-vs-glob reported as possible overlap by
+        literal prefix
+      - >-
+        Hot files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml, CHANGELOG.md, package.json version) are flagged
+        by name
+      - Missing baseCommit or branch degrades to touches-only with a note; unit tests in temp repos
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-009
+    title: Overlap warnings in check-sprint-status and start-sprint
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-008
+    blocked_reason: null
+    acceptance:
+      - check-sprint-status lists each overlapping pair with the shared files/globs and whether a hot file is involved
+      - start-sprint response lists other active sprints' footprints so the new plan can declare overlap
+      - 'Integration test: two sprints with overlapping diffs produce a warning; disjoint sprints produce none'
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-010
+    title: Hot-file policy in the protocol
+    priority: P2
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-008
+    blocked_reason: null
+    acceptance:
+      - >-
+        AGENTS-uncompressed.md states: one protocol-changing sprint at a time; versions change only in the human release
+        step; CHANGELOG via fragments (if BL-011 done)
+      - architecture.yaml lists the hot files in one place used by the overlap module (or code cites it)
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-011
+    title: Changelog fragments and compose script
+    priority: P3
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-010
+    blocked_reason: null
+    acceptance:
+      - 'Convention: changelog.d/<sprint-id>.md, one per sprint; documented in protocol and quickstart'
+      - >-
+        npm run changelog:compose merges fragments into CHANGELOG.md Unreleased and removes them; --dry-run prints the
+        result
+      - Tests for compose ordering and idempotence
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan (depends on decision D3; first to drop if time runs short)
+        turn_id: REQ-002
+  - id: BL-012
+    title: Key-free compress:check for AGENTS.md
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - >-
+        npm run compress:check needs no API key: structural sections, rule IDs, and documentation/ references in
+        AGENTS.md
+      - Compress step writes config/agents-source.sha256; compress:check fails when AGENTS-uncompressed.md hash differs
+      - Passes on this branch after BL-016; fails when AGENTS-uncompressed.md is edited without recompressing (tested)
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-013
+    title: GitHub Actions CI workflow
+    priority: P2
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-012
+    blocked_reason: null
+    acceptance:
+      - .github/workflows/ci.yml runs npm ci (or install), build, test, compress:check on pull_request and push to main
+      - No secrets required; the same commands pass locally
+      - Workflow YAML validated (actionlint if available, else YAML parse)
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan (depends on decision D2)
+        turn_id: REQ-002
+  - id: BL-014
+    title: AGENTS-uncompressed.md updates for Phase 2
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-001
+      - BL-003
+      - BL-005
+      - BL-009
+    blocked_reason: null
+    acceptance:
+      - >-
+        Covers: cancellation (who, how, reason), R10 cleanup/archive order, touches and overlap in the plan Concurrent
+        Sprints section, compress:check
+      - Rule IDs and section numbering preserved; no single-active-sprint text reintroduced
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-015
+    title: architecture.yaml and CLAUDE.md aligned
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-014
+    blocked_reason: null
+    acceptance:
+      - architecture.yaml tool entries and rules match the new behavior and still parse
+      - CLAUDE.md Running Sprints in Parallel / Archive System sections match; no stale planning/active claims
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-016
+    title: Recompress AGENTS.md and validate
+    priority: P2
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-014
+      - BL-012
+    blocked_reason: null
+    acceptance:
+      - npm run compress:all PASS (sections, rules, references, semantic)
+      - config/agents-source.sha256 updated and compress:check passes
+      - API key used only from the human shell environment, never written to files or logs
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: 'Created from sprint 26 implementation plan (needs decision D5: ANTHROPIC_API_KEY exported by the human)'
+        turn_id: REQ-002
+  - id: BL-017
+    title: 'User guide: Running sprints in parallel'
+    priority: P2
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-009
+    blocked_reason: null
+    acceptance:
+      - >-
+        documentation/getting-started/ guide: two sessions, two worktrees, status, overlap, cancel,
+        finish/cleanup/archive order
+      - Linked from documentation/README.md; commands match the tools
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-018
+    title: Quickstart for the next sprints (sprint 26 edition)
+    priority: P2
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-015
+    blocked_reason: null
+    acceptance:
+      - >-
+        planning/sprint-26-ea3pin/next-sprints-quickstart.md reflects post-sprint-26 state and Phase 3 candidates (R7,
+        R9)
+      - Tool names, arguments and messages checked against code
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-019
+    title: Read-only report of merged sprint branches
+    priority: P3
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-005
+    blocked_reason: null
+    acceptance:
+      - npm script or check-sprint-status section lists local/remote sprint branches whose sprint is terminal and merged
+      - Deletes nothing; output gives the commands for the human to run
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
+  - id: BL-020
+    title: Repo tidy-up outside this sprint (human)
+    priority: P1
+    status: todo
+    approval: pending
+    owner: human
+    dependencies: []
+    blocked_reason: null
+    acceptance:
+      - Uncommitted sprint-18 manifest edit in the main checkout discarded (feature/next carries the completion)
+      - feature/next merged into main (fixes sprints 1, 2, 18, 21); index regenerates with 0 warnings
+      - 'PR #24 merged or closed; main checkout back on main'
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan (tracked only; not done by the LLM)
+        turn_id: REQ-002
+  - id: BL-021
+    title: Validation and completion handoff
+    priority: P1
+    status: todo
+    approval: pending
+    owner: llm
+    dependencies:
+      - BL-001
+      - BL-002
+      - BL-003
+      - BL-005
+      - BL-006
+      - BL-007
+      - BL-008
+      - BL-009
+      - BL-012
+      - BL-014
+      - BL-015
+    blocked_reason: null
+    acceptance:
+      - 'validate_deliverable.sh: install, build, test, compress:check, repo checks; exits non-zero on failure'
+      - verification-report.md, retro.md, key-learnings.md per 2.9.1
+      - Rebased onto origin/main, re-validated, pushed; push recorded in manifest
+    evidence: []
+    updated_at: '2026-12-17T14:04:59Z'
+    history:
+      - at: '2026-12-17T14:04:59Z'
+        from: null
+        to: todo
+        reason: Created from sprint 26 implementation plan
+        turn_id: REQ-002
