@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:46:08Z'
+  updated_at: '2026-12-17T14:52:30Z'
   status_values:
     - todo
     - in-progress
@@ -562,18 +562,24 @@ items:
   - id: BL-013
     title: GitHub Actions CI workflow
     priority: P2
-    status: blocked
+    status: done
     approval: approved
     owner: llm
     dependencies:
       - BL-012
-    blocked_reason: Creating the CI workflow file needs the human to approve the action
+    blocked_reason: null
     acceptance:
       - .github/workflows/ci.yml runs npm ci (or install), build, test, compress:check on pull_request and push to main
       - No secrets required; the same commands pass locally
       - Workflow YAML validated (actionlint if available, else YAML parse)
-    evidence: []
-    updated_at: '2026-12-17T14:35:01Z'
+    evidence:
+      - >-
+        .github/workflows/ci.yml: pull_request + push to main; contents: read; Node 20/22; git identity for temp-repo
+        tests; npm install (lockfile gitignored), build, test, compress:check; no secrets
+      - >-
+        Validated by YAML parse (actionlint not installed; not downloaded); same commands pass locally: build OK, npm
+        test 620/620, compress:check PASS; recorded in architecture.yaml testing.ci and CLAUDE.md
+    updated_at: '2026-12-17T14:52:30Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -595,6 +601,11 @@ items:
         to: blocked
         reason: Writing .github/workflows/ci.yml was refused by the session permission check; needs human approval
         turn_id: REQ-003
+      - at: '2026-12-17T14:52:30Z'
+        from: blocked
+        to: done
+        reason: Human asked to retry; workflow created
+        turn_id: REQ-005
   - id: BL-014
     title: AGENTS-uncompressed.md updates for Phase 2
     priority: P1

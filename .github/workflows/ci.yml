@@ -1,0 +1,54 @@
+# Build, test, and check that AGENTS.md is up to date (BL-013)
+#
+# Needs no secrets. compress:check is the key-free AGENTS.md check; the
+# LLM-based compress:validate is run by a human with their own API key.
+# package-lock.json is not committed, so dependencies are installed with
+# npm install rather than npm ci.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # Tests create temporary git repositories and commit in them
+      - name: Configure git
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.invalid"
+          git config --global init.defaultBranch main
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Check AGENTS.md is up to date
+        run: npm run compress:check

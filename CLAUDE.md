@@ -232,7 +232,7 @@ Requirements:
 - Declare the files a sprint expects to change under `touches` (globs) in its manifest; `start-sprint` shows the other active sprints' footprints so the plan can name any overlap.
 - The first sprint to merge wins; later sprints rebase onto main before handoff.
 - Hot files (listed in `architecture.yaml` `llm_guidance.hot_file_policy`): only one sprint at a time changes the protocol files; versions change only in the human release step; write changelog entries to `changelog.d/<sprint-id>.md`, not `CHANGELOG.md` (`npm run changelog:compose` merges them on main).
-- After changing `AGENTS-uncompressed.md`, recompress `AGENTS.md` (`npm run compress:all`, with the API key exported in the human's shell). `npm run compress:check` needs no key and fails when `AGENTS.md` is stale.
+- After changing `AGENTS-uncompressed.md`, recompress `AGENTS.md` (`npm run compress:all`, with the API key exported in the human's shell). `npm run compress:check` needs no key and fails when `AGENTS.md` is stale; CI (`.github/workflows/ci.yml`) runs it with the build and tests on every pull request.
 - Cancel a sprint only on the human's instruction: `update-sprint-status` with `status: cancelled` and a `reason`. Cancelled is final and frees the sprint's slot.
 - After a PR merges: update main, `regenerate-sprint-index`, then `cleanup-sprint` (it refuses unmerged sprints and worktrees that still hold work), then optionally `archive-sprint` and commit the move on main.
 

@@ -294,6 +294,11 @@ testing:
     lines: 80
     functions: 80
     branches: 70
+  ci:
+    workflow: .github/workflows/ci.yml
+    triggers: pull_request, push to main
+    runs: npm install (package-lock.json is not committed), npm run build, npm test, npm run compress:check on Node 20 and 22
+    secrets: none - compress:validate (LLM) is run by a human with their own API key
 
 deployment:
   type: npm-package

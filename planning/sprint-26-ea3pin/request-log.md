@@ -136,3 +136,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `config/agents-source.sha256` written by the compress step; `npm run compress:check` PASS (29 sections, 13 rule IDs, 7 references), which also satisfies BL-012's "passes on this branch" criterion.
 - Key check: no `sk-ant` string in the log, AGENTS.md, or config/. JSON reports stay gitignored.
 - npm test passes.
+
+### REQ-005 – "Please continue, and retry creating the github workflow file"
+- BL-013: created .github/workflows/ci.yml (pull_request and push to main; permissions contents: read; cancel superseded runs; Node 20 and 22; global git identity + init.defaultBranch main for tests that commit in temp repos; npm install --no-audit --no-fund because package-lock.json is gitignored; npm run build; npm test; npm run compress:check). No secrets.
+- Validation: YAML parses with the expected triggers, matrix and steps (actionlint is not installed and was not downloaded). The same commands pass locally (Node 24): build OK, npm test 620/620, compress:check PASS.
+- architecture.yaml `testing.ci` and CLAUDE.md (Running Sprints in Parallel) now mention the workflow.
