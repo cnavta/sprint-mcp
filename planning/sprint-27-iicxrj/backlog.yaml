@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:43:29Z'
+  updated_at: '2026-12-17T17:44:55Z'
   status_values:
     - todo
     - in-progress
@@ -505,7 +505,7 @@ items:
   - id: BL-011
     title: npm run backlog:check validates backlog.yaml, including cross-sprint dependencies
     priority: P3
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -520,8 +520,13 @@ items:
         unknown ones are errors
       - Exit code non-zero on errors; passes on this sprint's and sprint 26's backlogs
       - Unit tests
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        src/scripts/backlog-check.ts (checkBacklog, formatBacklogIssues) + backlog-check-cli.ts; npm run backlog:check
+        [-- <sprint-id|path>], default from the worktree; cross-sprint deps sprint-<id>:BL-<n> resolved from the other
+        sprint's worktree, planning/<id>/, planning/active/<id>/, planning/archive/<year>/<id>/; exit 1 on errors
+      - backlog-check.test.ts (6); passes on sprint 27's and sprint 26's backlogs (exit 0)
+    updated_at: '2026-12-17T17:44:55Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -532,6 +537,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:43:34Z'
+        from: todo
+        to: in-progress
+        reason: backlog:check
+        turn_id: REQ-003
+      - at: '2026-12-17T17:44:55Z'
+        from: in-progress
+        to: done
+        reason: backlog:check implemented
         turn_id: REQ-003
   - id: BL-012
     title: Overlap acknowledgement at planning -> in-progress (D5)

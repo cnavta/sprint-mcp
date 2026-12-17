@@ -118,3 +118,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - src/types/hooks.ts HOOK_ENV_VARS and src/common/hook-manager.ts pass them to every hook.
 - Backlog: the documentation acceptance moved to BL-013 (history recorded on both items), so the protocol is edited once.
 - Tests: sprint-runtime.test.ts (3), hook-manager.test.ts (+1). 22/22.
+
+### REQ-003 / BL-011 – npm run backlog:check
+- New src/scripts/backlog-check.ts: `checkBacklog` checks §2.3.1: meta/sprint/item required fields; allowed priority, status, approval, owner (warning); blocked needs blocked_reason; in-progress/done need approval approved/not-required and done dependencies (local, or `sprint-<id>:BL-<n>` through a resolver); done needs evidence; history entries complete and ending in the current status; WIP limit; item vs meta timestamps (warning).
+- New src/scripts/backlog-check-cli.ts and package.json script `backlog:check`: argument is a sprint ID or a path; without one, the sprint of the current worktree. Other sprints' backlogs are read (never written) from their worktree, then the main checkout's planning/, planning/active/, planning/archive/<year>/.
+- Test: src/scripts/__tests__/backlog-check.test.ts (6). `npm run backlog:check` on this sprint and `sprint-26-ea3pin`: pass, exit 0.
