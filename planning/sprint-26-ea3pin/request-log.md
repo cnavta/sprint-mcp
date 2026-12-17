@@ -77,3 +77,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - start-sprint: response and request-log now say artifacts land in planning/<id>/ after merge (with an archive-sprint hint when archiving is enabled).
 - AGENTS-uncompressed.md "After PR Merge": flat location, regenerate index, cleanup-sprint conditions, archive-sprint and committing the move. CLAUDE.md Archive System: in-progress / merged / archived locations; migration marked legacy. architecture.yaml: start-sprint `creates` lists worktree paths + `after_merge`; archive-sprint rules match BL-003. Code doc comments updated. (Protocol files: this sprint is the only active sprint changing them.)
 - Test: start-sprint.test.ts (archive disabled and enabled). npm test 589/589.
+
+### REQ-003 / BL-006 – Worktree classification in check-sprint-status
+- Replaced the "Orphaned worktrees" list (and its `git worktree remove` advice) with a per-worktree verdict from the shared cleanup assessment: merged / cancelled → safe to remove with cleanup-sprint; complete-not-merged → keep until its PR merges; merged or cancelled but holding work → keep, with reasons; not in the index → inspect. Only unknown worktrees trigger the diagnostics block.
+- Test: check-sprint-status.test.ts (merged, unmerged, cancelled, unknown). Real repo (read-only, worktree dist): sprint-24 kept (PR #24 open), sprint-25 safe to remove. npm test 589/589.

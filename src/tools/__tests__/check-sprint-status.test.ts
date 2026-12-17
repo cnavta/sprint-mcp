@@ -382,35 +382,49 @@ describe('checkSprintStatusTool - Integration Tests', () => {
       expect(text).toContain('.worktrees');
     });
 
-    it('should detect orphaned worktrees from completed sprints', async () => {
-      const completedManifest = createCompletedManifest(1);
+    it('classifies worktrees of finished sprints and suggests cleanup only when safe (BL-006)', async () => {
       const { execSync } = await import('child_process');
-
-      // Create completed sprint
+      const sh = (cmd: string) => execSync(cmd, { cwd: testDir, stdio: 'pipe' });
       const planningDir = join(testDir, 'planning');
-      const sprintDir = join(planningDir, completedManifest.id);
-      await mkdir(sprintDir, { recursive: true });
-      await writeFile(
-        join(sprintDir, 'sprint-manifest.yaml'),
-        stringifyYaml(completedManifest)
-      );
+      const addSprint = async (manifest: Record<string, unknown>, commit: boolean) => {
+        const dir = join(planningDir, manifest.id as string);
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, 'sprint-manifest.yaml'), stringifyYaml(manifest));
+        if (commit) {
+          sh(`git add planning/${manifest.id} && git commit -q -m "merge ${manifest.id}"`);
+        }
+      };
+      const addWorktree = (id: string) => sh(`git worktree add -q "${join(testDir, '.worktrees', id)}" -b feature-${id}`);
 
-      // Create orphaned worktree (sprint is complete but worktree still exists)
-      const worktreePath = join(testDir, '.worktrees', completedManifest.id);
-      execSync(`git worktree add "${worktreePath}" -b feature-${completedManifest.id}`, {
-        cwd: testDir,
-        stdio: 'pipe',
-      });
+      const merged = { ...createCompletedManifest(1), id: 'sprint-1-merged' };
+      const unmerged = { ...createCompletedManifest(2), id: 'sprint-2-unmrgd' };
+      const cancelled = {
+        ...createCompletedManifest(3),
+        id: 'sprint-3-cancld',
+        status: 'cancelled',
+        cancellationReason: 'dropped',
+      };
+      await addSprint(merged, true);
+      await addSprint(unmerged, false);
+      await addSprint(cancelled, false);
+      addWorktree(merged.id);
+      addWorktree(unmerged.id);
+      addWorktree(cancelled.id);
+      addWorktree('sprint-9-ghost0');
 
-      const result = await checkSprintStatusTool({});
-      const text = extractResponseText(result);
+      const text = extractResponseText(await checkSprintStatusTool({}));
 
-      expect(text).toContain('Orphaned worktrees detected');
-      expect(text).toContain(completedManifest.id);
-      expect(text).toContain('git worktree remove');
+      expect(text).toContain('Worktrees of finished or unknown sprints (4)');
+      expect(text).toContain('sprint-1-merged: merged into main — safe to remove with cleanup-sprint');
+      expect(text).toContain('sprint-2-unmrgd: complete, not merged — keep until its PR merges');
+      expect(text).toContain('is complete but not merged');
+      expect(text).toContain('sprint-3-cancld: cancelled — safe to remove with cleanup-sprint');
+      expect(text).toContain('sprint-9-ghost0: not in the sprint index — inspect before removing');
+      expect(text).not.toContain('Orphaned');
+      expect(text).not.toContain('git worktree remove');
     });
 
-    it('should not report orphaned worktrees when none exist', async () => {
+    it('should not list finished-sprint worktrees when only active sprints have worktrees', async () => {
       const activeManifest = createActiveManifest(1);
       const { execSync } = await import('child_process');
 
@@ -432,7 +446,7 @@ describe('checkSprintStatusTool - Integration Tests', () => {
       const result = await checkSprintStatusTool({});
       const text = extractResponseText(result);
 
-      expect(text).not.toContain('Orphaned worktrees detected');
+      expect(text).not.toContain('Worktrees of finished or unknown sprints');
     });
   });
 });

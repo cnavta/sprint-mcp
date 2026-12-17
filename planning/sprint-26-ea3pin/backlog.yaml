@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:24:08Z'
+  updated_at: '2026-12-17T14:25:31Z'
   status_values:
     - todo
     - in-progress
@@ -255,7 +255,7 @@ items:
   - id: BL-006
     title: check-sprint-status classifies sprint worktrees
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -265,8 +265,15 @@ items:
       - 'Replaces ''orphaned'' with categories: merged (safe to clean up), complete not merged (keep), cancelled, unknown'
       - Only the 'merged' and 'cancelled' categories suggest cleanup-sprint
       - Uses the same merge-detection helper as BL-005; tests for each category
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        check-sprint-status: per worktree merged/cancelled → safe to remove with cleanup-sprint; complete-not-merged →
+        keep until PR merges; merged/cancelled with work → keep + reasons; unknown → inspect; no 'git worktree remove'
+        advice
+      - >-
+        Test: check-sprint-status.test.ts classification (4 categories); real repo: sprint-24 kept (PR open), sprint-25
+        safe; npm test 589/589
+    updated_at: '2026-12-17T14:25:31Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -277,6 +284,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:24:12Z'
+        from: todo
+        to: in-progress
+        reason: Classifying worktrees in check-sprint-status
+        turn_id: REQ-003
+      - at: '2026-12-17T14:25:31Z'
+        from: in-progress
+        to: done
+        reason: Worktrees classified instead of 'orphaned'
         turn_id: REQ-003
   - id: BL-007
     title: Optional touches field in the sprint manifest
