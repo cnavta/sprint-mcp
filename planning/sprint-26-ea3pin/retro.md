@@ -2,13 +2,13 @@
 
 ## Outcome Summary
 
-Goal: Phase 2 of concurrent sprints — make finishing, cancelling, cleaning up and archiving sprints safe when several run at once, warn about overlapping work, and keep `AGENTS.md` checkable without an API key. Delivered: all 20 LLM-owned backlog items (BL-001…BL-019, BL-021) with tests (563 → 620) and a passing `validate_deliverable.sh`; `AGENTS.md` recompressed with a full PASS; CI workflow added. BL-020 (repository tidy-up) is the human's. No exceptions were needed.
+Goal: Phase 2 of concurrent sprints — make finishing, cancelling, cleaning up and archiving sprints safe when several run at once, warn about overlapping work, and keep `AGENTS.md` checkable without an API key. Delivered: all 20 LLM-owned backlog items (BL-001…BL-019, BL-021) with tests (563 → 620) and a passing `validate_deliverable.sh`; `AGENTS.md` recompressed with a full PASS; CI workflow added. BL-020 (repository tidy-up) is the human's. No exceptions were needed. Sprint 24 merged into main after the first handoff push; the branch was rebased onto it (no conflicts), validation re-run (620/620), and force-pushed with lease before completion.
 
 ## Observations
 
 ### OBS-001 – Squash merges defeat branch-based merge detection
 - Type: surprise
-- Evidence: REQ-003 / BL-005; commit 56001e3; real repo sprint-25 initially reported "25 commit(s) not on any remote"
+- Evidence: REQ-003 / BL-005; commit 691d926; real repo sprint-25 initially reported "25 commit(s) not on any remote"
 - Observation: After a squash merge the remote branch is usually deleted, so the sprint branch's commits are on no remote and are not ancestors of main. The first cleanup guard refused the merged sprint 25 for that reason.
 - Interpretation: Merge state has to be judged by content (is every file the branch changed identical in the merge commit?), not by ancestry or pushed state.
 - Impact: The guard was rebuilt around a content check against the commit that first added the manifest to main; the same check later powered BL-019's branch report.

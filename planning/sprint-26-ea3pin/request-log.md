@@ -151,4 +151,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `git fetch origin`: origin/main = ac7f0f0 = baseCommit, branch 0 behind → no rebase needed; validation result above stands.
 - verification-report.md, retro.md (OBS-001..006, PART-001..002, FOLLOW-001..005), key-learnings.md (LEARN-001..004) written per §2.9.1.
 - update-sprint-status (sprint-mcp-local, sprintId + cwd) → status verifying.
-- `git push -u origin feature/sprint-26-ea3pin-concurrent-sprints-phase-2` → new remote branch; handoff head d89ed12 at 2026-12-17T14:56:16Z. Recorded in sprint-manifest.yaml `publication`. No PR opened (not assigned, S14). BL-021 done.
+- `git push -u origin feature/sprint-26-ea3pin-concurrent-sprints-phase-2` → new remote branch; handoff head 2408284 at 2026-12-17T14:56:16Z. Recorded in sprint-manifest.yaml `publication`. No PR opened (not assigned, S14). BL-021 done.
+
+### REQ-006 – "Sprint complete. Please finalized the sprint documents, complete the sprint, then commit and push all changes."
+- `git fetch origin`: origin/main moved to 474ca23 (Sprint 24 merged; docs and planning only). Branch 21 ahead, 1 behind → `git rebase origin/main` (clean, no conflicts), per the pre-handoff rebase rule.
+- `validate_deliverable.sh` re-run after the rebase: exit 0, 38 suites, 620/620 tests, compress:check PASS.
+- New base commit 474ca232b6aca7b7e991bfbec1b4256c76dc08b9 recorded as `baseCommit` in sprint-manifest.yaml (§2.8 step 4; was ac7f0f0). Commit hashes cited in sprint documents updated to the rebased commits.
+- Verification report, retro, backlog (sprint status complete), manifest `publication` updated; `complete-sprint` (normal mode, sprintId + cwd) run.
+- Commit and `git push --force-with-lease` of the rebased branch (rewritten history of this sprint's own branch only). No PR opened (not assigned, S14).

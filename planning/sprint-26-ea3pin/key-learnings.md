@@ -5,7 +5,7 @@
 ### LEARN-001 – Judge squash merges by content, not ancestry
 - Statement: When a repository squash-merges and deletes merged branches, a branch is "merged" only if every file it changed since its merge-base has the same content in the merge commit; ancestry and "pushed to a remote" both give false answers.
 - Kind: technical
-- Derived from: OBS-001; BL-005 (56001e3), BL-019 (7214ef8)
+- Derived from: OBS-001; BL-005 (691d926), BL-019 (02c6467)
 - Applies when: deciding whether a branch or worktree can be removed or deleted in a squash-merge repository
 - Does not apply when: the repository uses merge commits or rebase-merges that keep branch commits on main
 - Recommended action: Use `checkMergedContent` from `src/common/sprint-merge-status.ts`; locate the merge commit as the first main commit that added the sprint's manifest.

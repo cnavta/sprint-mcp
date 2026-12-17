@@ -22,7 +22,7 @@ sprint:
   goal: >-
     Concurrent Sprints Phase 2: cancellation, safe archive/cleanup (R10), overlap awareness (R6), and key-free AGENTS.md
     checks, continuing sprint-25-96y05s.
-  status: in-progress
+  status: complete
   wip_limit: 1
   decisions:
     D1: Archive merged sprints from flat planning/<id>/ (yes)
@@ -930,7 +930,7 @@ items:
         validate_deliverable.sh exit 0 (620/620, compress:check, repo checks); verification-report.md, retro.md,
         key-learnings.md per 2.9.1
       - >-
-        origin/main = baseCommit (no rebase); pushed feature/sprint-26-ea3pin-concurrent-sprints-phase-2 at d89ed12
+        origin/main = baseCommit (no rebase); pushed feature/sprint-26-ea3pin-concurrent-sprints-phase-2 at 2408284
         (2026-12-17T14:56:16Z); recorded in manifest publication
     updated_at: '2026-12-17T14:56:26Z'
     history:
