@@ -7,7 +7,8 @@
  */
 
 import { logger } from '../common/logger.js';
-import { listWorktrees, getWorktreePath, commitsBehindMain } from '../common/git-utils.js';
+import { listWorktrees, getWorktreePath, commitsBehindMain, commitsBehind } from '../common/git-utils.js';
+import { assessSprintDependencies, formatDependencyReport } from '../common/sprint-dependencies.js';
 import { getConfigSummary } from '../common/project-config.js';
 import { buildSprintIndex } from '../common/sprint-index-manager.js';
 import { loadSprintConfig } from '../common/sprint-config.js';
@@ -18,7 +19,7 @@ import {
   formatProtocolCitationsSection,
   type ProtocolCitation,
 } from '../common/response-composer.js';
-import type { SprintIndexEntry } from '../types/sprint-index.js';
+import type { SprintIndex, SprintIndexEntry } from '../types/sprint-index.js';
 
 interface CheckSprintStatusResult {
   content: Array<{
@@ -63,10 +64,27 @@ function formatFinishedWorktrees(assessments: SprintWorktreeAssessment[], mainRe
 /**
  * Format one active sprint for the status listing
  */
-function formatActiveSprint(sprint: SprintIndexEntry, allWorktrees: ReturnType<typeof listWorktrees>): string {
+function formatActiveSprint(
+  sprint: SprintIndexEntry,
+  allWorktrees: ReturnType<typeof listWorktrees>,
+  index: SprintIndex,
+  mainRef: string | null
+): string {
   const worktree = allWorktrees.find((wt) => wt.path.includes(sprint.id));
   const behindRef = worktree ? sprint.branch : sprint.baseCommit ?? sprint.branch;
-  const behind = behindRef ? commitsBehindMain(behindRef) : null;
+
+  // Dependencies and stacking (R7, BL-009)
+  const deps = assessSprintDependencies(sprint, index, { mainRef });
+  const stackedUnmerged = deps.stack !== null && !deps.stack.baseMerged;
+  let behind: number | null;
+  let behindLabel = 'Behind main';
+  if (stackedUnmerged && deps.stack) {
+    // Until its base merges, a stacked sprint follows its base branch
+    behindLabel = `Behind base ${deps.stack.baseBranch}`;
+    behind = behindRef ? commitsBehind(behindRef, deps.stack.baseBranch) : null;
+  } else {
+    behind = behindRef ? commitsBehindMain(behindRef) : null;
+  }
 
   let text = `- **${sprint.id}**: ${sprint.title}\n`;
   text += `  Status: ${sprint.status}\n`;
@@ -81,7 +99,10 @@ function formatActiveSprint(sprint: SprintIndexEntry, allWorktrees: ReturnType<t
     text += `  Worktree: ⚠️  Not found at expected path ${getWorktreePath(sprint.id)}\n`;
   }
   text += `  Base commit: ${sprint.baseCommit ? sprint.baseCommit.substring(0, 7) : 'not recorded'}\n`;
-  text += `  Behind main: ${behind === null ? 'unknown' : `${behind} commit(s)`}${behind ? ' — rebase before handoff (§2.8)' : ''}\n\n`;
+  const behindAdvice = stackedUnmerged ? ' — rebase onto the base branch to pick up its changes' : ' — rebase before handoff (§2.8)';
+  text += `  ${behindLabel}: ${behind === null ? 'unknown' : `${behind} commit(s)`}${behind ? behindAdvice : ''}\n`;
+  text += formatDependencyReport(deps);
+  text += '\n';
   return text;
 }
 
@@ -132,7 +153,7 @@ export async function checkSprintStatusTool(
   if (activeSprints.length > 0) {
     resultText += `Found ${activeSprints.length} active sprint(s) — ${activeSprints.length} of ${limit} allowed (Rule S3):\n\n`;
     for (const sprint of activeSprints) {
-      resultText += formatActiveSprint(sprint, allWorktrees);
+      resultText += formatActiveSprint(sprint, allWorktrees, index, mainRef?.ref ?? null);
     }
 
     if (overCapacity) {

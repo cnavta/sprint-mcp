@@ -393,7 +393,16 @@ export function listSprintBranchNumbers(): number[] {
  */
 export function commitsBehindMain(ref: string): number | null {
   const mainRef = gitOutput(['rev-parse', '--verify', '--quiet', 'origin/main^{commit}']) ? 'origin/main' : 'main';
-  const out = gitOutput(['rev-list', '--count', `${ref}..${mainRef}`]);
+  return commitsBehind(ref, mainRef);
+}
+
+/**
+ * Number of commits on `upstream` that `ref` does not contain, or null when
+ * either ref can't be resolved (used for stacked sprints, whose upstream is
+ * their base sprint's branch until it merges)
+ */
+export function commitsBehind(ref: string, upstream: string): number | null {
+  const out = gitOutput(['rev-list', '--count', `${ref}..${upstream}`]);
   if (out === null || !/^\d+$/.test(out)) {
     return null;
   }

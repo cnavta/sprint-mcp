@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:38:38Z'
+  updated_at: '2026-12-17T17:39:33Z'
   status_values:
     - todo
     - in-progress
@@ -407,7 +407,7 @@ items:
   - id: BL-009
     title: check-sprint-status shows dependencies and rebase guidance
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -418,8 +418,15 @@ items:
       - 'A stacked sprint whose base merged shows: git rebase --onto origin/main <baseCommit>, then update baseCommit'
       - Behind-main is measured against the base branch for a stacked sprint until the base merges
       - Test in concurrent-sprints.test.ts
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        check-sprint-status: per active sprint formatDependencyReport (Stacked on, Depends on with state, rebase --onto
+        command once the base merged, Dependencies met / Handoff waits for N); stacked sprints measure 'Behind base
+        <branch>' via new commitsBehind until the base merges
+      - >-
+        stacked-sprints.test.ts BL-009 (2): drift vs base branch and unmet; after squash merge prints git rebase --onto
+        origin/main <baseCommit>; after running it, Rebased + Dependencies met + Behind main 0
+    updated_at: '2026-12-17T17:39:33Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -430,6 +437,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:38:38Z'
+        from: todo
+        to: in-progress
+        reason: check-sprint-status dependencies
+        turn_id: REQ-003
+      - at: '2026-12-17T17:39:33Z'
+        from: in-progress
+        to: done
+        reason: Dependencies and rebase guidance in check-sprint-status
         turn_id: REQ-003
   - id: BL-010
     title: Handoff gate for unmet dependencies

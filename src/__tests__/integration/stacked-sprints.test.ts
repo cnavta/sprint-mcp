@@ -15,6 +15,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { startSprintTool } from '../../tools/start-sprint.js';
+import { checkSprintStatusTool } from '../../tools/check-sprint-status.js';
 import { regenerateSprintIndex } from '../../common/sprint-index-manager.js';
 import { clearProjectRootCache } from '../../common/project-config.js';
 import type { SprintManifest } from '../../types/sprint.js';
@@ -52,6 +53,25 @@ describe('Stacked sprints and dependencies', () => {
     sh('git add -A && git commit -q -m status', worktree(id));
     await regenerateSprintIndex();
   }
+
+  /** Complete a sprint on its branch and squash-merge it into main (pushed), as a merged PR would */
+  async function completeAndSquashMerge(id: string) {
+    await setStatus(id, 'complete');
+    const branch = sh('git branch --show-current', worktree(id));
+    sh(`git merge -q --squash ${branch} && git commit -q -m "Sprint ${id} (squash)" && git push -q origin main`);
+    await regenerateSprintIndex();
+  }
+
+  /** Start A, commit work in it, and start B stacked on A */
+  async function stackedPair() {
+    const a = idOf(await start('Base'));
+    await work(a, 'a.txt');
+    const b = otherId(await start('Stacked', { stackOn: a, stackApproved: true }), a);
+    await work(b, 'b.txt');
+    return { a, b, baseCommit: (await manifestOf(b)).baseCommit! };
+  }
+
+  const status = async () => text((await checkSprintStatusTool()) as ToolResult);
 
   beforeEach(async () => {
     originalCwd = process.cwd();
@@ -140,6 +160,37 @@ describe('Stacked sprints and dependencies', () => {
       expect(finished.isError).toBe(true);
       expect(text(finished)).toContain(`Cannot stack on ${a}: it is complete`);
       expect(text(finished)).toContain('list');
+    });
+  });
+
+  describe('check-sprint-status (BL-009)', () => {
+    it('shows the stack and dependencies, and measures drift against the base branch', async () => {
+      const { a, b } = await stackedPair();
+      await work(a, 'a2.txt');
+      const out = await status();
+      const section = out.slice(out.indexOf(`**${b}**`));
+      expect(section).toContain(`Stacked on: ${a}`);
+      expect(section).toMatch(new RegExp(`- ${a} \\(planning\\): 🔄 in progress \\[base\\]`));
+      expect(section).toMatch(/Behind base feature\/sprint-\d+-[a-z0-9]+-base: 1 commit\(s\)/);
+      expect(section).toContain('Handoff waits for: 1 unmet dependency');
+    });
+
+    it('gives the rebase --onto command once the base is squash-merged, then reports it met', async () => {
+      const { a, b, baseCommit } = await stackedPair();
+      await completeAndSquashMerge(a);
+
+      const before = await status();
+      expect(before).toContain(`git rebase --onto origin/main ${baseCommit}`);
+      expect(before).toContain(`${a} (complete): ✅ merged into main [base]`);
+
+      sh(`git rebase -q --onto origin/main ${baseCommit}`, worktree(b));
+      expect(sh('git log --format=%s origin/main..HEAD', worktree(b))).toBe('work b.txt');
+
+      const after = await status();
+      const section = after.slice(after.indexOf(`**${b}**`));
+      expect(section).toContain('Rebased onto main after the base sprint merged');
+      expect(section).toContain('Dependencies met: can be handed off');
+      expect(section).toContain('Behind main: 0 commit(s)');
     });
   });
 });
