@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:51:36Z'
+  updated_at: '2026-12-17T17:54:04Z'
   status_values:
     - todo
     - in-progress
@@ -58,7 +58,12 @@ items:
       - >-
         Index regenerated over this worktree (SPRINT_ROOT=worktree, dist of this branch): validateSprintIndex 0
         warnings; only active sprint is sprint-27-iicxrj
-    updated_at: '2026-12-17T17:30:27Z'
+      - >-
+        Correction (BL-018): the first check printed only warnings. With SPRINT_ROOT at this worktree the index builder
+        also gave sprints 13-15 a wrong manifestPath (MANIFEST_NOT_FOUND errors) because it treated every path
+        containing .worktrees as a worktree. Fixed in sprint-index-manager.ts (index-root-in-worktree.test.ts);
+        validate_deliverable.sh now checks errors and warnings: 0 and 0
+    updated_at: '2026-12-17T17:54:04Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -79,6 +84,11 @@ items:
         from: in-progress
         to: done
         reason: Manifest fixes restored and verified
+        turn_id: REQ-003
+      - at: '2026-12-17T17:54:04Z'
+        from: done
+        to: done
+        reason: Evidence corrected after validation found index errors the first check did not print
         turn_id: REQ-003
   - id: BL-002
     title: complete-sprint next steps follow the merge and cleanup order
@@ -821,7 +831,7 @@ items:
   - id: BL-018
     title: Validation, verification, retro, key learnings, rebase and push
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -845,7 +855,7 @@ items:
         Branch rebased onto origin/main, validation re-run, pushed; push recorded in the manifest; no PR unless assigned
         (S14)
     evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    updated_at: '2026-12-17T17:51:53Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -856,4 +866,9 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:51:53Z'
+        from: todo
+        to: in-progress
+        reason: Validation and handoff
         turn_id: REQ-003

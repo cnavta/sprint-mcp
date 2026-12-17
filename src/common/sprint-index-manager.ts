@@ -17,7 +17,7 @@
  *   main checkout and is regenerated whenever it is missing
  */
 
-import { join } from 'path';
+import { join, resolve, sep } from 'path';
 import { promises as fs } from 'fs';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { logger } from './logger.js';
@@ -735,11 +735,17 @@ export async function buildSprintIndex(
         const planningDir = getPlanningDir();
         let relativeManifestPath: string;
 
-        // Check if this sprint is in a worktree
-        const isWorktree = sprintDir.includes('.worktrees');
+        // Check if this sprint is in one of the project's worktrees. Compare
+        // against <root>/.worktrees/ rather than searching the path for
+        // '.worktrees', which also matches when the project root is itself a
+        // worktree (e.g. SPRINT_ROOT pointing at .worktrees/<id>/).
+        const worktreesRoot = resolve(planningDir, '..', '.worktrees') + sep;
+        const isWorktree = resolve(sprintDir).startsWith(worktreesRoot);
         if (isWorktree) {
           // Worktree sprint: manifestPath = .worktrees/sprint-N/planning/sprint-N/sprint-manifest.yaml
-          const worktreeMatch = sprintDir.match(/\.worktrees\/(sprint-\d+-[a-z0-9]+)\/planning\/(sprint-\d+-[a-z0-9]+)/);
+          const worktreeMatch = resolve(sprintDir)
+            .slice(worktreesRoot.length - '.worktrees/'.length)
+            .match(/^\.worktrees\/(sprint-\d+-[a-z0-9]+)\/planning\/(sprint-\d+-[a-z0-9]+)/);
           if (worktreeMatch) {
             const sprintId = worktreeMatch[1];
             relativeManifestPath = `.worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml`;
