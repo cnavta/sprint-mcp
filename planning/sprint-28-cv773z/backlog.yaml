@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:19:55Z'
+  updated_at: '2026-12-17T19:21:30Z'
   status_values:
     - todo
     - in-progress
@@ -364,7 +364,7 @@ items:
   - id: BL-008
     title: 'CLI: npm run backlog -- <op>'
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -378,8 +378,8 @@ items:
       - npm run backlog:check remains and behaves as before
       - CLI integration tests against temp copies
       - From this item on, this sprint backlog is changed only through the tool
-    evidence: []
-    updated_at: '2026-12-17T19:19:55Z'
+    evidence: ["src/backlog/run.ts: runBacklogOperation shared by CLI and MCP (target resolution, config, load, operation, save)", src/scripts/backlog-cli.ts + npm script backlog; usage via npm run backlog -- help; exit codes 0/1/2, "src/scripts/__tests__/backlog-cli.test.ts 5 tests (parsing, init/add/approve/move/next/check in a temp worktree, errors without writing)", "Dogfooding: from this item on, planning/sprint-28-cv773z/backlog.yaml is changed only with npm run backlog"]
+    updated_at: '2026-12-17T19:21:30Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -396,10 +396,15 @@ items:
         to: in-progress
         reason: BL-005, BL-006, BL-007 done
         turn_id: REQ-004
+      - at: 2026-12-17T19:21:30Z
+        from: in-progress
+        to: done
+        reason: CLI implemented, tested, and used for this backlog
+        turn_id: REQ-004
   - id: BL-009
     title: MCP tools backlog-read and backlog-write
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -414,7 +419,7 @@ items:
       - Sprint resolved from sprintId or cwd as other tools do; responses are short text
       - Integration tests run the handlers against temp repositories
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:21:30Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -425,6 +430,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:21:30Z
+        from: todo
+        to: in-progress
+        reason: BL-005, BL-006, BL-007 done
         turn_id: REQ-004
   - id: BL-010
     title: start-sprint creates a backlog skeleton (D3)

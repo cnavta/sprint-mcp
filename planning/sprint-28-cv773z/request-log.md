@@ -70,3 +70,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-007 – backlog:check on the library
 - `src/backlog/check.ts`, `src/backlog/resolve.ts`; CLI rewritten. Before/after outputs compared with `cmp` (sprint 26, sprint 27, broken copy): identical.
+
+#### BL-008 – CLI
+- `src/backlog/run.ts` (shared runner), `src/scripts/backlog-cli.ts`, npm script `backlog` (`node dist/scripts/backlog-cli.js`; needs a build, like the MCP server). 5 tests.
+- Tried on a copy of this backlog: `move` changed only status, the two timestamps and one appended history entry; quoting of replaced timestamps kept.
+- Backlog now maintained with `npm run backlog` (BL-008 evidence/move, BL-009 start).
