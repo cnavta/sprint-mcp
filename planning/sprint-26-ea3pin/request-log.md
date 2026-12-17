@@ -108,3 +108,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - BL-011: src/scripts/changelog-compose.ts (+ cli), `npm run changelog:compose [-- --dry-run]` (tsc + node dist). Fixed a regex bug found by the idempotence test (`\s*$` on the Unreleased heading swallowed a newline). changelog.d/README.md; changelog.d/sprint-26-ea3pin.md for this sprint. Dry run on the real CHANGELOG.md: correct, file unchanged. Test: changelog-compose.test.ts (7).
 - BL-014: AGENTS-uncompressed.md — Hot files paragraph (§2.1), compression note (key from human shell only; compress:check; CI), "Overlap between sprints" bullet, manifest schema (touches, cancelledAt, cancellationReason), plan template Concurrent Sprints (footprints, touches, hot files), new "Cancelling a Sprint" subsection, "Worktree Cleanup" rewritten around cleanup-sprint and the merge → regenerate index → cleanup → archive order. Section numbers and rule IDs unchanged (compress:check: 29 sections, 13 rules).
 - npm test 618/618.
+
+### REQ-003 / BL-013 – CI workflow (blocked)
+- Attempted to create .github/workflows/ci.yml (npm install — lockfile is gitignored — build, test, compress:check; Node 20/22; contents: read; git identity configured for temp-repo tests). The session's permission check refused the action. BL-013 marked blocked pending the human's approval; it will be retried once at the end of the session so the human can approve it.
+
+### REQ-003 / BL-015 – architecture.yaml and CLAUDE.md aligned
+- architecture.yaml mcp_tools: start-sprint `overlap`; check-sprint-status checks (overlap; classified worktrees replace "Orphaned worktrees detection"); update-sprint-status cancellation rule; cleanup-sprint rewritten (merge incl. squash, uncommitted, unmerged work, force); auto-archive-sprints `candidates`; regenerate-sprint-index scan list + optional fields. references.changelog_fragments; directory_structure: planning/sprint-{id}/, planning/active/ marked legacy, config/agents-source.sha256, changelog.d/. YAML parses; documentation/schema/architecture.v2.json allows the keys.
+- CLAUDE.md: Running Sprints in Parallel (overlap, touches, hot files, recompress + compress:check, cancellation, post-merge order); Archive System (archive criteria, keepCount comment, workflows 1 and 4 include the merge). CI is not mentioned until BL-013 lands.
+- npm test 618/618.

@@ -228,8 +228,13 @@ Requirements:
 - One agent session per sprint, each started inside its own worktree.
 - Never use bare `git stash` (the stash stack is shared by all worktrees); use WIP commits.
 - Don't commit `planning/sprint-index.yaml`; it is regenerated from manifests on demand (`regenerate-sprint-index`).
-- `check-sprint-status` shows every active sprint with its worktree, base commit, and how far it is behind main.
+- `check-sprint-status` shows every active sprint with its worktree, base commit, and how far it is behind main. It warns when two active sprints change the same files, naming hot files (see below), and says for each finished sprint's worktree whether it is safe to remove.
+- Declare the files a sprint expects to change under `touches` (globs) in its manifest; `start-sprint` shows the other active sprints' footprints so the plan can name any overlap.
 - The first sprint to merge wins; later sprints rebase onto main before handoff.
+- Hot files (listed in `architecture.yaml` `llm_guidance.hot_file_policy`): only one sprint at a time changes the protocol files; versions change only in the human release step; write changelog entries to `changelog.d/<sprint-id>.md`, not `CHANGELOG.md` (`npm run changelog:compose` merges them on main).
+- After changing `AGENTS-uncompressed.md`, recompress `AGENTS.md` (`npm run compress:all`, with the API key exported in the human's shell). `npm run compress:check` needs no key and fails when `AGENTS.md` is stale.
+- Cancel a sprint only on the human's instruction: `update-sprint-status` with `status: cancelled` and a `reason`. Cancelled is final and frees the sprint's slot.
+- After a PR merges: update main, `regenerate-sprint-index`, then `cleanup-sprint` (it refuses unmerged sprints and worktrees that still hold work), then optionally `archive-sprint` and commit the move on main.
 
 ## Amending Active Sprints
 
@@ -285,7 +290,7 @@ The archive system organizes completed sprints into a year-based hierarchy:
 ### When to Archive Sprints
 
 Archive a sprint when:
-- Sprint is complete (status: `complete`)
+- Sprint is complete or cancelled, and merged into the main checkout (`planning/{sprint-id}/`)
 - Sprint is no longer being actively referenced
 - You want to declutter the active workspace
 - You want to trigger knowledge extraction
@@ -311,7 +316,7 @@ archive:
     enabled: true
     criteria: hybrid      # age | count | hybrid
     ageDays: 30          # Archive if older than 30 days
-    keepCount: 10        # Keep 10 most recent in active/
+    keepCount: 10        # Keep the 10 most recent unarchived sprints
     schedule: manual     # on-complete | manual | daily
   knowledge:
     extractOnComplete: true
@@ -357,7 +362,8 @@ For multiple projects using sprint-mcp:
 **Workflow 1: Complete and Archive**
 ```
 1. Complete sprint-12-abc123
-2. Archive sprint-12-abc123
+2. (PR merges; update main and regenerate the sprint index)
+3. Archive sprint-12-abc123
 ```
 → Sprint moved to archive/2026/, knowledge extracted
 
@@ -376,10 +382,11 @@ What lessons have we learned about testing?
 **Workflow 4: Cleanup After Sprint**
 ```
 1. Complete sprint-12-abc123
-2. Archive sprint-12-abc123
+2. (PR merges; update main and regenerate the sprint index)
 3. Cleanup sprint worktree for sprint-12-abc123
+4. Archive sprint-12-abc123
 ```
-→ Sprint complete, archived, knowledge extracted, worktree removed
+→ Worktree removed once merged, sprint archived, knowledge extracted
 
 ### Migration from Flat Structure
 

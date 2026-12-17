@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:34:28Z'
+  updated_at: '2026-12-17T14:36:03Z'
   status_values:
     - todo
     - in-progress
@@ -562,18 +562,18 @@ items:
   - id: BL-013
     title: GitHub Actions CI workflow
     priority: P2
-    status: todo
+    status: blocked
     approval: approved
     owner: llm
     dependencies:
       - BL-012
-    blocked_reason: null
+    blocked_reason: Creating the CI workflow file needs the human to approve the action
     acceptance:
       - .github/workflows/ci.yml runs npm ci (or install), build, test, compress:check on pull_request and push to main
       - No secrets required; the same commands pass locally
       - Workflow YAML validated (actionlint if available, else YAML parse)
     evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    updated_at: '2026-12-17T14:35:01Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -584,6 +584,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:34:41Z'
+        from: todo
+        to: in-progress
+        reason: Adding CI workflow (before finishing BL-015 so architecture.yaml describes it)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:35:01Z'
+        from: in-progress
+        to: blocked
+        reason: Writing .github/workflows/ci.yml was refused by the session permission check; needs human approval
         turn_id: REQ-003
   - id: BL-014
     title: AGENTS-uncompressed.md updates for Phase 2
@@ -636,7 +646,7 @@ items:
   - id: BL-015
     title: architecture.yaml and CLAUDE.md aligned
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -645,8 +655,17 @@ items:
     acceptance:
       - architecture.yaml tool entries and rules match the new behavior and still parse
       - CLAUDE.md Running Sprints in Parallel / Archive System sections match; no stale planning/active claims
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        architecture.yaml: start-sprint overlap; check-sprint-status overlap + worktree classification (no 'orphaned');
+        update-sprint-status cancellation; cleanup-sprint merge/uncommitted/unmerged-work rules + force; auto-archive
+        candidates; regenerate-sprint-index scan + optional fields; references changelog_fragments; directory_structure
+        planning/sprint-{id}, legacy active/, config/agents-source.sha256, changelog.d/; parses; schema allows keys
+      - >-
+        CLAUDE.md: Running Sprints in Parallel (overlap, touches, hot files, recompress/compress:check, cancel,
+        post-merge order); Archive System criteria, keepCount comment, workflows 1 and 4 include merge; remaining
+        planning/active mentions are legacy/migration only. CI mention deferred to BL-013 (blocked)
+    updated_at: '2026-12-17T14:36:03Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -657,6 +676,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:34:28Z'
+        from: todo
+        to: in-progress
+        reason: Aligning architecture.yaml and CLAUDE.md
+        turn_id: REQ-003
+      - at: '2026-12-17T14:36:03Z'
+        from: in-progress
+        to: done
+        reason: architecture.yaml and CLAUDE.md aligned
         turn_id: REQ-003
   - id: BL-016
     title: Recompress AGENTS.md and validate
