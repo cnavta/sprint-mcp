@@ -8,7 +8,7 @@ owner: christophernavta
 createdAt: 2026-08-12T01:10:19.441Z
 completedAt: 2026-08-12T05:00:00.000Z
 status: complete
-completion_mode: forced
+completionMode: forced
 links:
   branch: feature/sprint-21-0oh8mw-new-user-experience-analysis
   pr: https://github.com/cnavta/sprint-mcp/pull/21

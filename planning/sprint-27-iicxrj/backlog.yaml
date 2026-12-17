@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:29:54Z'
+  updated_at: '2026-12-17T17:30:27Z'
   status_values:
     - todo
     - in-progress
@@ -37,7 +37,7 @@ items:
   - id: BL-001
     title: Restore b68bb14's manifest fixes for sprints 1, 2, 18 and 21 (D1)
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -51,8 +51,14 @@ items:
         Index regeneration over this branch's planning/ (read-only run, SPRINT_ROOT pointed at the worktree) reports 0
         validation warnings and sprint 18 as complete
       - Request log records D1 as the approval for editing finished sprints' manifests (S3b)
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        git diff b68bb14^ b68bb14 applied to the 4 manifests only (index not restored): sprint-1/2 completedAt;
+        sprint-18 complete, completedAt 2026-08-11T22:32:38Z, completionMode normal; sprint-21 completionMode
+      - >-
+        Index regenerated over this worktree (SPRINT_ROOT=worktree, dist of this branch): validateSprintIndex 0
+        warnings; only active sprint is sprint-27-iicxrj
+    updated_at: '2026-12-17T17:30:27Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -63,6 +69,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:30:10Z'
+        from: todo
+        to: in-progress
+        reason: Restoring b68bb14 manifest fixes (D1)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:30:27Z'
+        from: in-progress
+        to: done
+        reason: Manifest fixes restored and verified
         turn_id: REQ-003
   - id: BL-002
     title: complete-sprint next steps follow the merge and cleanup order

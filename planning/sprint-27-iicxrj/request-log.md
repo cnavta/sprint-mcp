@@ -53,3 +53,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - backlog.yaml: all LLM items approval → approved (history REQ-003); decisions marked approved; sprint status in-progress.
 - implementation-plan.md status → approved.
 - update-sprint-status (sprintId + cwd) → in-progress.
+
+### REQ-003 / BL-001 – Restore lost manifest fixes (D1)
+- `git diff b68bb14^ b68bb14 -- <4 manifests> | git apply --index`. Sprint 1 and 2 (archive/2026): `completedAt`; sprint 18: `published` → `complete`, `completedAt: 2026-08-11T22:32:38Z`, `completionMode: normal`; sprint 21: `completion_mode` → `completionMode`. The committed index from b68bb14 was not restored (gitignored since sprint 25).
+- Editing these finished sprints' manifests is approved by D1 (S3b covers active sprints' work; these values were already approved for feature/next).
+- Check: regenerated the index over this worktree with this branch's dist (`SPRINT_ROOT=<worktree>`): `validateSprintIndex` → 0 warnings; sprint 18 complete; only sprint 27 active.
