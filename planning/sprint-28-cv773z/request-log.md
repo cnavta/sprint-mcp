@@ -78,3 +78,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-009 – MCP tools
 - `src/tools/backlog-tools.ts`, registered in `src/index.ts`. 3 tests; full suite 771 passed / 1 skipped.
+
+#### BL-010 – start-sprint creates the backlog
+- `src/tools/start-sprint.ts` (step 6.2, non-fatal). start-sprint tests 40/40.

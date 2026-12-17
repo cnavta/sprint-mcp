@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:23:16Z'
+  updated_at: '2026-12-17T19:24:10Z'
   status_values:
     - todo
     - in-progress
@@ -444,7 +444,7 @@ items:
   - id: BL-010
     title: start-sprint creates a backlog skeleton (D3)
     priority: P2
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -455,8 +455,8 @@ items:
         start-sprint writes planning/<id>/backlog.yaml with meta, sprint (id, goal, status) and an empty items list,
         using the repository config
       - start-sprint output mentions the backlog; existing start-sprint tests pass; a new test covers the skeleton
-    evidence: []
-    updated_at: '2026-12-17T19:23:16Z'
+    evidence: ["src/tools/start-sprint.ts step 6.2: initBacklogText with the repository backlog config (file name from config), sprint status planning; failure is non-fatal and reported in the result; result lists the backlog and next step mentions backlog-write add", start-sprint.test.ts +2 tests (skeleton passes checkBacklog; invalid config still starts the sprint); 40/40]
+    updated_at: '2026-12-17T19:24:10Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -473,10 +473,15 @@ items:
         to: in-progress
         reason: BL-005 done
         turn_id: REQ-004
+      - at: 2026-12-17T19:24:10Z
+        from: in-progress
+        to: done
+        reason: start-sprint creates the backlog skeleton
+        turn_id: REQ-004
   - id: BL-011
     title: Status tools keep sprint.status in step and warn about open items (D4)
     priority: P2
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -490,7 +495,7 @@ items:
       - At verifying and complete they list open items as a warning and never refuse
       - No change in behavior when the sprint has no backlog; tests for both cases
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:24:10Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -501,6 +506,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:24:10Z
+        from: todo
+        to: in-progress
+        reason: BL-005 done
         turn_id: REQ-004
   - id: BL-012
     title: Docs, architecture.yaml and CLAUDE.md

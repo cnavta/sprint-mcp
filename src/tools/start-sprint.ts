@@ -11,6 +11,10 @@ import { stringify as stringifyYaml } from 'yaml';
 import { parse as parseYaml } from 'yaml';
 import { logger } from '../common/logger.js';
 import { ensureDir, writeFile, fileExists, readFile } from '../common/file-utils.js';
+import { loadBacklogConfigSection } from '../common/sprint-config.js';
+import { resolveBacklogConfig } from '../backlog/config.js';
+import { createBacklogFile } from '../backlog/document.js';
+import { initBacklogText } from '../backlog/operations.js';
 import { getPlanningDir } from '../common/project-config.js';
 import {
   formatProtocolCitationsSection,
@@ -183,6 +187,8 @@ type SprintReservation =
       base: SprintBase;
       otherActive: SprintIndexEntry[];
       limit: number;
+      /** Where the backlog skeleton is, or why it wasn't created */
+      backlogNote: string;
     };
 
 /**
@@ -412,6 +418,21 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
   await writeFile(join(sprintDir, 'request-log.md'), requestLogContent);
 
+  // Step 6.2: Create the empty backlog skeleton (sprint-28-cv773z BL-010; non-fatal)
+  let backlogNote = '';
+  try {
+    const section = await loadBacklogConfigSection();
+    const config = resolveBacklogConfig(section);
+    const text = initBacklogText(config, { sprintId, goal: sprintArgs.goal, status: manifest.status });
+    await createBacklogFile(join(sprintDir, config.file), text);
+    backlogNote = `- Backlog: .worktrees/${sprintId}/planning/${sprintId}/${config.file} (empty; add items with \`backlog-write\` or \`npm run backlog -- add\`)`;
+    logger.info(`Created backlog skeleton: ${join(sprintDir, config.file)}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    backlogNote = `- ⚠️  Backlog skeleton not created (${message}); create it with \`backlog-write\` operation init`;
+    logger.error(`Could not create backlog skeleton for ${sprintId}: ${message}`);
+  }
+
   // Step 7: Add sprint to index (non-fatal: the index is a regenerable cache)
   try {
     const indexEntry: SprintIndexEntry = {
@@ -444,6 +465,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
     base,
     otherActive: active,
     limit,
+    backlogNote,
   };
 }
 
@@ -557,6 +579,7 @@ export async function startSprintTool(
     base,
     otherActive,
     limit,
+    backlogNote,
   } = reservation;
 
   // Step 6.5: Execute post-worktree-create hook (if present)
@@ -665,12 +688,13 @@ ${formatOtherFootprints(otherActive)}
 - Planning directory: .worktrees/${sprintId}/planning/${sprintId}/
 - Manifest: .worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml
 - Request log: .worktrees/${sprintId}/planning/${sprintId}/request-log.md
+${backlogNote}
 
 **Next Steps**:
 1. ⚠️  **IMPORTANT**: Change to sprint worktree: \`cd .worktrees/${sprintId}/\`
 2. ${setupStepPrefix}
 3. Verify branch: \`git branch --show-current\` (should show: ${branchName})
-4. Create implementation-plan.md in \`planning/${sprintId}/\` (relative to worktree)
+4. Create implementation-plan.md in \`planning/${sprintId}/\` (relative to worktree) and fill the backlog (\`backlog-write\` add)
 5. Get user approval for the plan before implementing
 6. Update sprint status to 'in-progress' when ready
 
