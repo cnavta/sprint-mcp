@@ -88,3 +88,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 #### BL-012 – Docs
 - `documentation/reference/backlog-tooling.md`; `architecture.yaml` (protocol file; no other active sprint), `CLAUDE.md`, `README.md`.
 - Legacy profile tried read-write on a scratch copy of BitBratPlatform `planning/archive/2026/sprint-372-unified-bit-deploy/backlog.yaml` (copied to the session scratchpad; BitBratPlatform unchanged). Sprint 379's backlog was rejected with `89:32 … value starts with a backtick` (correct: invalid YAML).
+
+#### BL-013 – Protocol paragraph and recompression (D6)
+- `AGENTS-uncompressed.md` §2.3.1 'Backlog tooling'. `npm run compress:all` (key exported by the human; presence checked by length only, value never printed): validation PASS 53/53; `compress:check` up to date. `AGENTS.md` recompressed in full (237+/250−).

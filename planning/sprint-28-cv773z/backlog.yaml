@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:28:28Z'
+  updated_at: '2026-12-17T19:32:19Z'
   status_values:
     - todo
     - in-progress
@@ -560,7 +560,7 @@ items:
   - id: BL-013
     title: Protocol paragraph in §2.3.1 and AGENTS.md recompression (D6)
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -573,8 +573,8 @@ items:
       - >-
         AGENTS.md recompressed with npm run compress:all using the key exported in the human shell (never written
         anywhere); compress:check passes
-    evidence: []
-    updated_at: '2026-12-17T19:28:28Z'
+    evidence: [AGENTS-uncompressed.md §2.3.1 'Backlog tooling' subsection (use the tooling; force only on human direction; configuration; hand edits only when tooling cannot), "npm run compress:all with the key exported in the human's shell (checked by length only): 33.4% reduction, validation PASS 53/53 semantic + structural; compress:check up to date; config/agents-source.sha256 updated", Compressed paragraph omits the start-sprint/status-sync and configuration sentences but links documentation/reference/backlog-tooling.md (noted in verification report)]
+    updated_at: '2026-12-17T19:32:19Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -591,10 +591,15 @@ items:
         to: in-progress
         reason: BL-012 done
         turn_id: REQ-004
+      - at: 2026-12-17T19:32:19Z
+        from: in-progress
+        to: done
+        reason: §2.3.1 tooling paragraph added and AGENTS.md recompressed
+        turn_id: REQ-004
   - id: BL-014
     title: Changelog fragment and quickstart for sprint 29
     priority: P2
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -604,7 +609,7 @@ items:
       - changelog.d/sprint-28-cv773z.md lists the additions
       - planning/sprint-28-cv773z/next-sprints-quickstart.md; every quoted message exists in src
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:32:19Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -615,6 +620,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:32:19Z
+        from: todo
+        to: in-progress
+        reason: Docs done
         turn_id: REQ-004
   - id: BL-015
     title: Validation, verification, retro, key learnings, handoff
