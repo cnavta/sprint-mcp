@@ -94,3 +94,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-014 – Changelog and quickstart
 - `changelog.d/sprint-28-cv773z.md`, `planning/sprint-28-cv773z/next-sprints-quickstart.md`; reference doc message text corrected to match the code.
+
+### REQ-004 – BL-015 Validation and handoff
+- `validate_deliverable.sh` (exit 0: npm ci, build, 778 passed / 1 skipped, compress:check, backlog checks, CLI run, parse-error check, MCP registration, docs, hot files). `verification-report.md`, `retro.md`, `key-learnings.md`.
+- `git fetch origin`: origin/main still 022eb50 (0 behind); no rebase needed.
