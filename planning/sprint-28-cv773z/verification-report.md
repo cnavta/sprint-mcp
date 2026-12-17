@@ -63,4 +63,7 @@ Tests went from 667 at sprint start to 778. The skipped test is the optional loc
 
 ## Completion
 
-- Pending the human's review. No PR opened (not assigned, S14).
+- Human declared "Sprint complete" for sprint-28-cv773z on 2026-12-17 (REQ-005).
+- `origin/main` unchanged at 022eb50 at completion; no rebase. The validation result (exit 0, 778 passed / 1 skipped) applies to the final code; later commits change planning documents only.
+- No PR opened (not assigned, S14); the human accepted closure without one (S13). The branch is pushed for the human to merge.
+- After merge: rebuild the MCP server in the main checkout (`npm ci && npm run build`) and restart so `backlog-read` / `backlog-write` load; then `regenerate-sprint-index` and `cleanup-sprint`.

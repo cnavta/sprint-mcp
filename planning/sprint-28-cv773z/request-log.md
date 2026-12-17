@@ -99,3 +99,17 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `validate_deliverable.sh` (exit 0: npm ci, build, 778 passed / 1 skipped, compress:check, backlog checks, CLI run, parse-error check, MCP registration, docs, hot files). `verification-report.md`, `retro.md`, `key-learnings.md`.
 - `git fetch origin`: origin/main still 022eb50 (0 behind); no rebase needed.
 - Pushed at 91994ca; `update-sprint-status` → verifying (index validation passed). The running MCP server predates this sprint, so the backlog's `sprint.status` was set with `npm run backlog -- sprint-status verifying`. BL-015 done. Manifest `publication` recorded.
+
+---
+
+## REQ-005 – Sprint complete
+**Timestamp**: 2026-12-17
+**Prompt**: "Sprint complete, please finalize documents and complete the sprint, then commit and push all changes"
+**Interpretation**: Human declares sprint-28-cv773z complete (S2, S6) and accepts closure without a PR (S13; none assigned, S14). Finalize the verification report, complete with `complete-sprint` (normal), sync the backlog's sprint status, commit and push.
+
+**Actions**:
+- `git fetch origin`: origin/main still 022eb50 (0 behind); no PR exists for the branch.
+- Verification report Completion section finalized.
+- `complete-sprint` (normal mode) on sprint-28-cv773z.
+- `npm run backlog -- sprint-status complete` (the running MCP server predates the status sync).
+- Commit and push of the sprint branch.
