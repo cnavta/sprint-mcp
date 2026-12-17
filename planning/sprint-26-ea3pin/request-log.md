@@ -151,3 +151,4 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `git fetch origin`: origin/main = ac7f0f0 = baseCommit, branch 0 behind → no rebase needed; validation result above stands.
 - verification-report.md, retro.md (OBS-001..006, PART-001..002, FOLLOW-001..005), key-learnings.md (LEARN-001..004) written per §2.9.1.
 - update-sprint-status (sprint-mcp-local, sprintId + cwd) → status verifying.
+- `git push -u origin feature/sprint-26-ea3pin-concurrent-sprints-phase-2` → new remote branch; handoff head d89ed12 at 2026-12-17T14:56:16Z. Recorded in sprint-manifest.yaml `publication`. No PR opened (not assigned, S14). BL-021 done.

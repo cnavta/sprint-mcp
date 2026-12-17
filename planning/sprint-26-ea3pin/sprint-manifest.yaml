@@ -1,13 +1,23 @@
 id: sprint-26-ea3pin
 title: Concurrent Sprints Phase 2
-goal: "Continue sprint 25's concurrent-sprints work: close the remaining Phase 1
-  gaps and deliver the prioritized follow-ups from next-sprints-quickstart.md
-  (cancel support, archive/cleanup guards, overlap detection, compression check,
-  and related hygiene)."
+goal: >-
+  Continue sprint 25's concurrent-sprints work: close the remaining Phase 1 gaps
+  and deliver the prioritized follow-ups from next-sprints-quickstart.md (cancel
+  support, archive/cleanup guards, overlap detection, compression check, and
+  related hygiene).
 owner: christophernavta
-createdAt: 2026-12-17T14:02:20.355Z
+createdAt: '2026-12-17T14:02:20.355Z'
 status: verifying
 baseCommit: ac7f0f02c0c9b28993c7d5933f80ff08c9e4aa0f
 links:
   branch: feature/sprint-26-ea3pin-concurrent-sprints-phase-2
 notes: Sprint initialized via MCP start-sprint tool
+publication:
+  method: manual
+  branchPushedAt: '2026-12-17T14:56:16Z'
+  notes: >-
+    Completion handoff push (git push -u origin). Handoff head
+    d89ed12ad1d81dc83a5de385f04b1d245508bc26; base unchanged (origin/main =
+    baseCommit ac7f0f0, rebase not needed). validate_deliverable.sh exit 0
+    (620/620). CI workflow runs on the pushed branch only via pull_request or
+    push to main. No PR assigned to the LLM (S14).

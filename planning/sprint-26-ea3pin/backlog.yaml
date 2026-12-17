@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:53:18Z'
+  updated_at: '2026-12-17T14:56:26Z'
   status_values:
     - todo
     - in-progress
@@ -905,7 +905,7 @@ items:
   - id: BL-021
     title: Validation and completion handoff
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -925,8 +925,14 @@ items:
       - 'validate_deliverable.sh: install, build, test, compress:check, repo checks; exits non-zero on failure'
       - verification-report.md, retro.md, key-learnings.md per 2.9.1
       - Rebased onto origin/main, re-validated, pushed; push recorded in manifest
-    evidence: []
-    updated_at: '2026-12-17T14:53:18Z'
+    evidence:
+      - >-
+        validate_deliverable.sh exit 0 (620/620, compress:check, repo checks); verification-report.md, retro.md,
+        key-learnings.md per 2.9.1
+      - >-
+        origin/main = baseCommit (no rebase); pushed feature/sprint-26-ea3pin-concurrent-sprints-phase-2 at d89ed12
+        (2026-12-17T14:56:16Z); recorded in manifest publication
+    updated_at: '2026-12-17T14:56:26Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -942,4 +948,9 @@ items:
         from: todo
         to: in-progress
         reason: Validation, verification, retro, handoff
+        turn_id: REQ-005
+      - at: '2026-12-17T14:56:26Z'
+        from: in-progress
+        to: done
+        reason: Validated, verified, pushed
         turn_id: REQ-005
