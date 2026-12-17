@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:41:03Z'
+  updated_at: '2026-12-17T17:42:42Z'
   status_values:
     - todo
     - in-progress
@@ -536,7 +536,7 @@ items:
   - id: BL-012
     title: Overlap acknowledgement at planning -> in-progress (D5)
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -548,8 +548,16 @@ items:
       - The refusal lists the overlapping sprints, shared files and what to add to the plan
       - 'No overlap, or overlap named in the section: transition allowed'
       - Integration test with two sprints in a temp repo
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        New src/common/overlap-acknowledgement.ts (concurrentSprintsSection, findMissingAcknowledgements,
+        checkOverlapAcknowledgement, formatMissingAcknowledgements); update-sprint-status planning -> in-progress uses a
+        fresh read-only index and the manifest's touches/baseCommit, refuses with the sprints and hot files to name
+      - >-
+        Tests: overlap-acknowledgement unit (5) and integration (3): no plan / sprint named but hot file missing ->
+        refused with exact additions; fully named -> allowed; no overlap -> allowed; other transitions not gated. npm
+        test 44 suites 656/656
+    updated_at: '2026-12-17T17:42:42Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -560,6 +568,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:41:08Z'
+        from: todo
+        to: in-progress
+        reason: Overlap acknowledgement
+        turn_id: REQ-003
+      - at: '2026-12-17T17:42:42Z'
+        from: in-progress
+        to: done
+        reason: Overlap acknowledgement enforced at planning -> in-progress
         turn_id: REQ-003
   - id: BL-013
     title: Protocol text, architecture.yaml and CLAUDE.md for dependencies, acknowledgement, archive commit, npm ci

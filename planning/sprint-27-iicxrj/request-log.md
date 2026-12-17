@@ -106,3 +106,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - update-sprint-status: refuses a move into a handoff status while dependencies are unmet, naming each and what to do; `complete` with `completionMode: forced` is exempt (human override).
 - complete-sprint: normal mode refuses after the artifact checks; forced mode completes and lists the unmet dependencies under "Completed with unmet dependencies (forced)".
 - Test: stacked-sprints.test.ts "handoff gate (BL-010)" (3). Full suite: 42 suites, 648/648; existing tests unchanged.
+
+### REQ-003 / BL-012 – Overlap acknowledgement (D5)
+- New src/common/overlap-acknowledgement.ts: reads the plan's "Concurrent Sprints" section (any heading level, up to the next heading of the same or higher level); every overlapping active sprint ID and every shared hot file must appear in it.
+- update-sprint-status: on planning → in-progress, builds a fresh read-only index, uses the manifest's own touches and baseCommit for this sprint, and refuses with the exact sprint IDs and hot files to add (or says the plan or section is missing). Other transitions are not gated.
+- Tests: src/common/__tests__/overlap-acknowledgement.test.ts (5), src/__tests__/integration/overlap-acknowledgement.test.ts (3). npm test 44 suites, 656/656.
+- Order: P3 items BL-016 and BL-011 are done next, before the protocol text (BL-013), so the protocol and AGENTS.md are written and recompressed once.

@@ -10,7 +10,9 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { logger } from '../common/logger.js';
 import { getProjectRoot } from '../common/project-config.js';
 import { readFile, writeFile, fileExists } from '../common/file-utils.js';
-import { loadSprintIndex, updateSprintInIndex } from '../common/sprint-index-manager.js';
+import { buildSprintIndex, loadSprintIndex, updateSprintInIndex } from '../common/sprint-index-manager.js';
+import { checkOverlapAcknowledgement, formatMissingAcknowledgements } from '../common/overlap-acknowledgement.js';
+import type { SprintIndexEntry } from '../types/sprint-index.js';
 import {
   HANDOFF_STATUSES,
   assessHandoffDependencies,
@@ -247,6 +249,28 @@ export async function updateSprintStatusTool(
       if (deps && deps.unmet.length > 0) {
         return {
           content: [{ type: 'text', text: formatUnmetDependencies(deps, `move to ${updates.status}`) }],
+          isError: true,
+        };
+      }
+    }
+
+    // Overlap acknowledgement (BL-012, D5): before implementation starts, the
+    // plan must name every active sprint this one overlaps with
+    if (updates.status === 'in-progress' && currentStatus === 'planning') {
+      const { index } = await buildSprintIndex();
+      const fromIndex = index.sprints.find((s) => s.id === sprintId);
+      const self = {
+        ...(fromIndex ?? {}),
+        id: sprintId,
+        status: currentStatus,
+        branch: fromIndex?.branch ?? manifest.links?.branch ?? '',
+        baseCommit: manifest.baseCommit,
+        touches: manifest.touches,
+      } as SprintIndexEntry;
+      const check = checkOverlapAcknowledgement(self, index, manifestPath);
+      if (check.missing.length > 0) {
+        return {
+          content: [{ type: 'text', text: formatMissingAcknowledgements(sprintId, check) }],
           isError: true,
         };
       }
