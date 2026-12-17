@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: 2026-12-17T19:03:13Z
+  updated_at: '2026-12-17T19:07:42Z'
   status_values:
     - todo
     - in-progress
@@ -13,18 +13,18 @@ meta:
     - pending
     - approved
   priority_meaning:
-    P0: "Must ship: the core library, rules and write operations"
-    P1: "Should ship: reads, interfaces, docs, protocol, handoff"
-    P2: "Planned: integration conveniences; can slip"
+    P0: 'Must ship: the core library, rules and write operations'
+    P1: 'Should ship: reads, interfaces, docs, protocol, handoff'
+    P2: 'Planned: integration conveniences; can slip'
     P3: Stretch
 sprint:
   id: sprint-28-cv773z
   goal: Create simple, basic backlog management tooling to aid an agent during sprint planning and execution.
-  status: planning
+  status: in-progress
   wip_limit: 1
   design: planning/sprint-28-cv773z/backlog-tooling-design.md
   decisions:
-    D1: "Config in sprint-config.yaml backlog: section; profiles via meta.profile (approved)"
+    D1: 'Config in sprint-config.yaml backlog: section; profiles via meta.profile (approved)'
     D2: MCP tools backlog-read and backlog-write plus CLI (approved)
     D3: start-sprint creates an empty backlog skeleton (approved)
     D4: Handoff warns about open items, never blocks (approved)
@@ -33,155 +33,216 @@ sprint:
     D7: v1 supports one item list per backlog (approved)
 items:
   - id: BL-001
-    title: "Backlog config: defaults, sprint-config backlog section, profiles"
+    title: 'Backlog config: defaults, sprint-config backlog section, profiles'
     priority: P0
-    status: todo
-    approval: pending
+    status: done
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
     acceptance:
       - src/backlog/config.ts resolves defaults equal to the §2.3.1 shape, statuses, priorities and rules
-      - "A backlog: section in planning/sprint-config.yaml overrides defaults; backlog.profiles.<name> selected by
-        meta.profile or --profile"
+      - >-
+        A backlog: section in planning/sprint-config.yaml overrides defaults; backlog.profiles.<name> selected by
+        meta.profile or --profile
       - Roles mapped to null are off; itemsPath accepts a list of candidates (first present wins)
       - Invalid config fails with the key path and expected type; missing section means defaults
       - Unit tests cover defaults, override, profile selection, null roles and invalid config
-    evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    evidence:
+      - >-
+        src/backlog/config.ts: DEFAULT_BACKLOG_CONFIG (§2.3.1), resolveBacklogConfig(section, profile) with key-path
+        BacklogConfigError, null roles, itemsPath candidates, statusAliases, strictContract auto-off when the layout
+        changes
+      - >-
+        src/common/sprint-config.ts loadBacklogConfigSection(); tests: src/backlog/__tests__/config.test.ts (15),
+        sprint-config.test.ts (+2)
+    updated_at: '2026-12-17T19:07:42Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: in-progress
+        reason: Plan approved; no dependencies
+        turn_id: REQ-004
+      - at: '2026-12-17T19:07:42Z'
+        from: in-progress
+        to: done
+        reason: Config module and loader implemented and tested
+        turn_id: REQ-004
   - id: BL-002
-    title: "Backlog document: load, locate items, edit nodes, safe save"
+    title: 'Backlog document: load, locate items, edit nodes, safe save'
     priority: P0
-    status: todo
-    approval: pending
+    status: in-progress
+    approval: approved
     owner: llm
     dependencies:
       - BL-001
     blocked_reason: null
     acceptance:
       - src/backlog/document.ts loads with the yaml Document API and locates the item list via the config
-      - 'Parse errors are returned with line, column and a likely cause (unquoted ": ", backtick, @, extra ---,
-        duplicate key); nothing is written'
-      - Saves are atomic (temp file + rename) and re-parse the result; item IDs are unchanged except for the intended
+      - >-
+        Parse errors are returned with line, column and a likely cause (unquoted ": ", backtick, @, extra ---, duplicate
+        key); nothing is written
+      - >-
+        Saves are atomic (temp file + rename) and re-parse the result; item IDs are unchanged except for the intended
         edit
       - Save refuses when the file hash changed since load (concurrent edit)
       - Unit tests cover each failure mode
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:07:42Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:07:42Z'
+        from: todo
+        to: in-progress
+        reason: BL-001 done
+        turn_id: REQ-004
   - id: BL-003
     title: Round-trip fixtures prove comments and formatting survive
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-002
     blocked_reason: null
     acceptance:
-      - "Synthetic fixtures for each observed layout: §2.3.1 items, tasks/deps/log, backlog list, comment-heavy headers
-        and section dividers, block scalars, flow sequences"
+      - >-
+        Synthetic fixtures for each observed layout: §2.3.1 items, tasks/deps/log, backlog list, comment-heavy headers
+        and section dividers, block scalars, flow sequences
       - A no-op load/save is byte-identical on every fixture
       - Each edit operation changes only the lines of the edited item and the meta timestamp
       - Optional read-only corpus test runs when BACKLOG_CORPUS is set; skipped in CI
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-004
-    title: "Rules: transition and check rules with configurable severity"
+    title: 'Rules: transition and check rules with configurable severity'
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-001
     blocked_reason: null
     acceptance:
-      - "src/backlog/rules.ts implements transition rules: reason, turn, approval, dependencies done (including
-        sprint-<id>:BL-<n>), WIP limit, block reason, evidence on done, defer/cancel"
-      - "Check rules: unknown status, priority or dependency; dependency cycles; duplicate IDs; missing required roles"
+      - >-
+        src/backlog/rules.ts implements transition rules: reason, turn, approval, dependencies done (including
+        sprint-<id>:BL-<n>), WIP limit, block reason, evidence on done, defer/cancel
+      - 'Check rules: unknown status, priority or dependency; dependency cycles; duplicate IDs; missing required roles'
       - Each rule honours error | warn | off from config; --force turns errors into warnings and is recorded in history
       - Unit tests per rule and severity
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-005
     title: Write operations with automatic bookkeeping
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-002
       - BL-004
     blocked_reason: null
     acceptance:
-      - Operations init, add (generated or explicit ID, --after), set (roles and project fields, list append/remove),
+      - >-
+        Operations init, add (generated or explicit ID, --after), set (roles and project fields, list append/remove),
         move, evidence, approve, sprint-status
-      - Every change sets item updatedAt and meta updated_at; transitions and material revisions append a history entry
+      - >-
+        Every change sets item updatedAt and meta updated_at; transitions and material revisions append a history entry
         from the configured template
       - Fields whose roles are off are never written; unknown fields are preserved
       - Unit tests for every operation under the default config and a legacy-style profile
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-006
-    title: "Read operations: show, list, next, summary"
+    title: 'Read operations: show, list, next, summary'
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-002
       - BL-004
     blocked_reason: null
     acceptance:
-      - show returns one item; list filters by status, priority, owner and text, sorted by priority then file order, one
+      - >-
+        show returns one item; list filters by status, priority, owner and text, sorted by priority then file order, one
         line per item
       - next lists startable items (approved, dependencies done, WIP allows) and why the others are not startable
-      - summary gives counts by status and priority, blocked items with reasons, open items and items without history,
+      - >-
+        summary gives counts by status and priority, blocked items with reasons, open items and items without history,
         in Markdown for the verification report
       - Status aliases apply to reads only and are reported as warnings by check
       - Unit tests for each operation
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-007
     title: backlog:check moved onto the configurable rules
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-004
@@ -191,18 +252,23 @@ items:
       - backlog:check output for sprint-26-ea3pin and sprint-27-iicxrj backlogs is identical before and after
       - Non-default profiles are checked by their config; parse errors are reported with location
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-008
-    title: "CLI: npm run backlog -- <op>"
+    title: 'CLI: npm run backlog -- <op>'
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-005
@@ -211,23 +277,28 @@ items:
     blocked_reason: null
     acceptance:
       - npm run backlog -- <op> [args] exposes every operation; target is a sprint ID, a path, or the current worktree
-      - "Flags: --profile, --force, --json (read operations); exit code non-zero on refused changes and check errors"
+      - 'Flags: --profile, --force, --json (read operations); exit code non-zero on refused changes and check errors'
       - npm run backlog:check remains and behaves as before
       - CLI integration tests against temp copies
       - From this item on, this sprint backlog is changed only through the tool
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-009
     title: MCP tools backlog-read and backlog-write
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-005
@@ -235,113 +306,144 @@ items:
       - BL-007
     blocked_reason: null
     acceptance:
-      - backlog-read (show, list, next, summary, check) and backlog-write (init, add, set, move, evidence, approve,
+      - >-
+        backlog-read (show, list, next, summary, check) and backlog-write (init, add, set, move, evidence, approve,
         sprint-status) registered in src/index.ts
       - Sprint resolved from sprintId or cwd as other tools do; responses are short text
       - Integration tests run the handlers against temp repositories
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-010
     title: start-sprint creates a backlog skeleton (D3)
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-005
     blocked_reason: null
     acceptance:
-      - start-sprint writes planning/<id>/backlog.yaml with meta, sprint (id, goal, status) and an empty items list,
+      - >-
+        start-sprint writes planning/<id>/backlog.yaml with meta, sprint (id, goal, status) and an empty items list,
         using the repository config
       - start-sprint output mentions the backlog; existing start-sprint tests pass; a new test covers the skeleton
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-011
     title: Status tools keep sprint.status in step and warn about open items (D4)
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-005
       - BL-006
     blocked_reason: null
     acceptance:
-      - update-sprint-status and complete-sprint set sprint.status in the backlog when the backlog exists and has the
+      - >-
+        update-sprint-status and complete-sprint set sprint.status in the backlog when the backlog exists and has the
         role
       - At verifying and complete they list open items as a warning and never refuse
       - No change in behavior when the sprint has no backlog; tests for both cases
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-012
     title: Docs, architecture.yaml and CLAUDE.md
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-008
       - BL-009
     blocked_reason: null
     acceptance:
-      - "documentation/reference/backlog-tooling.md: roles, every config key with its default, operations with examples,
-        the bitbrat-legacy profile (D5)"
+      - >-
+        documentation/reference/backlog-tooling.md: roles, every config key with its default, operations with examples,
+        the bitbrat-legacy profile (D5)
       - Linked from the documentation index and the developer guide
-      - "architecture.yaml: backlog-read and backlog-write tool entries, backlog config section; YAML parses"
-      - "CLAUDE.md: one bullet on the backlog tool"
+      - 'architecture.yaml: backlog-read and backlog-write tool entries, backlog config section; YAML parses'
+      - 'CLAUDE.md: one bullet on the backlog tool'
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-013
     title: Protocol paragraph in §2.3.1 and AGENTS.md recompression (D6)
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-012
     blocked_reason: null
     acceptance:
-      - "AGENTS-uncompressed.md §2.3.1 adds: use the backlog tool for changes; hand edits remain allowed but must keep
-        the file valid (backlog check)"
-      - AGENTS.md recompressed with npm run compress:all using the key exported in the human shell (never written
+      - >-
+        AGENTS-uncompressed.md §2.3.1 adds: use the backlog tool for changes; hand edits remain allowed but must keep
+        the file valid (backlog check)
+      - >-
+        AGENTS.md recompressed with npm run compress:all using the key exported in the human shell (never written
         anywhere); compress:check passes
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-014
     title: Changelog fragment and quickstart for sprint 29
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-012
@@ -350,18 +452,23 @@ items:
       - changelog.d/sprint-28-cv773z.md lists the additions
       - planning/sprint-28-cv773z/next-sprints-quickstart.md; every quoted message exists in src
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004
   - id: BL-015
     title: Validation, verification, retro, key learnings, handoff
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-008
@@ -373,16 +480,23 @@ items:
       - BL-014
     blocked_reason: null
     acceptance:
-      - validate_deliverable.sh passes (npm ci, build, tests, compress:check, backlog:check, fixture round-trip, YAML
+      - >-
+        validate_deliverable.sh passes (npm ci, build, tests, compress:check, backlog:check, fixture round-trip, YAML
         checks, no key in diff)
       - verification-report.md, retro.md, key-learnings.md written
-      - Branch rebased onto origin/main, re-validated, pushed; push recorded in the manifest; status verifying; no PR
+      - >-
+        Branch rebased onto origin/main, re-validated, pushed; push recorded in the manifest; status verifying; no PR
         unless assigned
     evidence: []
-    updated_at: 2026-12-17T19:03:13Z
+    updated_at: '2026-12-17T19:04:00Z'
     history:
-      - at: 2026-12-17T19:03:13Z
+      - at: '2026-12-17T19:03:13Z'
         from: null
         to: todo
         reason: Created in the implementation plan from the approved design (D1-D7)
         turn_id: REQ-003
+      - at: '2026-12-17T19:04:00Z'
+        from: todo
+        to: todo
+        reason: Human approved the implementation plan
+        turn_id: REQ-004

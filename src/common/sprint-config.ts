@@ -69,3 +69,24 @@ export async function loadSprintConfig(): Promise<SprintConfig> {
 
   return config;
 }
+
+/**
+ * Raw `backlog:` section of sprint-config.yaml (sprint-28-cv773z BL-001)
+ *
+ * Returned unvalidated: the backlog tool resolves and validates it with
+ * resolveBacklogConfig() and reports problems by key path. A missing file or
+ * section gives undefined (defaults apply).
+ *
+ * @throws Error when the file exists but is not valid YAML
+ */
+export async function loadBacklogConfigSection(): Promise<unknown> {
+  const configPath = getSprintConfigPath();
+  if (!(await fileExists(configPath))) return undefined;
+  let raw: unknown;
+  try {
+    raw = parseYaml(await readFile(configPath));
+  } catch (error) {
+    throw new Error(`${configPath} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return (raw as { backlog?: unknown } | null)?.backlog;
+}

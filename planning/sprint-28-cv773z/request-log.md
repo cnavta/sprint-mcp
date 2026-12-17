@@ -42,3 +42,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Wrote `backlog.yaml`: 15 items (BL-001…BL-015), all `todo` with `approval: pending` until the plan is approved; generated with the `yaml` serializer; `npm run backlog:check` passes.
 - Manifest: `touches` added.
 - Status: planning; waiting for plan approval before any code (§2.3 gate).
+
+### REQ-004 – "Plan approved, begin implementation and keep the backlog up to date"
+- Backlog: all 15 items approved (history REQ-004); sprint status in-progress (backlog and, via `update-sprint-status`, manifest and index; overlap check passed, no other active sprints).
+- Until BL-008 exists the backlog is updated with the sprint 27 scratch helper; from BL-008 on, with the new tool.
+- Finding before BL-002: re-serializing whole documents with the `yaml` library changed 73 of 184 parseable real backlogs (inline-comment spacing, flow padding `[a]`→`[ a ]`, multi-line plain scalars). Design adjustment, within the approved design (§4.4 "edit, don't regenerate"): edits are spliced into the original text at field level, so untouched bytes never change; every write is re-parsed and compared with the intended result.
+
+#### BL-001 – Config
+- `src/backlog/config.ts`; `loadBacklogConfigSection()` in `src/common/sprint-config.ts`; tests (config 15, sprint-config +2).
