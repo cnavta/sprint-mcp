@@ -405,7 +405,7 @@ async function isArchiveEnabled(): Promise<boolean> {
  * Scans in priority order:
  * 1. Worktrees: .worktrees/sprint-N/planning/sprint-N/ (active sprints, unified model)
  * 2. Archive enabled:
- *    - planning/active/ (completed sprints awaiting archival)
+ *    - planning/active/ (legacy: completed sprints awaiting archival)
  *    - planning/archive/{year}/ (archived sprints)
  *    - planning/ root (legacy sprints not yet migrated)
  * 3. Flat structure:
@@ -613,6 +613,9 @@ export function collectBranchOnlyCandidates(knownIds: Set<string>): IndexCandida
         if (extra.completionMode) entry.completionMode = extra.completionMode as SprintIndexEntry['completionMode'];
         if (manifest.links?.pr) entry.pr = manifest.links.pr;
         if (manifest.baseCommit) entry.baseCommit = manifest.baseCommit;
+        if (manifest.cancelledAt) entry.cancelledAt = manifest.cancelledAt;
+        if (manifest.cancellationReason) entry.cancellationReason = manifest.cancellationReason;
+        if (manifest.touches !== undefined) entry.touches = manifest.touches;
         logger.info(`Found branch-only sprint ${sprintId} on ${ref}`);
         result.push({ entry, fromWorktree: false });
         break;
@@ -780,6 +783,15 @@ export async function buildSprintIndex(
         if (manifest.baseCommit) {
           entry.baseCommit = manifest.baseCommit;
         }
+        if (manifest.cancelledAt) {
+          entry.cancelledAt = manifest.cancelledAt;
+        }
+        if (manifest.cancellationReason) {
+          entry.cancellationReason = manifest.cancellationReason;
+        }
+        if (manifest.touches !== undefined) {
+          entry.touches = manifest.touches;
+        }
         if (worktreeExists) {
           entry.worktreePath = worktreePath;
         }
@@ -850,6 +862,7 @@ function computeStatistics(entries: SprintIndexEntry[]): SprintStatistics {
       verifying: 0,
       published: 0,
       complete: 0,
+      cancelled: 0,
     },
     byCompletionMode: {
       normal: 0,

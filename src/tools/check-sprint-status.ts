@@ -12,6 +12,8 @@ import { getConfigSummary } from '../common/project-config.js';
 import { buildSprintIndex } from '../common/sprint-index-manager.js';
 import { loadSprintConfig } from '../common/sprint-config.js';
 import { isActiveStatus } from '../common/sprint-status.js';
+import { detectSprintOverlaps, formatOverlaps } from '../common/sprint-overlap.js';
+import { resolveMainRef, assessSprintWorktree, type SprintWorktreeAssessment } from '../common/sprint-merge-status.js';
 import {
   formatProtocolCitationsSection,
   type ProtocolCitation,
@@ -24,6 +26,38 @@ interface CheckSprintStatusResult {
     text: string;
   }>;
   isError?: boolean;
+}
+
+/**
+ * One line per worktree of a finished or unknown sprint, with what to do
+ *
+ * Only worktrees that pass every cleanup check are suggested for cleanup.
+ */
+function formatFinishedWorktrees(assessments: SprintWorktreeAssessment[], mainRef: string | null): string {
+  let text = `\n🧹 Worktrees of finished or unknown sprints (${assessments.length})${mainRef ? `, merge state as of last fetch of ${mainRef}` : ''}:\n`;
+  for (const a of assessments) {
+    let verdict: string;
+    if (a.removable) {
+      verdict =
+        a.disposition === 'cancelled'
+          ? 'cancelled — safe to remove with cleanup-sprint'
+          : 'merged into main — safe to remove with cleanup-sprint';
+    } else if (a.disposition === 'complete-unmerged') {
+      verdict = 'complete, not merged — keep until its PR merges';
+    } else if (a.disposition === 'unknown') {
+      verdict = 'not in the sprint index — inspect before removing';
+    } else {
+      verdict = `${a.disposition === 'cancelled' ? 'cancelled' : 'merged'}, but the worktree holds work — keep until resolved`;
+    }
+    text += `  - ${a.sprintId}: ${verdict}\n`;
+    text += `    ${a.worktreePath}\n`;
+    if (!a.removable && a.disposition !== 'unknown') {
+      for (const reason of a.reasons) {
+        text += `    • ${reason}\n`;
+      }
+    }
+  }
+  return text;
 }
 
 /**
@@ -76,20 +110,20 @@ export async function checkSprintStatusTool(
   const activeSprints = index.sprints.filter((s) => isActiveStatus(s.status));
   const completedSprints = index.sprints.filter((s) => !isActiveStatus(s.status));
 
-  // Get all worktrees and identify sprint worktrees
+  // Get all worktrees and classify those whose sprint is finished or unknown
+  // (merged / cancelled / complete-not-merged / unknown), BL-006
   const allWorktrees = listWorktrees();
   const activeSprintIds = new Set(activeSprints.map((s) => s.id));
-  const completedSprintIds = new Set(completedSprints.map((s) => s.id));
-
-  // Identify orphaned worktrees (sprint is complete/cancelled, or unknown)
-  const orphanedWorktrees = allWorktrees.filter((wt) => {
+  const finishedWorktrees: SprintWorktreeAssessment[] = [];
+  const mainRef = resolveMainRef();
+  for (const wt of allWorktrees) {
     const match = wt.path.match(/\.worktrees\/(sprint-\d+-[a-z0-9]+)/);
-    if (match) {
-      const sprintId = match[1];
-      return completedSprintIds.has(sprintId) || (!activeSprintIds.has(sprintId) && !completedSprintIds.has(sprintId));
+    if (!match || activeSprintIds.has(match[1])) {
+      continue;
     }
-    return false;
-  });
+    const entry = index.sprints.find((s) => s.id === match[1]);
+    finishedWorktrees.push(assessSprintWorktree(match[1], wt.path, entry, mainRef?.ref ?? null));
+  }
 
   let resultText = '';
   const citations: ProtocolCitation[] = [];
@@ -110,6 +144,25 @@ export async function checkSprintStatusTool(
     }
     resultText += `ℹ️  Work on each sprint only from its own worktree (Rule S3a); name the sprint when approving or completing (Rule S6).\n`;
 
+    // File overlap between active sprints (BL-009); warns, never blocks
+    if (activeSprints.length > 1) {
+      try {
+        const { overlaps } = detectSprintOverlaps(activeSprints);
+        const overlapText = formatOverlaps(overlaps);
+        resultText += overlapText ? `\n${overlapText}` : `✅ No file overlap between active sprints.\n`;
+        citations.push({
+          ref: 'S3b',
+          description:
+            overlaps.length > 0
+              ? `${overlaps.length} pair(s) of active sprints change the same files`
+              : 'Active sprints change disjoint files',
+          satisfied: overlaps.length === 0,
+        });
+      } catch (error) {
+        logger.warn('Overlap detection failed', error);
+      }
+    }
+
     citations.push({
       ref: 'S3',
       description: `At most ${limit} active sprints (currently ${activeSprints.length})`,
@@ -128,15 +181,8 @@ export async function checkSprintStatusTool(
     resultText += `\n📊 Completed sprints: ${completedSprints.length}\n`;
   }
 
-  // Show orphaned worktrees
-  if (orphanedWorktrees.length > 0) {
-    resultText += `\n⚠️  Orphaned worktrees detected (${orphanedWorktrees.length}):\n`;
-    orphanedWorktrees.forEach((wt) => {
-      const match = wt.path.match(/\.worktrees\/(sprint-\d+-[a-z0-9]+)/);
-      const sprintId = match ? match[1] : 'unknown';
-      resultText += `  - ${wt.path} (sprint: ${sprintId}, branch: ${wt.branch})\n`;
-    });
-    resultText += `\nℹ️  These worktrees can be removed with: git worktree remove <path>\n`;
+  if (finishedWorktrees.length > 0) {
+    resultText += formatFinishedWorktrees(finishedWorktrees, mainRef?.ref ?? null);
   }
 
   if (citations.length > 0) {
@@ -149,7 +195,7 @@ export async function checkSprintStatusTool(
   const hasConfigIssue = !config.sprintRootSet;
   const hasErrors =
     overCapacity ||
-    orphanedWorktrees.length > 0 ||
+    finishedWorktrees.some((a) => a.disposition === 'unknown') ||
     activeSprints.some(
       (sprint) => sprint.location !== 'branch-only' && !allWorktrees.find((wt) => wt.path.includes(sprint.id))
     );
@@ -171,7 +217,7 @@ export async function checkSprintStatusTool(
   }
 
   logger.info(
-    `Sprint status check complete: ${activeSprints.length}/${limit} active, ${completedSprints.length} completed, ${orphanedWorktrees.length} orphaned worktrees`
+    `Sprint status check complete: ${activeSprints.length}/${limit} active, ${completedSprints.length} completed, ${finishedWorktrees.length} finished/unknown worktrees (${finishedWorktrees.filter((a) => a.removable).length} removable)`
   );
 
   return {

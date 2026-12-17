@@ -5,6 +5,7 @@
  * Implements Sprint Protocol section 2.2: Sprint Start
  */
 
+import { detectSprintOverlaps, formatFootprint } from '../common/sprint-overlap.js';
 import { join } from 'path';
 import { stringify as stringifyYaml } from 'yaml';
 import { parse as parseYaml } from 'yaml';
@@ -79,8 +80,8 @@ async function isArchiveEnabled(): Promise<boolean> {
  *
  * Scans:
  * 1. Worktrees: .worktrees/sprint-N/ (active sprints)
- * 2. Archive structure: planning/active/ + planning/archive/{year}/
- * 3. Flat structure: planning/
+ * 2. Merged sprints: planning/<id>/ (and legacy planning/active/<id>/)
+ * 3. Archived sprints: planning/archive/{year}/
  */
 async function getNextSprintNumber(): Promise<number> {
   const planningDir = getPlanningDir();
@@ -193,6 +194,26 @@ function formatActiveSprints(active: SprintIndexEntry[]): string {
 }
 
 /**
+ * What the other active sprints change, so the new plan can declare overlap
+ * (BL-009). Non-fatal: returns '' when there is nothing to show.
+ */
+function formatOtherFootprints(otherActive: SprintIndexEntry[]): string {
+  if (otherActive.length === 0) {
+    return '';
+  }
+  try {
+    const { footprints } = detectSprintOverlaps(otherActive);
+    return (
+      `\n**Files the other active sprints change** (name any overlap in your implementation plan, and list your own files under \`touches\` in the manifest):\n` +
+      footprints.map((f) => formatFootprint(f)).join('')
+    );
+  } catch (error) {
+    logger.warn('Could not compute footprints of other active sprints', error);
+    return '';
+  }
+}
+
+/**
  * Highest sprint number referenced anywhere (directories, index, branches) + 1
  *
  * @param index - Freshly regenerated index
@@ -265,8 +286,8 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
   const worktreePlanningDir = join(worktreePath, 'planning');
   await ensureDir(worktreePlanningDir);
 
-  // Flat structure in the worktree; archive structure (planning/active/)
-  // applies in the main checkout after PR merge
+  // Flat structure in the worktree; after PR merge the artifacts are in the
+  // main checkout at planning/<id>/ until archived to planning/archive/{year}/
   const sprintDir = join(worktreePlanningDir, sprintId);
   await ensureDir(sprintDir);
   logger.info(`Created sprint directory in worktree: ${sprintDir}`);
@@ -316,7 +337,7 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
 - .worktrees/${sprintId}/planning/${sprintId}/request-log.md
 
 **Note**: This sprint uses the unified worktree model where ALL sprint work (code + planning artifacts)
-happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/${archiveEnabled ? 'active/' : ''}${sprintId}/
+happens in the worktree. After PR merge, planning artifacts will be in main repo at planning/${sprintId}/${archiveEnabled ? ` (archive later with archive-sprint → planning/archive/<year>/${sprintId}/)` : ''}
 `;
 
   await writeFile(join(sprintDir, 'request-log.md'), requestLogContent);
@@ -531,7 +552,7 @@ ${hookOutput}
 
 **Other Active Sprints** (${otherActive.length + 1} of ${limit} active including this one):
 ${formatActiveSprints(otherActive)}
-
+${formatOtherFootprints(otherActive)}
 **Sprint Artifacts Location** (in worktree, on feature branch):
 - Planning directory: .worktrees/${sprintId}/planning/${sprintId}/
 - Manifest: .worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml
@@ -552,7 +573,7 @@ ${formatActiveSprints(otherActive)}
 ✅ Commit captures both code and planning together
 ✅ PR will merge both code and planning artifacts to main
 
-After PR merge, planning artifacts will be in main repo at: planning/${archiveEnabled ? 'active/' : ''}${sprintId}/
+After PR merge, planning artifacts will be in main repo at: planning/${sprintId}/${archiveEnabled ? `\nArchive them later with \`archive-sprint\` (moves them to planning/archive/<year>/${sprintId}/).` : ''}
 
 ${validationStatus ? `\n${validationStatus}\n` : ''}
 **Index**: planning/sprint-index.yaml updated (manifestPath points to worktree for active sprint)

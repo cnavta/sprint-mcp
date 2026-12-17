@@ -15,6 +15,7 @@ import { compressDocument, generateCompressionReport } from './compression-engin
 import { listReferenceFiles } from './reference-files.js';
 import { validateCompression } from './validation-engine.js';
 import { loadCompressionConfig } from './config.js';
+import { writeSourceHash, SOURCE_FILE, SOURCE_HASH_FILE } from './freshness-check.js';
 import type { SemanticInvariants } from './types.js';
 
 const program = new Command();
@@ -135,6 +136,12 @@ program
 
       // Write compressed document
       await writeFile(options.output, compressed);
+
+      // Record which source AGENTS.md came from, for compress:check (BL-012)
+      if (options.input === SOURCE_FILE && options.output === 'AGENTS.md') {
+        const hash = writeSourceHash(process.cwd());
+        console.log(`   Source hash recorded in ${SOURCE_HASH_FILE}: ${hash.slice(0, 12)}`);
+      }
 
       // Write compression report
       const reportPath = 'compression-report.json';

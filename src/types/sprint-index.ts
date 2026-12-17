@@ -46,6 +46,12 @@ export interface SprintIndexEntry {
   /** How the sprint was completed (optional) */
   completionMode?: SprintCompletionMode;
 
+  /** ISO 8601 timestamp when the sprint was cancelled (optional) */
+  cancelledAt?: string;
+
+  /** Reason the sprint was cancelled (optional) */
+  cancellationReason?: string;
+
   /** Relative path to sprint manifest file */
   manifestPath: string;
 
@@ -60,6 +66,13 @@ export interface SprintIndexEntry {
 
   /** Commit the sprint branch started from (optional; see SprintManifest.baseCommit) */
   baseCommit?: string;
+
+  /**
+   * Declared file globs, copied from the manifest as written (see
+   * SprintManifest.touches). Read it with touchesOf(); the validator warns
+   * about invalid values.
+   */
+  touches?: string[];
 
   /**
    * Set to 'branch-only' when the sprint's manifest exists only on a git

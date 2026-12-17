@@ -104,6 +104,11 @@ The human owns intent and consequential decisions. The LLM owns faithful executi
 
 **Protocol-file rule.** Only one active sprint at a time may change the protocol files (`AGENTS-uncompressed.md`, `AGENTS.md`, `architecture.yaml`). A sprint whose plan changes them MUST confirm during planning that no other active sprint is changing them, and say so in its execution plan.
 
+**Hot files.** Some files are changed by nearly every sprint and conflict on merge. They are listed under `llm_guidance.hot_file_policy` in `architecture.yaml`: the protocol files, `CHANGELOG.md`, and `package.json`. `check-sprint-status` names them when two active sprints change them. For these files:
+- **Protocol files** follow the Protocol-file rule. A sprint that changes `AGENTS-uncompressed.md` recompresses `AGENTS.md` before handoff, and `npm run compress:check` must pass.
+- **Versions** (`package.json` version, `architecture.yaml` `project.version`, release headings in `CHANGELOG.md`) change only in the human release step, never on a sprint branch.
+- **Changelog entries** go in a fragment, `changelog.d/<sprint-id>.md`, using Keep a Changelog subsections (`### Added`, `### Changed`, `### Fixed`, …). A sprint does not edit `CHANGELOG.md`. On main, `npm run changelog:compose` merges the fragments into the Unreleased section and deletes them (`-- --dry-run` previews).
+
 ---
 
 # 🚀 2.2 Sprint Start
@@ -169,7 +174,7 @@ pwd                        # Should show: /path/to/repo/.worktrees/sprint-7-a13b
 
 The `start-sprint` tool performs steps 1–5, 7, and 8 (baseline check, capacity check, locked ID allocation, worktree from main, manifest with `baseCommit`, initial request log, index entry). The agent then performs step 6 (`cd` into the worktree) and step 9.
 
-**Note:** This protocol document (AGENTS-uncompressed.md) is the source of truth. The compressed version (AGENTS.md) will need to be regenerated in a future sprint to reflect these worktree changes.
+**Note:** This protocol document (AGENTS-uncompressed.md) is the source of truth. `AGENTS.md` is generated from it with `npm run compress:all`, which needs an Anthropic API key exported in the human's shell (never pasted into chat or written to a file) and records the source's hash in `config/agents-source.sha256`. `npm run compress:check` needs no key: it fails when `AGENTS-uncompressed.md` changed after the last compression, or when `AGENTS.md` lacks a numbered section, a rule ID, or a cited documentation file. CI runs it on every pull request.
 
 ---
 
@@ -216,13 +221,15 @@ edit src/tools/example.ts
 - **Tell tools where you are.** The sprint-mcp server usually runs from the main checkout, so it cannot see the agent's directory. When calling `update-sprint-status` or `complete-sprint`, pass `sprintId` or your worktree path as `cwd`. With several sprints active, a call that names neither is refused rather than guessed.
 - **Shared git state.** The stash stack, refs, and object store are shared by all worktrees. Never use bare `git stash` / `git stash pop`; use a WIP commit, or a tagged stash applied by SHA. Never check out, reset, or delete another sprint's branch.
 - **Runtime resources.** Validation scripts and hooks must not assume they are the only sprint running: avoid fixed ports, container names, or temp paths that another worktree could also use.
+- **Overlap between sprints.** A sprint's footprint is the files its branch changed since `baseCommit`, its uncommitted worktree changes, and the globs it declares under `touches` in its manifest. `start-sprint` lists the other active sprints' footprints, and `check-sprint-status` warns about every pair of active sprints whose footprints overlap, naming hot files. Overlap warnings never block a sprint: they tell the humans to coordinate. The first sprint to merge wins; the other rebases and resolves the conflicts before handoff (§2.8).
 
 ### After PR Merge
 
-Once the PR is merged:
-- Planning artifacts are now in main repo: `planning/active/sprint-<id>/` (or `planning/sprint-<id>/` if no archive system)
-- Sprint can be archived: `planning/archive/2026/sprint-<id>/`
-- Worktree can be cleaned up: `git worktree remove .worktrees/sprint-<id>/`
+Once the PR is merged and the main checkout is updated:
+- Planning artifacts are in the main repo at `planning/sprint-<id>/`. (Sprints from before the unified worktree model may be in `planning/active/sprint-<id>/`.)
+- Run `regenerate-sprint-index` so the index points at the merged copy.
+- Remove the worktree with `cleanup-sprint`. It refuses while the sprint is not merged, while the worktree has uncommitted changes, or while the branch has changes that are not in the merge.
+- Optionally archive with `archive-sprint`, which moves the artifacts to `planning/archive/<year>/sprint-<id>/`. The move is a change in the main checkout; commit it to main.
 
 ### Legacy Sprints (Pre-Sprint-16)
 
@@ -473,7 +480,10 @@ owner: "@github-handle or name"
 createdAt: "YYYY-MM-DDTHH:mm:ssZ"
 status: "planning | in-progress | validating | verifying | blocked | ready-for-handoff | complete | cancelled"
 baseCommit: "<full SHA of origin/main or main the branch started from>"
+touches: [] # optional; repo-relative globs of files this sprint expects to change, e.g. "src/tools/archive-*.ts"
 completionMode: null # null | normal | forced
+cancelledAt: null # set when status becomes cancelled
+cancellationReason: null # required to cancel; the human's reason
 blockers: []
 links:
   branch: "feature/<sprint-id>-<short-description>"
@@ -720,8 +730,9 @@ Before ANY implementation begins, the LLM prepares the plan and the human exerci
 - External systems, credentials, services
 
 ## Concurrent Sprints
-- Other active sprints at planning time (from check-sprint-status)
-- Known overlap with their work, if any
+- Other active sprints at planning time (from check-sprint-status) and the files they change (from the start-sprint report)
+- Files and globs this sprint expects to change; record them under `touches` in the manifest
+- Known overlap with other sprints' work, including hot files, and how it will be handled
 - Whether this sprint changes protocol files, and confirmation that no other active sprint does (Protocol-file rule)
 
 ## Definition of Done
@@ -989,35 +1000,37 @@ After the human's declaration, the LLM records it, changes the manifest status t
 - Use `completionMode: normal` when the human says `Sprint complete`.
 - Use `completionMode: forced` when the human says `Force complete sprint`.
 - Use `status: blocked` with explicit blockers when progress cannot continue.
-- Use `status: cancelled` only when the human explicitly cancels the sprint.
+- Use `status: cancelled` only when the human explicitly cancels the sprint (see Cancelling a Sprint).
+
+## Cancelling a Sprint
+
+Only the human cancels a sprint. The LLM may recommend it, but cancels only on the human's explicit instruction, which names the sprint (Rule S6) and gives a reason.
+
+- **How:** call `update-sprint-status` with `status: cancelled` and the human's reason as `reason`. The tool refuses without a reason. It records `cancelledAt` and `cancellationReason` in the manifest, and the LLM logs the instruction in `request-log.md`.
+- **Effect:** a cancelled sprint is no longer active, so it frees its place under `concurrency.maxActiveSprints` (Rule S3).
+- **Final:** `cancelled` is a terminal status. A cancelled sprint cannot be completed or given another status, and a `complete` sprint cannot be cancelled.
+- **Work on the branch:** commit and push anything worth keeping before cancelling. `cleanup-sprint` refuses to remove a cancelled sprint's worktree while it has uncommitted changes or commits that are on no remote.
 
 ## Worktree Cleanup
 
-After sprint completion (normal or forced) and after the PR has been merged (if applicable), the sprint worktree should be removed to keep the repository clean:
+Remove a sprint's worktree with the `cleanup-sprint` tool (or `npm run sprint:cleanup`), run from the main checkout. Don't run `git worktree remove` by hand. `cleanup-sprint` removes the worktree only when all of these hold:
 
-```bash
-# Return to main worktree
-cd /path/to/repo  # Or use absolute path to repository root
+- The sprint is `complete` or `cancelled`.
+- A complete sprint is merged: `origin/main` (or `main`) contains its planning directory. Squash merges count. While its PR is open, the worktree is kept, because it holds the only local copy of the sprint's planning artifacts.
+- The worktree has no uncommitted changes.
+- The branch has no changes that are not in the merge, or, for a cancelled sprint, no commits that are on no remote.
 
-# Remove the sprint worktree
-git worktree remove .worktrees/sprint-<id>
-```
+`check-sprint-status` shows each finished sprint's worktree with one of these verdicts: safe to remove, keep until its PR merges, keep because it holds work, or not in the index.
 
-**Timing**: Worktree cleanup should occur:
-- **After PR merge**: If the sprint resulted in a merged PR, remove the worktree after merge confirmation
-- **After force completion**: If force-completed without a PR, remove the worktree immediately after recording completion
-- **After cancellation**: If the sprint was cancelled, remove the worktree to clean up the failed attempt
+**Order after a PR merges:**
+1. Update the main checkout (`git pull` on `main`).
+2. Run `regenerate-sprint-index` so the index points at the merged copy in `planning/sprint-<id>/`.
+3. Run `cleanup-sprint` for the sprint.
+4. Optionally run `archive-sprint`. It moves `planning/sprint-<id>/` to `planning/archive/<year>/sprint-<id>/` and refuses while the sprint's worktree still holds unmerged work. Commit the move on `main`.
 
-**Error handling**: If the worktree has uncommitted changes:
-```bash
-# Check worktree status first
-git worktree list
+**Cancelled or force-completed sprints without a merge:** push any work worth keeping first. `cleanup-sprint` refuses to remove the worktree of a cancelled sprint that still holds unpushed or uncommitted work.
 
-# If worktree has uncommitted changes, use --force
-git worktree remove .worktrees/sprint-<id> --force
-```
-
-Use `--force` only after confirming with the human that uncommitted changes can be discarded. Document the cleanup action in the sprint's `request-log.md` before removal.
+**Forcing:** `cleanup-sprint` with `force` skips these checks. Use it only after the human confirms that the work in the worktree can be discarded, and record the decision in the sprint's `request-log.md` before removal.
 
 **Note**: The sprint directory `planning/sprint-<id>/` remains in the repository as the permanent record. Only the `.worktrees/sprint-<id>/` working directory is removed.
 

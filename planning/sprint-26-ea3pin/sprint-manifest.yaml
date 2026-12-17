@@ -1,0 +1,23 @@
+id: sprint-26-ea3pin
+title: Concurrent Sprints Phase 2
+goal: "Continue sprint 25's concurrent-sprints work: close the remaining Phase 1
+  gaps and deliver the prioritized follow-ups from next-sprints-quickstart.md
+  (cancel support, archive/cleanup guards, overlap detection, compression check,
+  and related hygiene)."
+owner: christophernavta
+createdAt: 2026-12-17T14:02:20.355Z
+status: complete
+baseCommit: 474ca232b6aca7b7e991bfbec1b4256c76dc08b9
+links:
+  branch: feature/sprint-26-ea3pin-concurrent-sprints-phase-2
+notes: Sprint initialized via MCP start-sprint tool
+publication:
+  method: manual
+  branchPushedAt: 2026-12-17T17:05:38Z
+  notes: "Completion handoff: branch rebased onto origin/main 474ca23 (Sprint 24
+    merged after the first push at 2026-12-17T14:56:16Z; no conflicts),
+    validate_deliverable.sh re-run exit 0 (620/620), pushed with
+    --force-with-lease. CI runs only on pull_request or push to main. No PR
+    assigned to the LLM (S14)."
+completedAt: 2026-12-17T17:05:48.785Z
+completionMode: normal

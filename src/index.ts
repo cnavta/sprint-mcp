@@ -105,7 +105,11 @@ async function main() {
               },
               status: {
                 type: 'string',
-                description: 'New sprint status (planning, in-progress, validating, verifying, published, complete)',
+                description: 'New sprint status (planning, in-progress, validating, verifying, published, complete, cancelled). Cancelling is a human decision and requires reason.',
+              },
+              reason: {
+                type: 'string',
+                description: "Required when status is 'cancelled': the human's stated reason. Recorded as cancellationReason in the manifest.",
               },
               completedAt: {
                 type: 'string',
@@ -151,17 +155,17 @@ async function main() {
         },
         {
           name: 'cleanup-sprint',
-          description: 'Safely remove git worktrees for completed sprints while preserving planning artifacts. Shows what will be deleted and requires confirmation.',
+          description: 'Preview which sprint worktrees can be removed safely (sprint complete and merged into main, or cancelled; no uncommitted changes; no work missing from the merge) and which must be kept, with reasons. Planning artifacts are preserved. The removal itself runs with npm run sprint:cleanup after confirmation.',
           inputSchema: {
             type: 'object',
             properties: {
               sprintId: {
                 type: 'string',
-                description: 'Sprint ID to cleanup (e.g., sprint-6-24txmg). If omitted, shows all completed sprints with worktrees.',
+                description: 'Sprint ID to cleanup (e.g., sprint-6-24txmg). If omitted, shows all complete or cancelled sprints with worktrees.',
               },
               force: {
                 type: 'boolean',
-                description: 'Force removal even if worktree has uncommitted changes (changes will be lost)',
+                description: 'Skip the safety checks (unmerged sprint, uncommitted changes, work missing from the merge). Only after the human confirms the work can be discarded; it will be lost.',
               },
             },
             required: [],

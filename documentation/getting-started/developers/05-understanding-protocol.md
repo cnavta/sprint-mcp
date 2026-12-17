@@ -119,9 +119,9 @@ project/
 │   └── sprint-2-def456/    # different sprint
 └── (main branch files)     # untouched
 
-# After PR merge
-git worktree remove .worktrees/sprint-1-abc123
-# planning/ artifacts move to main repo
+# After PR merge (from the main checkout, after git pull on main)
+npm run sprint:cleanup -- --sprint=sprint-1-abc123
+# planning/sprint-1-abc123/ is now in main; cleanup refuses unmerged work
 ```
 
 **Key insight**: Worktrees are just git directories. Nothing magic. But they enable fearless experimentation.

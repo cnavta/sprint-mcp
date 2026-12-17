@@ -19,12 +19,15 @@
     "dev": "npm run build && node dist/index.js",
     "sprint:index:regenerate": "npm run build && node -e \"import('./dist/common/sprint-index-manager.js').then(m => m.regenerateSprintIndex().then(() => console.log('✅ Sprint index regenerated successfully')))\"",
     "sprint:cleanup": "npm run build && node scripts/sprint-cleanup.js",
+    "sprint:branches": "tsc && node dist/scripts/sprint-branches-cli.js",
     "migrate:archive": "npm run build && node dist/scripts/migrate-to-archive-structure.js",
     "migrate:archive:dry": "npm run build && node dist/scripts/migrate-to-archive-structure.js --dry-run",
     "compress:extract": "npx tsx src/compression/cli.ts extract",
     "compress:agents": "npx tsx src/compression/cli.ts compress",
     "compress:validate": "npx tsx src/compression/cli.ts validate",
     "compress:all": "npm run compress:extract && npm run compress:agents && npm run compress:validate",
+    "compress:check": "tsc && node dist/compression/check-cli.js",
+    "changelog:compose": "tsc && node dist/scripts/changelog-compose-cli.js",
     "release": "node scripts/release.js",
     "release:dry": "node scripts/release.js --dry-run"
   },
@@ -59,6 +62,7 @@
     "ai": "^7.0.47",
     "commander": "^15.0.0",
     "js-yaml": "^5.2.2",
+    "minimatch": "^9.0.9",
     "yaml": "^2.3.4",
     "zod": "^4.4.3"
   },

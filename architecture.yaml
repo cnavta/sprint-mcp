@@ -30,6 +30,18 @@ llm_guidance:
     S6: Approvals and completion declarations apply only to the sprint they name or to the session's bound sprint; when more than one sprint is active, "Sprint complete" / "Force complete sprint" must name the sprint ID or the agent confirms which one is meant
   protocol_file_rule: Only one active sprint at a time may change the protocol files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml). A sprint planning such a change must confirm no other active sprint is changing them
   integration_rule: Before the completion handoff push, a sprint rebases its branch onto the latest origin/main and re-runs validate_deliverable.sh (§2.8)
+  hot_file_policy:
+    description: Files nearly every sprint touches and that conflict on merge. check-sprint-status names them when two active sprints change them (sprint-overlap HOT_FILES must equal this list; a test enforces it)
+    hot_files:
+      - AGENTS-uncompressed.md
+      - AGENTS.md
+      - architecture.yaml
+      - CHANGELOG.md
+      - package.json
+    rules:
+      - Protocol files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml) follow protocol_file_rule; a sprint that changes AGENTS-uncompressed.md recompresses AGENTS.md before handoff, and npm run compress:check passes
+      - Versions (package.json version, architecture.yaml project.version, CHANGELOG release headings) change only in the human release step, never in a sprint branch
+      - Sprints describe their changes in changelog.d/<sprint-id>.md, not in CHANGELOG.md; npm run changelog:compose merges the fragments into the Unreleased section
   immutable_laws:
     - Never violate architecture.yaml - suggest changes only with justification
     - All sprint planning and output artifacts live in ./planning
@@ -93,6 +105,7 @@ references:
   sprint_protocol_compressed: AGENTS.md
   user_guide: CLAUDE.md
   changelog: CHANGELOG.md
+  changelog_fragments: changelog.d/<sprint-id>.md (merged by npm run changelog:compose)
 
 extension_points:
   add_mcp_tool:
@@ -152,12 +165,12 @@ mcp_tools:
     sprint_number: Highest number referenced by sprint directories, index entries, and local/remote sprint branches, plus one
     branch_base: Fetches origin main (non-fatal on failure) and branches from origin/main, else local main - never from the main checkout's HEAD; records the start commit as baseCommit in the manifest and index
     creates:
-      - planning/active/sprint-{id}/sprint-manifest.yaml
-      - planning/active/sprint-{id}/implementation-plan.md
-      - planning/active/sprint-{id}/request-log.md
-      - planning/active/sprint-{id}/backlog.yaml (if enabled)
+      - .worktrees/sprint-{id}/planning/sprint-{id}/sprint-manifest.yaml
+      - .worktrees/sprint-{id}/planning/sprint-{id}/request-log.md
       - feature branch feature/sprint-{id}-{description}
+    after_merge: Planning artifacts land in planning/sprint-{id}/ in the main checkout (archive later with archive-sprint)
     worktree_model: Creates .worktrees/sprint-{id}/ worktree for isolation
+    overlap: Lists the other active sprints' footprints (changed files and touches) so the new plan can declare overlap (warning only)
 
   check-sprint-status:
     phase: "§2.3"
@@ -168,7 +181,8 @@ mcp_tools:
       - Active sprints from worktrees and main checkout (one entry per sprint ID)
       - Per sprint - worktree, branch, baseCommit, commits behind main
       - Worktree existence and consistency
-      - Orphaned worktrees detection
+      - File overlap between active sprints (branch diff since baseCommit, uncommitted changes, touches); names hot files; warning only, never blocks
+      - Worktrees of finished or unknown sprints, each classified - merged or cancelled and safe to remove with cleanup-sprint, complete but not merged (keep until the PR merges), holding unmerged work (keep), or not in the index
       - Sprint index synchronization
 
   update-sprint-status:
@@ -177,6 +191,7 @@ mcp_tools:
     sprint_resolution: sprintId optional - resolved from explicit sprintId, caller cwd inside a sprint worktree, server cwd, or the only active sprint when exactly one is active; ambiguous calls are refused with the active sprint list (S3a)
     protocol_rules:
       - Status transitions (planning → in-progress → validating → verifying → published → complete)
+      - Cancellation - status cancelled requires a reason; records cancelledAt and cancellationReason; terminal (a cancelled sprint cannot change status, a complete sprint cannot be cancelled); frees the S3 slot
       - Lifecycle hooks (§2.2.2) - PRE phase blocks, POST phase non-blocking
     lifecycle_hooks:
       - pre-status-change (blocking)
@@ -203,9 +218,12 @@ mcp_tools:
 
   cleanup-sprint:
     phase: "§2.9"
-    description: Remove worktrees for completed sprints to free disk space
+    description: Remove worktrees of finished sprints once nothing in them would be lost
     protocol_rules:
-      - Only removes worktrees for complete sprints
+      - Only complete or cancelled sprints
+      - A complete sprint must be merged - origin/main (or main) contains its planning directory; squash merges count
+      - Refuses a worktree with uncommitted changes, or whose branch has changes not in the merge (a cancelled sprint - commits on no remote)
+      - force skips the checks, only after the human confirms the work can be discarded; batch runs skip unsafe worktrees and list them
       - Preserves planning artifacts in main repo
     lifecycle_hooks:
       - pre-worktree-remove (blocking)
@@ -215,8 +233,10 @@ mcp_tools:
     phase: "§2.9.1"
     description: Move completed sprints to archive/{year}/ with knowledge extraction
     protocol_rules:
-      - Only archives complete sprints
-      - Moves from planning/active/ to planning/archive/{year}/
+      - Archives complete or cancelled sprints that are merged into the main checkout
+      - Moves from planning/sprint-{id}/ (or legacy planning/active/sprint-{id}/) to planning/archive/{year}/
+      - Refuses while a remaining sprint worktree holds unmerged work (same check as cleanup-sprint)
+      - Move and index update run under the repo lock (S3c)
       - Extracts knowledge (lessons, patterns, anti-patterns)
       - Updates sprint index
     lifecycle_hooks:
@@ -231,6 +251,7 @@ mcp_tools:
   auto-archive-sprints:
     phase: "§2.9.1"
     description: Batch archive completed sprints based on configurable criteria
+    candidates: Complete sprints merged into planning/sprint-{id}/ or legacy planning/active/sprint-{id}/, excluding any whose worktree still holds unmerged work
     criteria:
       age: Archive sprints older than N days
       count: Keep only N most recent sprints
@@ -242,7 +263,8 @@ mcp_tools:
     description: Rebuild sprint index from all manifests (recovery mechanism)
     protocol_rules:
       - Index is derived cache, manifests are source of truth; not committed to git (S3c)
-      - Scans .worktrees/*/planning/, planning/active/, planning/archive/, and legacy planning/
+      - Scans .worktrees/*/planning/, merged planning/sprint-{id}/, legacy planning/active/, and planning/archive/
+      - Copies optional manifest fields (baseCommit, touches, cancelledAt, cancellationReason) into entries; warns about invalid touches
       - Also reads manifests of sprints that exist only on a sprint branch (worktree removed, not merged) via git; entries get location branch-only and count toward the S3 limit
       - One entry per sprint ID - worktree copy wins while active, merged main copy otherwise
       - Runs under the repo lock
@@ -272,6 +294,11 @@ testing:
     lines: 80
     functions: 80
     branches: 70
+  ci:
+    workflow: .github/workflows/ci.yml
+    triggers: pull_request, push to main
+    runs: npm install (package-lock.json is not committed), npm run build, npm test, npm run compress:check on Node 20 and 22
+    secrets: none - compress:validate (LLM) is run by a human with their own API key
 
 deployment:
   type: npm-package
@@ -298,7 +325,8 @@ directory_structure:
     types/: TypeScript type definitions
     index.ts: MCP server entry point and tool registration
   planning/:
-    active/: Active and recent completed sprints
+    sprint-{id}/: Merged sprints (planning artifacts arrive here when the sprint PR merges)
+    active/: Legacy location of completed sprints from the pre-worktree archive layout
     archive/: Archived sprints organized by year
     knowledge/: Extracted knowledge base from archived sprints
     sprint-index.yaml: Derived local cache of all sprints (gitignored, regenerated when missing)
@@ -308,6 +336,8 @@ directory_structure:
   documentation/:
     schema/: JSON schemas (architecture.v2.json)
   AGENTS-uncompressed.md: Sprint Protocol definition (SOURCE FILE)
+  config/agents-source.sha256: Hash of the AGENTS-uncompressed.md that AGENTS.md was compressed from (written by compress, read by compress:check)
+  changelog.d/: Per-sprint changelog fragments
   AGENTS.md: Compressed Sprint Protocol (generated, DO NOT MODIFY)
   CLAUDE.md: LLM agent guidance and workflow instructions
   architecture.yaml: This file - canonical source of truth

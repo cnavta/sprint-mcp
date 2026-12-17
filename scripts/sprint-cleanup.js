@@ -73,7 +73,7 @@ ${colors.bright}Options:${colors.reset}
   --sprint=<id>    Cleanup specific sprint (e.g., --sprint=sprint-6-24txmg)
                    If omitted, shows all completed sprints with worktrees
 
-  --force          Force removal even if worktree has uncommitted changes
+  --force          Skip safety checks (not merged, uncommitted changes, work not in the merge); work is lost
                    ${colors.yellow}WARNING: Uncommitted changes will be lost!${colors.reset}
 
   --yes, -y        Skip confirmation prompt and proceed with cleanup
@@ -171,9 +171,30 @@ async function main() {
     process.exit(0);
   }
 
-  // Step 2: Display cleanup candidates
+  // Step 2: Display cleanup candidates. Only merged (or cancelled), clean,
+  // pushed worktrees are removed unless --force (R10, BL-005)
+  const kept = args.force ? [] : candidates.filter((c) => !c.removable);
+  candidates = args.force ? candidates : candidates.filter((c) => c.removable);
+
+  if (kept.length > 0) {
+    console.log(`${colors.yellow}Kept (not safe to remove):${colors.reset}`);
+    for (const c of kept) {
+      console.log(`  ${colors.bright}${c.sprintId}${colors.reset} (${c.disposition})`);
+      for (const blocker of c.blockers) {
+        console.log(`     - ${blocker}`);
+      }
+    }
+    console.log('');
+  }
+
+  if (candidates.length === 0) {
+    console.log(`${colors.yellow}No worktrees are safe to remove.${colors.reset}`);
+    console.log(`Use ${colors.bright}--force${colors.reset} to remove anyway.\n`);
+    process.exit(args.sprint ? 1 : 0);
+  }
+
   console.log(
-    `Found ${colors.bright}${candidates.length}${colors.reset} completed sprint(s) with worktrees:\n`
+    `Found ${colors.bright}${candidates.length}${colors.reset} sprint worktree(s) safe to remove:\n`
   );
 
   let totalDiskUsage = 0;
@@ -185,7 +206,10 @@ async function main() {
     console.log(
       `     ${colors.cyan}Size:${colors.reset} ~${formatBytes(candidate.diskUsage)}`
     );
-    console.log(`     ${colors.cyan}Status:${colors.reset} ${candidate.status}`);
+    console.log(`     ${colors.cyan}Status:${colors.reset} ${candidate.status} (${candidate.disposition})`);
+    if (!candidate.removable) {
+      console.log(`     ${colors.red}⚠️  Safety checks overridden by --force: ${candidate.blockers.join('; ')}${colors.reset}`);
+    }
 
     if (candidate.hasUncommittedChanges) {
       console.log(

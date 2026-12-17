@@ -22,6 +22,7 @@ import {
 } from './file-utils.js';
 import { loadSprintIndex } from './sprint-index-manager.js';
 import { getPlanningDir, getProjectRoot } from './project-config.js';
+import { isValidTouches } from './sprint-touches.js';
 import type {
   SprintIndex,
   ValidationIssue,
@@ -39,6 +40,7 @@ const VALID_STATUSES: SprintStatus[] = [
   'verifying',
   'published',
   'complete',
+  'cancelled',
 ];
 
 /**
@@ -236,6 +238,27 @@ function validateEntries(
         severity: 'warning',
         code: 'MISSING_COMPLETED_AT',
         message: `Sprint ${entry.id} is complete but missing completedAt timestamp`,
+        sprintId: entry.id,
+      });
+    }
+
+    // touches must be a list of non-empty glob strings (BL-007); invalid
+    // values are ignored by overlap detection
+    if (!isValidTouches(entry.touches)) {
+      warnings.push({
+        severity: 'warning',
+        code: 'INVALID_TOUCHES',
+        message: `Sprint ${entry.id} has an invalid touches value (expected a list of file globs); it is ignored`,
+        sprintId: entry.id,
+      });
+    }
+
+    // Validate cancellationReason exists if status is cancelled
+    if (entry.status === 'cancelled' && !entry.cancellationReason) {
+      warnings.push({
+        severity: 'warning',
+        code: 'MISSING_CANCELLATION_REASON',
+        message: `Sprint ${entry.id} is cancelled but missing cancellationReason`,
         sprintId: entry.id,
       });
     }

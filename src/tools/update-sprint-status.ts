@@ -32,6 +32,8 @@ interface UpdateSprintStatusArgs {
   completedAt?: string;
   completionMode?: SprintCompletionMode;
   pr?: string;
+  /** Required when status is 'cancelled' */
+  reason?: string;
   // Publication metadata (optional, Protocol v2.5+)
   publicationMethod?: PublicationMethod;
   prCreatedAt?: string;
@@ -58,6 +60,7 @@ function isValidStatus(status: string): status is SprintStatus {
     'verifying',
     'published',
     'complete',
+    'cancelled',
   ];
   return validStatuses.includes(status as SprintStatus);
 }
@@ -92,13 +95,33 @@ export async function updateSprintStatusTool(
         content: [
           {
             type: 'text',
-            text: `❌ Sprint ${sprintId}: Invalid status: ${args.status}\n\nValid statuses: planning, in-progress, validating, verifying, published, complete`,
+            text: `❌ Sprint ${sprintId}: Invalid status: ${args.status}\n\nValid statuses: planning, in-progress, validating, verifying, published, complete, cancelled`,
           },
         ],
         isError: true,
       };
     }
     updates.status = args.status as SprintStatus;
+  }
+
+  // Cancellation is a human decision and must carry its reason (Decision D4)
+  if (updates.status === 'cancelled') {
+    const reason = typeof args.reason === 'string' ? args.reason.trim() : '';
+    if (!reason) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text:
+              `❌ Sprint ${sprintId}: Cannot cancel without a reason.\n\n` +
+              `Pass \`reason\` with the human's stated reason for cancelling. ` +
+              `Cancelling is a human decision; never cancel a sprint on your own.`,
+          },
+        ],
+        isError: true,
+      };
+    }
+    updates.reason = reason;
   }
 
   if (args.completedAt) {
@@ -180,6 +203,32 @@ export async function updateSprintStatusTool(
     const manifest = parseYaml(manifestContent) as SprintManifest;
     const currentStatus = manifest.status;
 
+    // A finished sprint cannot be cancelled, and a cancelled one stays cancelled
+    if (updates.status === 'cancelled' && currentStatus === 'complete') {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `❌ Sprint ${sprintId}: Cannot cancel a sprint that is already complete.`,
+          },
+        ],
+        isError: true,
+      };
+    }
+    if (currentStatus === 'cancelled' && updates.status && updates.status !== 'cancelled') {
+      return {
+        content: [
+          {
+            type: 'text',
+            text:
+              `❌ Sprint ${sprintId}: Sprint is cancelled; its status cannot change to ${updates.status}.\n\n` +
+              `To continue the work, start a new sprint.`,
+          },
+        ],
+        isError: true,
+      };
+    }
+
     // Execute on-status-change hook (PRE phase) if status is being updated
     if (updates.status && updates.status !== currentStatus) {
       logger.info('Executing on-status-change hook (PRE phase)...');
@@ -229,6 +278,12 @@ export async function updateSprintStatusTool(
 
     if (updates.completedAt) {
       (manifest as any).completedAt = updates.completedAt;
+    }
+
+    const cancelledAt = updates.status === 'cancelled' ? new Date().toISOString() : undefined;
+    if (cancelledAt && updates.reason) {
+      manifest.cancelledAt = cancelledAt;
+      manifest.cancellationReason = updates.reason;
     }
 
     if (updates.completionMode) {
@@ -283,6 +338,11 @@ export async function updateSprintStatusTool(
 
       if (updates.completionMode) {
         indexUpdates.completionMode = updates.completionMode;
+      }
+
+      if (cancelledAt) {
+        indexUpdates.cancelledAt = cancelledAt;
+        indexUpdates.cancellationReason = updates.reason;
       }
 
       if (updates.pr) {
@@ -360,6 +420,13 @@ export async function updateSprintStatusTool(
       resultText += `- Completion Mode: ${updates.completionMode}\n`;
     }
 
+    if (cancelledAt) {
+      resultText += `- Cancelled At: ${cancelledAt}\n`;
+      resultText += `- Cancellation Reason: ${updates.reason}\n`;
+      resultText += `\nThis sprint no longer counts toward the concurrency limit (Rule S3). ` +
+        `Its worktree can be removed with \`cleanup-sprint\`.\n`;
+    }
+
     if (updates.pr) {
       resultText += `- Pull Request: ${updates.pr}\n`;
     }
@@ -393,10 +460,12 @@ export async function updateSprintStatusTool(
         'verifying': '§2.7',
         'published': '§2.8',
         'complete': '§2.9',
+        'cancelled': '§2.1',
       };
 
       const section = phaseMapping[updates.status];
       const phaseName = updates.status === 'in-progress' ? 'Execution' :
+                       updates.status === 'cancelled' ? 'Cancellation (S3)' :
                        updates.status.charAt(0).toUpperCase() + updates.status.slice(1);
 
       citations.push({
