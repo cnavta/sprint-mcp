@@ -1,14 +1,13 @@
 id: sprint-27-iicxrj
 title: Sprint Dependencies and Post-Merge Hygiene
-goal: >-
-  Continue the concurrent-sprints work from sprint-26-ea3pin's
+goal: "Continue the concurrent-sprints work from sprint-26-ea3pin's
   next-sprints-quickstart.md: add sprint dependencies and stacked sprints (R7),
   require plans to acknowledge overlaps with other active sprints, close the
   post-merge gaps (archive commits, changelog compose, lost manifest fixes), and
-  make installs reproducible.
+  make installs reproducible."
 owner: christophernavta
-createdAt: '2026-12-17T17:20:38.423Z'
-status: planning
+createdAt: 2026-12-17T17:20:38.423Z
+status: in-progress
 baseCommit: 94b3bbf4b96ab333e93283ab9c67778a2d68f2e2
 links:
   branch: feature/sprint-27-iicxrj-sprint-dependencies-and-post-m

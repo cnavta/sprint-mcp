@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:23:27Z'
+  updated_at: '2026-12-17T17:29:54Z'
   status_values:
     - todo
     - in-progress
@@ -22,23 +22,23 @@ sprint:
   goal: >-
     Sprint dependencies and stacked sprints (R7), overlap acknowledgement, and post-merge hygiene (lost manifest fixes,
     lockfile, changelog compose, archive commits), continuing sprint-26-ea3pin.
-  status: planning
+  status: in-progress
   wip_limit: 1
   decisions:
-    D1: Restore b68bb14 manifest fixes on this branch (pending)
-    D2: Compose changelog.d on this branch (pending)
-    D3: Commit package-lock.json; npm ci (pending)
-    D4: 'archive-sprint opt-in commit: true (pending)'
-    D5: Enforce overlap acknowledgement at planning -> in-progress (pending)
-    D6: Stacking only with explicit human approval (stackApproved) (pending)
-    D7: Human exports ANTHROPIC_API_KEY in shell for BL-014 (pending)
-    D8: R9 hook env as P3 stretch; LLM validation in CI deferred (pending)
+    D1: Restore b68bb14 manifest fixes on this branch (approved)
+    D2: Compose changelog.d on this branch (approved)
+    D3: Commit package-lock.json; npm ci (approved)
+    D4: 'archive-sprint opt-in commit: true (approved)'
+    D5: Enforce overlap acknowledgement at planning -> in-progress (approved)
+    D6: Stacking only with explicit human approval (stackApproved) (approved)
+    D7: Human exports ANTHROPIC_API_KEY in shell for BL-014 (approved)
+    D8: R9 hook env as P3 stretch; LLM validation in CI deferred (approved)
 items:
   - id: BL-001
     title: Restore b68bb14's manifest fixes for sprints 1, 2, 18 and 21 (D1)
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -52,18 +52,23 @@ items:
         validation warnings and sprint 18 as complete
       - Request log records D1 as the approval for editing finished sprints' manifests (S3b)
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-002
     title: complete-sprint next steps follow the merge and cleanup order
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -74,18 +79,23 @@ items:
         --sprint=<id>), optional archive-sprint
       - complete-sprint test asserts the new text and the absence of git worktree remove
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-003
     title: Commit package-lock.json; CI and validation use npm ci (D3)
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -95,18 +105,23 @@ items:
       - .github/workflows/ci.yml and validate_deliverable.sh use npm ci
       - The npm ci advice in start-sprint and hook messages is now correct (no text change needed, or adjusted if wrong)
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-004
     title: Compose changelog.d into CHANGELOG.md; add this sprint's fragment (D2)
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-003
@@ -116,18 +131,23 @@ items:
       - changelog.d/sprint-27-iicxrj.md describes this sprint and is not composed in this sprint
       - No version number changes
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-005
     title: archive-sprint and auto-archive-sprints commit option (D4)
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -139,18 +159,23 @@ items:
       - 'Default (commit omitted) behavior unchanged; auto-archive-sprints commit: true makes one commit for the batch'
       - Integration tests in temp repos cover commit, refusal with staged changes, and default
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-006
     title: Manifest fields dependsOn, baseSprint, baseBranch with validation
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -164,18 +189,23 @@ items:
       - Manifest example documents the fields
       - Unit tests cover each warning and a valid chain
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-007
     title: Dependency state module (src/common/sprint-dependencies.ts)
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-006
@@ -189,18 +219,23 @@ items:
         the recorded baseCommit for rebase --onto
       - 'Integration test in a temp repo: stacked branch, squash merge of the base, before and after rebase --onto'
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-008
     title: start-sprint dependsOn and stackOn with stackApproved (D6)
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-006
@@ -216,18 +251,23 @@ items:
       - Never modifies the target sprint's worktree or branch (S3b); runs under withRepoLock
       - Tests cover each case in temp repos
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-009
     title: check-sprint-status shows dependencies and rebase guidance
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-007
@@ -238,18 +278,23 @@ items:
       - Behind-main is measured against the base branch for a stacked sprint until the base merges
       - Test in concurrent-sprints.test.ts
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-010
     title: Handoff gate for unmet dependencies
     priority: P0
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-007
@@ -267,18 +312,23 @@ items:
       - Sprints without dependsOn are unaffected (existing tests pass unchanged)
       - Tests cover refuse, pass after merge + rebase, and forced
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-011
     title: npm run backlog:check validates backlog.yaml, including cross-sprint dependencies
     priority: P3
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-007
@@ -293,18 +343,23 @@ items:
       - Exit code non-zero on errors; passes on this sprint's and sprint 26's backlogs
       - Unit tests
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-012
     title: Overlap acknowledgement at planning -> in-progress (D5)
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -316,18 +371,23 @@ items:
       - 'No overlap, or overlap named in the section: transition allowed'
       - Integration test with two sprints in a temp repo
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-013
     title: Protocol text, architecture.yaml and CLAUDE.md for dependencies, acknowledgement, archive commit, npm ci
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-002
@@ -349,18 +409,23 @@ items:
       - CLAUDE.md Running Sprints in Parallel and Archive System updated
       - Section numbers and rule IDs preserved
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-014
     title: Recompress AGENTS.md (D7)
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-013
@@ -371,18 +436,23 @@ items:
         key never written to files or logs
       - AGENTS.md and config/agents-source.sha256 committed; npm run compress:check passes
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-015
     title: User guide and next-sprints quickstart
     priority: P2
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-013
@@ -393,18 +463,23 @@ items:
         handoff gate, acknowledgement and archive commit
       - planning/sprint-27-iicxrj/next-sprints-quickstart.md replaces sprint 26's; every quoted message exists in src
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-016
     title: 'R9 hook environment: SPRINT_NUMBER, SPRINT_SLUG, SPRINT_PORT_BASE'
     priority: P3
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
@@ -413,13 +488,18 @@ items:
       - Hook docs in AGENTS-uncompressed.md list the variables (lands with BL-013/BL-014 if done in time)
       - hook-manager tests assert the values
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
   - id: BL-017
     title: 'Human tidy-up: main checkout on main, remove merged worktrees, optional branch deletion'
     priority: P2
@@ -444,7 +524,7 @@ items:
     title: Validation, verification, retro, key learnings, rebase and push
     priority: P1
     status: todo
-    approval: pending
+    approval: approved
     owner: llm
     dependencies:
       - BL-001
@@ -467,10 +547,15 @@ items:
         Branch rebased onto origin/main, validation re-run, pushed; push recorded in the manifest; no PR unless assigned
         (S14)
     evidence: []
-    updated_at: '2026-12-17T17:23:27Z'
+    updated_at: '2026-12-17T17:29:54Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
         to: todo
         reason: Created from sprint 27 implementation plan
         turn_id: REQ-002
+      - at: '2026-12-17T17:29:54Z'
+        from: todo
+        to: todo
+        reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003

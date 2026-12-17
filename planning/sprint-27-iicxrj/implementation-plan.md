@@ -2,7 +2,7 @@
 
 **Sprint:** Sprint Dependencies and Post-Merge Hygiene
 **Base:** `origin/main` at 94b3bbf4b96ab333e93283ab9c67778a2d68f2e2 (includes sprints 24, 25 and 26)
-**Status:** awaiting human approval. No code changes until this plan is approved.
+**Status:** approved 2026-12-17 with all recommended decisions (D1–D8).
 **Backlog:** `planning/sprint-27-iicxrj/backlog.yaml` (18 items, prioritized P0–P3)
 
 Inputs:
