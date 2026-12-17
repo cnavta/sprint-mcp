@@ -86,3 +86,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New src/common/sprint-dependencies.ts (validation part): `isValidDependsOn`, `dependsOnOf`, `findDependencyCycles`, `validateDependencies` → warnings INVALID_DEPENDS_ON, UNKNOWN_DEPENDENCY, SELF_DEPENDENCY, DEPENDENCY_CYCLE, BASE_SPRINT_NOT_IN_DEPENDS_ON, plus INCOMPLETE_STACK_BASE (baseSprint without baseBranch or the reverse). Hooked into `validateSprintIndex` as step 2b. Warnings only.
 - documentation/reference/sprint-manifest-example.yaml documents the fields.
 - Test: src/common/__tests__/sprint-dependencies-validation.test.ts (9); index suites pass (56/56 in the run).
+
+### REQ-003 / BL-007 – Dependency state
+- src/common/sprint-dependencies.ts (state part): `dependencyState`, `assessSprintDependencies` (per-dependency state using `resolveMainRef` + `findMergedManifest`, so squash merges count; for stacked sprints whether the branch contains main after the base merged, and the `git rebase --onto <main> <baseCommit>` command), `formatDependencyReport` (for check-sprint-status), `formatUnmetDependencies` (for the handoff gate).
+- Test: src/__tests__/integration/sprint-dependencies.test.ts (4), temp repo: A on its branch, B stacked on A's tip; A squash-merged; the reported command, run on B, replays only "B work" onto main; then no unmet dependencies.
