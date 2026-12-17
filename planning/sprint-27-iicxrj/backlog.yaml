@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:46:47Z'
+  updated_at: '2026-12-17T17:50:12Z'
   status_values:
     - todo
     - in-progress
@@ -667,7 +667,7 @@ items:
   - id: BL-014
     title: Recompress AGENTS.md (D7)
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -678,8 +678,16 @@ items:
         npm run compress:all PASS (structure, rules, references, semantic) with the key exported in the human's shell;
         key never written to files or logs
       - AGENTS.md and config/agents-source.sha256 committed; npm run compress:check passes
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        npm run compress:all exit 0: 44 semantic invariants, 33.64% token reduction, structural
+        sections/rules/references PASS, semantic 44/44 PASS; key from the human's shell only, no sk-ant in log,
+        AGENTS.md or config/
+      - >-
+        config/agents-source.sha256 updated; npm run compress:check PASS (29 sections, 13 rule IDs, 8 references); new
+        terms present in AGENTS.md (stackApproved, dependsOn, rebase --onto, SPRINT_PORT_BASE, backlog:check, commit:
+        true, npm ci)
+    updated_at: '2026-12-17T17:50:12Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -690,6 +698,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:46:51Z'
+        from: todo
+        to: in-progress
+        reason: Recompressing AGENTS.md (D7)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:50:12Z'
+        from: in-progress
+        to: done
+        reason: AGENTS.md recompressed and validated
         turn_id: REQ-003
   - id: BL-015
     title: User guide and next-sprints quickstart

@@ -129,3 +129,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - architecture.yaml: tool entries for start-sprint, check-sprint-status, update-sprint-status, complete-sprint (modes, next_steps), archive-sprint, auto-archive-sprints, regenerate-sprint-index; testing.ci uses npm ci; testing.backlog_check. Parses; first attempt misplaced `backlog_check` inside testing.ci (YAML error), fixed.
 - CLAUDE.md: Running Sprints in Parallel (acknowledgement, dependsOn, stacking, backlog:check, lockfile + hook variables, archive commit); Archive workflow 1.
 - compress:check: structure PASS (29 sections, 13 rule IDs, 7 references); hash mismatch expected until BL-014. npm test passes.
+
+### REQ-003 / BL-014 – Recompress AGENTS.md (D7)
+- ANTHROPIC_API_KEY present in the session shell (presence and length checked only; value never printed or written).
+- `npm run compress:all` (output to a scratch log, not committed): 44 semantic invariants; 33.64% token reduction; structural sections, rules, references PASS; LLM semantic validation 44/44; overall PASS. Lower reduction than sprint 26 (39.72%): the source grew with the new subsection.
+- `config/agents-source.sha256` rewritten; `npm run compress:check` PASS (29 sections, 13 rule IDs, 8 references).
+- Key check: no `sk-ant` in the log, AGENTS.md, or config/. Spot check: stackApproved, dependsOn, rebase --onto, SPRINT_PORT_BASE, backlog:check, commit: true, npm ci appear in AGENTS.md.
