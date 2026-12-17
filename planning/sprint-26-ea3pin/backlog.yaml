@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:52:30Z'
+  updated_at: '2026-12-17T14:53:18Z'
   status_values:
     - todo
     - in-progress
@@ -794,7 +794,7 @@ items:
   - id: BL-018
     title: Quickstart for the next sprints (sprint 26 edition)
     priority: P2
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -805,8 +805,15 @@ items:
         planning/sprint-26-ea3pin/next-sprints-quickstart.md reflects post-sprint-26 state and Phase 3 candidates (R7,
         R9)
       - Tool names, arguments and messages checked against code
-    evidence: []
-    updated_at: '2026-12-17T14:39:27Z'
+    evidence:
+      - >-
+        planning/sprint-26-ea3pin/next-sprints-quickstart.md: what sprint 26 added, current state (PR #24, feature/next,
+        sprint-18 edit, sprint 25 worktree, branches, lockfile), post-merge setup, running a sprint, messages table,
+        next sprints (R7, R9 + 4 follow-ups), troubleshooting
+      - >-
+        Every quoted message grep-verified in src; tool args checked against src/index.ts; lock staleness (10 min)
+        checked in repo-lock.ts
+    updated_at: '2026-12-17T14:53:18Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -823,6 +830,11 @@ items:
         to: in-progress
         reason: Writing sprint 26 quickstart
         turn_id: REQ-003
+      - at: '2026-12-17T14:53:18Z'
+        from: in-progress
+        to: done
+        reason: Sprint 26 quickstart written
+        turn_id: REQ-005
   - id: BL-019
     title: Read-only report of merged sprint branches
     priority: P3
