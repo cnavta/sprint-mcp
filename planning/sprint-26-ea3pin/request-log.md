@@ -121,3 +121,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New documentation/getting-started/developers/running-sprints-in-parallel.md, linked from documentation/README.md (Getting Started → For Developers).
 - Checking commands against code found stale text, fixed: src/index.ts cleanup-sprint description and `force` description (now: preview tool, safety checks, removal via npm run sprint:cleanup); scripts/sprint-cleanup.js `--force` help; 05-understanding-protocol.md used `git worktree remove` after merge → `npm run sprint:cleanup -- --sprint=<id>`.
 - npm test passes.
+
+### REQ-003 / BL-019 – Read-only report of merged sprint branches
+- New src/common/sprint-branch-report.ts (reportSprintBranches, formatBranchReport) and src/scripts/sprint-branches-cli.ts; `npm run sprint:branches` (tsc + node dist; `-- --fetch` fetches origin first). A branch is deletable only when its sprint is complete, merged into main, the branch has nothing missing from the merge, and it is not checked out in a worktree. Cancelled, active, unmerged, unindexed, and checked-out branches are kept with a reason. The report prints `git branch -D` / `git push origin --delete` commands for the human and deletes nothing.
+- checkMergedContent gained an optional headRef (default HEAD) so a branch can be checked from the main checkout.
+- Real repo (read-only run of this branch's dist from the main checkout): 13 deletable, 14 kept (older sprints whose branch differs from the first manifest-adding commit, sprints 24/25 checked out, sprint 26 active, origin sprint-24 unmerged). Nothing was deleted; branch deletion stays with the human.
+- Test: src/common/__tests__/sprint-branch-report.test.ts (2). Guide updated. npm test 620/620.

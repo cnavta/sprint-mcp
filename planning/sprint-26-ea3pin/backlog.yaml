@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:37:18Z'
+  updated_at: '2026-12-17T14:39:17Z'
   status_values:
     - todo
     - in-progress
@@ -789,7 +789,7 @@ items:
   - id: BL-019
     title: Read-only report of merged sprint branches
     priority: P3
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -798,8 +798,15 @@ items:
     acceptance:
       - npm script or check-sprint-status section lists local/remote sprint branches whose sprint is terminal and merged
       - Deletes nothing; output gives the commands for the human to run
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        npm run sprint:branches [-- --fetch]: src/common/sprint-branch-report.ts + src/scripts/sprint-branches-cli.ts;
+        local and origin sprint branches; deletable only if complete, merged, nothing missing (checkMergedContent now
+        takes a headRef), not checked out; prints git branch -D / git push origin --delete commands; deletes nothing
+      - >-
+        Test: sprint-branch-report.test.ts (2; refs unchanged after report); real repo read-only: 13 deletable, 14 kept
+        with reasons; documented in running-sprints-in-parallel.md; npm test 620/620
+    updated_at: '2026-12-17T14:39:17Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -810,6 +817,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:37:24Z'
+        from: todo
+        to: in-progress
+        reason: Merged-branch report
+        turn_id: REQ-003
+      - at: '2026-12-17T14:39:17Z'
+        from: in-progress
+        to: done
+        reason: Read-only merged-branch report
         turn_id: REQ-003
   - id: BL-020
     title: Repo tidy-up outside this sprint (human)

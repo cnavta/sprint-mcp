@@ -176,16 +176,19 @@ export interface MergedContentCheck {
  *
  * The merge commit is the first commit on main that added the sprint's
  * manifest. Every file the branch changed since its merge-base with that
- * commit must have the same content in HEAD and in the merge commit;
+ * commit must have the same content in `headRef` and in the merge commit;
  * otherwise the branch has work that was not merged (for example commits made
  * after the PR merged). Later changes on main do not matter.
  *
+ * @param worktreePath - Directory to run git in
+ * @param headRef - Commit or branch to check (default HEAD of that directory)
  * @returns null when the merge commit cannot be found
  */
 export function checkMergedContent(
   worktreePath: string,
   sprintId: string,
-  mainRef: string
+  mainRef: string,
+  headRef: string = 'HEAD'
 ): MergedContentCheck | null {
   const added = git(
     [
@@ -205,11 +208,11 @@ export function checkMergedContent(
   if (!mergeCommit) {
     return null;
   }
-  const base = git(['merge-base', 'HEAD', mergeCommit], worktreePath);
+  const base = git(['merge-base', headRef, mergeCommit], worktreePath);
   if (!base) {
     return null;
   }
-  const changed = git(['diff', '--name-only', base, 'HEAD'], worktreePath);
+  const changed = git(['diff', '--name-only', base, headRef], worktreePath);
   if (changed === null) {
     return null;
   }
@@ -217,7 +220,7 @@ export function checkMergedContent(
   if (files.length === 0) {
     return { mergeCommit, differing: [] };
   }
-  const differing = git(['diff', '--name-only', mergeCommit, 'HEAD', '--', ...files], worktreePath);
+  const differing = git(['diff', '--name-only', mergeCommit, headRef, '--', ...files], worktreePath);
   if (differing === null) {
     return null;
   }

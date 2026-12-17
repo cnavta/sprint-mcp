@@ -126,6 +126,8 @@ Order matters. From the main checkout:
 
 `--force` skips the cleanup checks and discards whatever is in the worktree. Use it only when you are sure.
 
+Sprint branches are left in place. To see which ones are safe to delete, run `npm run sprint:branches` (add `-- --fetch` to fetch origin first). It deletes nothing; it lists branches whose sprint is merged with nothing missing, and prints the `git branch -D` / `git push origin --delete` commands for you to run.
+
 ---
 
 ## Quick reference
@@ -139,6 +141,7 @@ Order matters. From the main checkout:
 | Complete | `complete-sprint` (`completionMode: normal` or `forced`) |
 | Preview worktree cleanup | `cleanup-sprint` |
 | Remove worktrees | `npm run sprint:cleanup -- --sprint=<id>` |
+| List deletable sprint branches | `npm run sprint:branches` (read-only) |
 | Archive | `archive-sprint` (`dryRun: true` to preview), `auto-archive-sprints` |
 | Rebuild the index | `regenerate-sprint-index` |
 | Check `AGENTS.md` without a key | `npm run compress:check` |
