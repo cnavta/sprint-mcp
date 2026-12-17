@@ -39,6 +39,7 @@ const VALID_STATUSES: SprintStatus[] = [
   'verifying',
   'published',
   'complete',
+  'cancelled',
 ];
 
 /**
@@ -236,6 +237,16 @@ function validateEntries(
         severity: 'warning',
         code: 'MISSING_COMPLETED_AT',
         message: `Sprint ${entry.id} is complete but missing completedAt timestamp`,
+        sprintId: entry.id,
+      });
+    }
+
+    // Validate cancellationReason exists if status is cancelled
+    if (entry.status === 'cancelled' && !entry.cancellationReason) {
+      warnings.push({
+        severity: 'warning',
+        code: 'MISSING_CANCELLATION_REASON',
+        message: `Sprint ${entry.id} is cancelled but missing cancellationReason`,
         sprintId: entry.id,
       });
     }

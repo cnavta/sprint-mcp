@@ -613,6 +613,8 @@ export function collectBranchOnlyCandidates(knownIds: Set<string>): IndexCandida
         if (extra.completionMode) entry.completionMode = extra.completionMode as SprintIndexEntry['completionMode'];
         if (manifest.links?.pr) entry.pr = manifest.links.pr;
         if (manifest.baseCommit) entry.baseCommit = manifest.baseCommit;
+        if (manifest.cancelledAt) entry.cancelledAt = manifest.cancelledAt;
+        if (manifest.cancellationReason) entry.cancellationReason = manifest.cancellationReason;
         logger.info(`Found branch-only sprint ${sprintId} on ${ref}`);
         result.push({ entry, fromWorktree: false });
         break;
@@ -780,6 +782,12 @@ export async function buildSprintIndex(
         if (manifest.baseCommit) {
           entry.baseCommit = manifest.baseCommit;
         }
+        if (manifest.cancelledAt) {
+          entry.cancelledAt = manifest.cancelledAt;
+        }
+        if (manifest.cancellationReason) {
+          entry.cancellationReason = manifest.cancellationReason;
+        }
         if (worktreeExists) {
           entry.worktreePath = worktreePath;
         }
@@ -850,6 +858,7 @@ function computeStatistics(entries: SprintIndexEntry[]): SprintStatistics {
       verifying: 0,
       published: 0,
       complete: 0,
+      cancelled: 0,
     },
     byCompletionMode: {
       normal: 0,

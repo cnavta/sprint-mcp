@@ -49,3 +49,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 **Actions**:
 - backlog.yaml: all 21 items approval → approved; sprint.decisions recorded; sprint.status in-progress. (Fixed the scratch backlog helper's approve-all, which swapped turn_id and reason — the cause of the mixed-up BL-001 history entry in sprint 25's backlog.)
 - update-sprint-status (cwd = this worktree, no sprintId) → in-progress; sprint inferred from cwd.
+
+### REQ-003 / BL-001 – Cancellation
+- types: SprintStatus + 'cancelled'; SprintManifest/SprintIndexEntry + cancelledAt, cancellationReason.
+- update-sprint-status: 'cancelled' valid only with non-empty `reason` (D4); records cancelledAt/cancellationReason in manifest and index; refuses complete→cancelled and cancelled→any other status; response notes slot freed and cleanup-sprint. complete-sprint on a cancelled sprint fails through the same guard.
+- index: statistics.byStatus.cancelled; entries copy cancellation fields (disk and branch-only); validator accepts 'cancelled' and warns MISSING_CANCELLATION_REASON.
+- MCP schema: status lists cancelled; new `reason` argument.
+- Tests: 4 unit (update-sprint-status), 1 integration (limit 1 → cancel → new sprint starts). Typed byStatus fixtures in 3 test files gained `cancelled: 0`. npm test 568/568.

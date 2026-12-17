@@ -105,7 +105,11 @@ async function main() {
               },
               status: {
                 type: 'string',
-                description: 'New sprint status (planning, in-progress, validating, verifying, published, complete)',
+                description: 'New sprint status (planning, in-progress, validating, verifying, published, complete, cancelled). Cancelling is a human decision and requires reason.',
+              },
+              reason: {
+                type: 'string',
+                description: "Required when status is 'cancelled': the human's stated reason. Recorded as cancellationReason in the manifest.",
               },
               completedAt: {
                 type: 'string',

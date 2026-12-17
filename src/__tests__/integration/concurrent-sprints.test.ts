@@ -144,4 +144,30 @@ describe('Concurrent sprints end to end', () => {
     expect(numbers).toEqual([1, 2, 3]);
     expect(existsSync(join(repo, 'planning', '.sprint.lock'))).toBe(false);
   });
+
+  it('frees a slot when a sprint is cancelled with a reason (BL-001)', async () => {
+    sh('mkdir -p planning');
+    await writeFile(join(repo, 'planning', 'sprint-config.yaml'), 'concurrency:\n  maxActiveSprints: 1\n');
+
+    const first = await start('Only');
+    expect(first.isError ?? false).toBe(false);
+    const firstId = idOf(first);
+
+    const blocked = await start('Blocked');
+    expect(blocked.isError).toBe(true);
+    expect(text(blocked)).toContain('limit of 1');
+
+    const cancelled = (await updateSprintStatusTool({
+      sprintId: firstId,
+      status: 'cancelled',
+      reason: 'Scope moved elsewhere',
+    })) as ToolResult;
+    expect(cancelled.isError).toBeUndefined();
+    expect((await manifestOf(firstId)).cancellationReason).toBe('Scope moved elsewhere');
+
+    const next = await start('Next');
+    expect(next.isError ?? false).toBe(false);
+    expect(idOf(next)).not.toBe(firstId);
+  });
+
 });

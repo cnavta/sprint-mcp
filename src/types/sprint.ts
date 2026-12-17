@@ -8,7 +8,8 @@ export type SprintStatus =
   | 'validating'
   | 'verifying'
   | 'published'
-  | 'complete';
+  | 'complete'
+  | 'cancelled';
 
 /**
  * Publication method used to create the PR
@@ -67,6 +68,12 @@ export interface SprintManifest {
    * before handoff (Protocol §2.2, §2.8).
    */
   baseCommit?: string;
+
+  /** ISO 8601 timestamp when the sprint was cancelled (status 'cancelled') */
+  cancelledAt?: string;
+
+  /** Human-provided reason the sprint was cancelled (required to cancel) */
+  cancellationReason?: string;
 
   /** Git and PR links */
   links?: {

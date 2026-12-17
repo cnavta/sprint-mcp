@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:10:20Z'
+  updated_at: '2026-12-17T14:12:45Z'
   status_values:
     - todo
     - in-progress
@@ -34,7 +34,7 @@ items:
   - id: BL-001
     title: update-sprint-status supports cancelled with a required reason
     priority: P0
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -46,8 +46,14 @@ items:
       - Manifest records cancelledAt (ISO 8601) and cancellationReason; index entry status is cancelled
       - 'A cancelled sprint is excluded from active counts: start-sprint capacity and check-sprint-status'
       - Unit and integration tests cover accept, reject-without-reason, and capacity freed
-    evidence: []
-    updated_at: '2026-12-17T14:10:20Z'
+    evidence:
+      - >-
+        update-sprint-status: cancelled requires reason; manifest/index cancelledAt + cancellationReason;
+        complete->cancelled and cancelled->other refused
+      - >-
+        Tests: update-sprint-status.test.ts Cancellation (4), concurrent-sprints.test.ts slot freed (1); npm test
+        568/568
+    updated_at: '2026-12-17T14:12:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -63,6 +69,11 @@ items:
         from: todo
         to: in-progress
         reason: Starting cancellation support
+        turn_id: REQ-003
+      - at: '2026-12-17T14:12:45Z'
+        from: in-progress
+        to: done
+        reason: Cancellation implemented and tested
         turn_id: REQ-003
   - id: BL-002
     title: Correct post-merge planning path text

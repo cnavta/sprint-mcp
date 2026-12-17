@@ -535,6 +535,64 @@ describe('update-sprint-status tool', () => {
     });
   });
 
+  describe('Cancellation (BL-001)', () => {
+    const readManifest = async () => parseYaml(await readFile(manifestPath, 'utf-8')) as SprintManifest;
+    const readEntry = async () =>
+      parseYaml(await readFile(indexPath, 'utf-8')).sprints.find((s: any) => s.id === sprintId);
+
+    it('refuses to cancel without a reason and leaves the manifest unchanged', async () => {
+      for (const reason of [undefined, '', '   ']) {
+        const result = await updateSprintStatusTool({ sprintId, status: 'cancelled', reason });
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain('Cannot cancel without a reason');
+      }
+      expect((await readManifest()).status).toBe('planning');
+    });
+
+    it('cancels with a reason and records cancelledAt and cancellationReason', async () => {
+      const result = await updateSprintStatusTool({
+        sprintId,
+        status: 'cancelled',
+        reason: '  Superseded by sprint 27  ',
+      });
+
+      expect(result.isError).toBeUndefined();
+      expect(result.content[0].text).toContain('Cancellation Reason: Superseded by sprint 27');
+      expect(result.content[0].text).toContain('no longer counts toward the concurrency limit');
+
+      const manifest = await readManifest();
+      expect(manifest.status).toBe('cancelled');
+      expect(manifest.cancellationReason).toBe('Superseded by sprint 27');
+      expect(Number.isNaN(Date.parse(manifest.cancelledAt!))).toBe(false);
+
+      const entry = await readEntry();
+      expect(entry.status).toBe('cancelled');
+      expect(entry.cancellationReason).toBe('Superseded by sprint 27');
+      expect(entry.cancelledAt).toBe(manifest.cancelledAt);
+
+      const index = parseYaml(await readFile(indexPath, 'utf-8'));
+      expect(index.activeSprints).toBe(0);
+      expect(index.completedSprints).toBe(0);
+      expect(index.statistics.byStatus.cancelled).toBe(1);
+    });
+
+    it('refuses to cancel a complete sprint', async () => {
+      await updateSprintStatusTool({ sprintId, status: 'complete' });
+      const result = await updateSprintStatusTool({ sprintId, status: 'cancelled', reason: 'late' });
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain('already complete');
+      expect((await readManifest()).status).toBe('complete');
+    });
+
+    it('keeps a cancelled sprint cancelled', async () => {
+      await updateSprintStatusTool({ sprintId, status: 'cancelled', reason: 'dropped' });
+      const result = await updateSprintStatusTool({ sprintId, status: 'complete' });
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain('Sprint is cancelled');
+      expect((await readManifest()).status).toBe('cancelled');
+    });
+  });
+
   describe('Index validation integration', () => {
     it('should include validation results in response', async () => {
       const result = await updateSprintStatusTool({

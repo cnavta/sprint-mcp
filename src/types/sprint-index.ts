@@ -46,6 +46,12 @@ export interface SprintIndexEntry {
   /** How the sprint was completed (optional) */
   completionMode?: SprintCompletionMode;
 
+  /** ISO 8601 timestamp when the sprint was cancelled (optional) */
+  cancelledAt?: string;
+
+  /** Reason the sprint was cancelled (optional) */
+  cancellationReason?: string;
+
   /** Relative path to sprint manifest file */
   manifestPath: string;
 

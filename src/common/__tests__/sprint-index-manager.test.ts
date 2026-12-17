@@ -128,6 +128,7 @@ describe('sprint-index-manager', () => {
             verifying: 0,
             published: 0,
             complete: 1,
+            cancelled: 0,
           },
           byCompletionMode: {
             normal: 0,
@@ -172,6 +173,7 @@ describe('sprint-index-manager', () => {
             verifying: 0,
             published: 0,
             complete: 0,
+            cancelled: 0,
           },
           byCompletionMode: {
             normal: 0,
@@ -218,6 +220,7 @@ describe('sprint-index-manager', () => {
             verifying: 0,
             published: 0,
             complete: 1,
+            cancelled: 0,
           },
           byCompletionMode: {
             normal: 0,
@@ -265,6 +268,7 @@ describe('sprint-index-manager', () => {
             verifying: 0,
             published: 0,
             complete: 0,
+            cancelled: 0,
           },
           byCompletionMode: {
             normal: 0,
