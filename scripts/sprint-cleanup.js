@@ -73,7 +73,7 @@ ${colors.bright}Options:${colors.reset}
   --sprint=<id>    Cleanup specific sprint (e.g., --sprint=sprint-6-24txmg)
                    If omitted, shows all completed sprints with worktrees
 
-  --force          Force removal even if worktree has uncommitted changes
+  --force          Skip safety checks (not merged, uncommitted changes, work not in the merge); work is lost
                    ${colors.yellow}WARNING: Uncommitted changes will be lost!${colors.reset}
 
   --yes, -y        Skip confirmation prompt and proceed with cleanup

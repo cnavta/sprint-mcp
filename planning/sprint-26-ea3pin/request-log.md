@@ -116,3 +116,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - architecture.yaml mcp_tools: start-sprint `overlap`; check-sprint-status checks (overlap; classified worktrees replace "Orphaned worktrees detection"); update-sprint-status cancellation rule; cleanup-sprint rewritten (merge incl. squash, uncommitted, unmerged work, force); auto-archive-sprints `candidates`; regenerate-sprint-index scan list + optional fields. references.changelog_fragments; directory_structure: planning/sprint-{id}/, planning/active/ marked legacy, config/agents-source.sha256, changelog.d/. YAML parses; documentation/schema/architecture.v2.json allows the keys.
 - CLAUDE.md: Running Sprints in Parallel (overlap, touches, hot files, recompress + compress:check, cancellation, post-merge order); Archive System (archive criteria, keepCount comment, workflows 1 and 4 include the merge). CI is not mentioned until BL-013 lands.
 - npm test 618/618.
+
+### REQ-003 / BL-017 – User guide: Running sprints in parallel
+- New documentation/getting-started/developers/running-sprints-in-parallel.md, linked from documentation/README.md (Getting Started → For Developers).
+- Checking commands against code found stale text, fixed: src/index.ts cleanup-sprint description and `force` description (now: preview tool, safety checks, removal via npm run sprint:cleanup); scripts/sprint-cleanup.js `--force` help; 05-understanding-protocol.md used `git worktree remove` after merge → `npm run sprint:cleanup -- --sprint=<id>`.
+- npm test passes.

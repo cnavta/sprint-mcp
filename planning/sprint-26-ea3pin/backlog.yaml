@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:36:03Z'
+  updated_at: '2026-12-17T14:37:18Z'
   status_values:
     - todo
     - in-progress
@@ -717,7 +717,7 @@ items:
   - id: BL-017
     title: 'User guide: Running sprints in parallel'
     priority: P2
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -728,8 +728,16 @@ items:
         documentation/getting-started/ guide: two sessions, two worktrees, status, overlap, cancel,
         finish/cleanup/archive order
       - Linked from documentation/README.md; commands match the tools
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        documentation/getting-started/developers/running-sprints-in-parallel.md: limit, two sessions/worktrees, touches,
+        status + overlap (message format from formatOverlaps), hot files, handoff rebase, cancel, merge→index→cleanup
+        (npm run sprint:cleanup -- --sprint=)→archive, quick reference; linked from documentation/README.md
+      - >-
+        Commands checked against src/index.ts schemas and scripts/sprint-cleanup.js; also fixed stale cleanup text:
+        cleanup-sprint/force descriptions in src/index.ts, --force help in sprint-cleanup.js, git worktree remove in
+        05-understanding-protocol.md
+    updated_at: '2026-12-17T14:37:18Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -740,6 +748,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:36:06Z'
+        from: todo
+        to: in-progress
+        reason: Writing parallel-sprints user guide
+        turn_id: REQ-003
+      - at: '2026-12-17T14:37:18Z'
+        from: in-progress
+        to: done
+        reason: Parallel-sprints guide written and linked
         turn_id: REQ-003
   - id: BL-018
     title: Quickstart for the next sprints (sprint 26 edition)

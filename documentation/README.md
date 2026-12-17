@@ -13,6 +13,7 @@ This directory contains documentation for sprint-mcp—a structured workflow too
 ### For Developers
 You're comfortable with git, CLI, and development tools.
 → **[Developer Quickstart](./getting-started/developers/QUICKSTART-DEVELOPERS.md)**
+→ **[Running Sprints in Parallel](./getting-started/developers/running-sprints-in-parallel.md)** - several sprints at once: worktrees, overlap warnings, cancelling, cleanup and archive order
 
 ### For Content Creators, Makers, Hobbyists, Freelancers, Writers
 You're using Claude for creative work, product development, or projects.
