@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:42:42Z'
+  updated_at: '2026-12-17T17:43:29Z'
   status_values:
     - todo
     - in-progress
@@ -593,6 +593,7 @@ items:
       - BL-009
       - BL-010
       - BL-012
+      - BL-016
     blocked_reason: null
     acceptance:
       - >-
@@ -604,8 +605,9 @@ items:
         complete-sprint, archive-sprint, auto-archive-sprints); YAML parses and the schema allows the keys
       - CLAUDE.md Running Sprints in Parallel and Archive System updated
       - Section numbers and rule IDs preserved
+      - Hook environment section lists SPRINT_NUMBER, SPRINT_SLUG, SPRINT_PORT_BASE (from BL-016)
     evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    updated_at: '2026-12-17T17:43:28Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -616,6 +618,11 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:43:28Z'
+        from: todo
+        to: todo
+        reason: Took over BL-016 documentation acceptance; added BL-016 dependency
         turn_id: REQ-003
   - id: BL-014
     title: Recompress AGENTS.md (D7)
@@ -674,17 +681,21 @@ items:
   - id: BL-016
     title: 'R9 hook environment: SPRINT_NUMBER, SPRINT_SLUG, SPRINT_PORT_BASE'
     priority: P3
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
     acceptance:
       - Hooks receive SPRINT_NUMBER, SPRINT_SLUG (branch-safe), SPRINT_PORT_BASE = 4000 + 10 x sprint number
-      - Hook docs in AGENTS-uncompressed.md list the variables (lands with BL-013/BL-014 if done in time)
+      - Documenting the variables in AGENTS-uncompressed.md is carried by BL-013
       - hook-manager tests assert the values
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        New src/common/sprint-runtime.ts (sprintRuntimeEnv); HOOK_ENV_VARS + hook-manager pass SPRINT_NUMBER,
+        SPRINT_SLUG (sprint_27_iicxrj), SPRINT_PORT_BASE (4000 + 10 x (n mod 6000)) for standard sprint IDs
+      - sprint-runtime.test.ts (3), hook-manager.test.ts BL-016 (1); 22/22
+    updated_at: '2026-12-17T17:43:29Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -695,6 +706,21 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:42:42Z'
+        from: todo
+        to: in-progress
+        reason: Hook environment variables (R9 part)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:43:28Z'
+        from: in-progress
+        to: in-progress
+        reason: Doc acceptance moved to BL-013 so the protocol is edited once
+        turn_id: REQ-003
+      - at: '2026-12-17T17:43:29Z'
+        from: in-progress
+        to: done
+        reason: Hook runtime variables implemented
         turn_id: REQ-003
   - id: BL-017
     title: 'Human tidy-up: main checkout on main, remove merged worktrees, optional branch deletion'

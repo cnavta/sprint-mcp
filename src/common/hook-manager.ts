@@ -15,6 +15,7 @@ import { fileExists } from './file-utils.js';
 import { getProjectRoot } from './project-config.js';
 import type { HookName, HookContext, HookResult } from '../types/hooks.js';
 import { HOOK_ENV_VARS } from '../types/hooks.js';
+import { sprintRuntimeEnv } from './sprint-runtime.js';
 
 /**
  * Default timeout for hook execution (5 minutes)
@@ -80,6 +81,8 @@ export async function findHook(hookName: HookName): Promise<string | null> {
  * - SPRINT_PLANNING_DIR: Planning directory path
  * - SPRINT_BRANCH: Feature branch name
  * - SPRINT_EVENT: Hook name being executed
+ * - SPRINT_NUMBER, SPRINT_SLUG, SPRINT_PORT_BASE: per-sprint runtime values
+ *   (see sprint-runtime.ts), when the sprint ID is sprint-<n>-<hash>
  *
  * For on-status-change hook only:
  * - SPRINT_STATUS_FROM: Previous status
@@ -111,6 +114,14 @@ export async function executeHook(
     [HOOK_ENV_VARS.SPRINT_BRANCH]: context.branch,
     [HOOK_ENV_VARS.SPRINT_EVENT]: hookName,
   };
+
+  // Per-sprint runtime values so concurrent sprints don't collide (R9, BL-016)
+  const runtime = sprintRuntimeEnv(context.sprintId);
+  if (runtime) {
+    hookEnv[HOOK_ENV_VARS.SPRINT_NUMBER] = runtime.SPRINT_NUMBER;
+    hookEnv[HOOK_ENV_VARS.SPRINT_SLUG] = runtime.SPRINT_SLUG;
+    hookEnv[HOOK_ENV_VARS.SPRINT_PORT_BASE] = runtime.SPRINT_PORT_BASE;
+  }
 
   // Add status change variables for on-status-change hook
   if (hookName === 'on-status-change') {

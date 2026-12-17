@@ -222,6 +222,30 @@ exit 0`,
       expect(result.stdout).toContain('SPRINT_EVENT=post-worktree-create');
     });
 
+    it('passes per-sprint runtime values for a standard sprint ID (BL-016)', async () => {
+      const hookPath = join(hooksDir, 'post-worktree-create');
+      await writeFile(
+        hookPath,
+        `#!/bin/bash
+echo "SPRINT_NUMBER=$SPRINT_NUMBER"
+echo "SPRINT_SLUG=$SPRINT_SLUG"
+echo "SPRINT_PORT_BASE=$SPRINT_PORT_BASE"
+exit 0`,
+        'utf-8'
+      );
+      await chmod(hookPath, 0o755);
+
+      const result = await executeHook('post-worktree-create', { ...context, sprintId: 'sprint-27-iicxrj' });
+      expect(result.stdout).toContain('SPRINT_NUMBER=27');
+      expect(result.stdout).toContain('SPRINT_SLUG=sprint_27_iicxrj');
+      expect(result.stdout).toContain('SPRINT_PORT_BASE=4270');
+
+      // A non-standard ID gets no runtime values
+      const other = await executeHook('post-worktree-create', context);
+      expect(other.stdout).toContain('SPRINT_NUMBER=\n');
+      await rm(hookPath);
+    });
+
     it('should pass status change variables for on-status-change hook', async () => {
       // Create on-status-change hook
       const hookPath = join(hooksDir, 'on-status-change');

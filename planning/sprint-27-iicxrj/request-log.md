@@ -112,3 +112,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - update-sprint-status: on planning → in-progress, builds a fresh read-only index, uses the manifest's own touches and baseCommit for this sprint, and refuses with the exact sprint IDs and hot files to add (or says the plan or section is missing). Other transitions are not gated.
 - Tests: src/common/__tests__/overlap-acknowledgement.test.ts (5), src/__tests__/integration/overlap-acknowledgement.test.ts (3). npm test 44 suites, 656/656.
 - Order: P3 items BL-016 and BL-011 are done next, before the protocol text (BL-013), so the protocol and AGENTS.md are written and recompressed once.
+
+### REQ-003 / BL-016 – Hook runtime variables (R9 part, D8)
+- New src/common/sprint-runtime.ts: `sprintRuntimeEnv(sprintId)` → SPRINT_NUMBER, SPRINT_SLUG (ID with '_' for container/database names), SPRINT_PORT_BASE = 4000 + 10 × (number mod 6000), i.e. a 10-port block below 64000. Non-standard IDs get none.
+- src/types/hooks.ts HOOK_ENV_VARS and src/common/hook-manager.ts pass them to every hook.
+- Backlog: the documentation acceptance moved to BL-013 (history recorded on both items), so the protocol is edited once.
+- Tests: sprint-runtime.test.ts (3), hook-manager.test.ts (+1). 22/22.
