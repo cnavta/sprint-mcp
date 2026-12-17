@@ -296,6 +296,32 @@ function gitOutput(args: string[], timeoutMs = 15_000): string | null {
 }
 
 /**
+ * Resolve the start point for a sprint stacked on another sprint's branch
+ * (R7, sprint-27-iicxrj BL-008). Only reads refs: the other sprint's branch
+ * and worktree are never changed (Rule S3b).
+ *
+ * The local branch is preferred, because the other sprint's worktree commits
+ * to it in this repository; `origin/<branch>` is used when there is no local
+ * branch.
+ *
+ * @returns The base ref and its SHA, or null if the branch exists nowhere
+ */
+export function resolveStackBase(branch: string): SprintBase | null {
+  const candidates: Array<[string, string]> = [
+    [branch, `refs/heads/${branch}`],
+    [`origin/${branch}`, `refs/remotes/origin/${branch}`],
+  ];
+  for (const [ref, fullRef] of candidates) {
+    const sha = gitOutput(['rev-parse', '--verify', '--quiet', `${fullRef}^{commit}`]);
+    if (sha) {
+      logger.info(`Stack base: ${ref} @ ${sha}`);
+      return { ref, sha, fetched: false };
+    }
+  }
+  return null;
+}
+
+/**
  * Resolve the start point for a new sprint branch
  *
  * Sprints always branch from main, never from whatever the main checkout has

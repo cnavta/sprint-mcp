@@ -48,7 +48,7 @@ async function main() {
       tools: [
         {
           name: 'start-sprint',
-          description: 'Initialize a new sprint with manifest and directory structure. Checks for active sprints first.',
+          description: 'Initialize a new sprint with manifest and directory structure. Checks for active sprints first. Optionally records dependencies on other sprints, or (with human approval) stacks on another sprint\'s branch.',
           inputSchema: {
             type: 'object',
             properties: {
@@ -63,6 +63,19 @@ async function main() {
               owner: {
                 type: 'string',
                 description: 'GitHub handle or name of sprint owner',
+              },
+              dependsOn: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Optional sprint IDs this sprint depends on (R7). Its handoff waits until each has merged into main.',
+              },
+              stackOn: {
+                type: 'string',
+                description: "Optional sprint ID to stack on: start from that active sprint's branch instead of main. Requires stackApproved.",
+              },
+              stackApproved: {
+                type: 'boolean',
+                description: 'Set to true only when the human has explicitly approved stacking on stackOn in this conversation (D6).',
               },
             },
             required: ['title', 'goal', 'owner'],

@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:36:39Z'
+  updated_at: '2026-12-17T17:38:38Z'
   status_values:
     - todo
     - in-progress
@@ -356,7 +356,7 @@ items:
   - id: BL-008
     title: start-sprint dependsOn and stackOn with stackApproved (D6)
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -372,8 +372,17 @@ items:
       - Refuses unknown targets, targets that are complete/cancelled or merged, and targets without a branch
       - Never modifies the target sprint's worktree or branch (S3b); runs under withRepoLock
       - Tests cover each case in temp repos
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        start-sprint: dependsOn (validated: sprint ID format, present in index), stackOn + stackApproved (refused
+        without approval, before any change); base from resolveStackBase (local branch first, else origin/<branch>);
+        manifest/index record baseCommit, baseSprint, baseBranch, dependsOn incl. the base; request log and response
+        show dependencies, stack and the rebase --onto command; schema in src/index.ts
+      - >-
+        Refuses unknown targets, complete/cancelled targets (start from main, list in dependsOn), merged targets,
+        targets without a branch; reads refs only (S3b); runs inside the locked reservation
+      - stacked-sprints.test.ts BL-008 (4); start-sprint + concurrent suites 46/46
+    updated_at: '2026-12-17T17:38:38Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -384,6 +393,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:36:40Z'
+        from: todo
+        to: in-progress
+        reason: start-sprint dependsOn and stackOn
+        turn_id: REQ-003
+      - at: '2026-12-17T17:38:38Z'
+        from: in-progress
+        to: done
+        reason: start-sprint dependsOn and approved stacking
         turn_id: REQ-003
   - id: BL-009
     title: check-sprint-status shows dependencies and rebase guidance
