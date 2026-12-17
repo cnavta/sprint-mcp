@@ -19,6 +19,7 @@
 
 import { execFileSync } from 'child_process';
 import { existsSync } from 'fs';
+import { isAbsolute, join } from 'path';
 import { minimatch } from 'minimatch';
 import { logger } from './logger.js';
 import { getProjectRoot } from './project-config.js';
@@ -133,8 +134,13 @@ export function sprintFootprint(entry: SprintIndexEntry, root: string = getProje
     }
   }
 
-  if (entry.worktreePath && existsSync(entry.worktreePath)) {
-    uncommittedFiles(entry.worktreePath).forEach((f) => files.add(f));
+  const worktreePath = entry.worktreePath
+    ? isAbsolute(entry.worktreePath)
+      ? entry.worktreePath
+      : join(root, entry.worktreePath)
+    : null;
+  if (worktreePath && existsSync(worktreePath)) {
+    uncommittedFiles(worktreePath).forEach((f) => files.add(f));
   }
 
   // A sprint's own planning directory never overlaps with another sprint's
@@ -231,4 +237,49 @@ export function detectSprintOverlaps(
 ): { footprints: SprintFootprint[]; overlaps: SprintOverlap[] } {
   const footprints = sprints.map((s) => sprintFootprint(s, root));
   return { footprints, overlaps: findOverlaps(footprints) };
+}
+
+/** List at most `max` items, then "… and N more" */
+function capped(items: string[], max: number): string {
+  if (items.length <= max) {
+    return items.join(', ');
+  }
+  return `${items.slice(0, max).join(', ')} … and ${items.length - max} more`;
+}
+
+/** One sprint's footprint for a status listing (BL-009) */
+export function formatFootprint(footprint: SprintFootprint, maxFiles = 8): string {
+  let text = `- ${footprint.sprintId}: `;
+  text += footprint.files.length > 0 ? `changes ${footprint.files.length} file(s): ${capped(footprint.files, maxFiles)}` : 'no changes yet';
+  if (footprint.touches.length > 0) {
+    text += `; declares touches ${footprint.touches.join(', ')}`;
+  }
+  text += '\n';
+  for (const note of footprint.notes) {
+    text += `  (${note})\n`;
+  }
+  return text;
+}
+
+/** Overlap warnings for a status listing (BL-009); empty when there are none */
+export function formatOverlaps(overlaps: SprintOverlap[], maxFiles = 8): string {
+  if (overlaps.length === 0) {
+    return '';
+  }
+  let text = `⚠️  Possible merge conflicts between active sprints (${overlaps.length} pair(s)):\n`;
+  for (const o of overlaps) {
+    text += `- ${o.sprints[0]} ↔ ${o.sprints[1]}`;
+    text += o.hotFiles.length > 0 ? ` — includes hot file(s): ${o.hotFiles.join(', ')}\n` : '\n';
+    if (o.files.length > 0) {
+      text += `  Both change: ${capped(o.files, maxFiles)}\n`;
+    }
+    if (o.possible.length > 0) {
+      text += `  Declared globs may overlap: ${capped(
+        o.possible.map(([a, b]) => `${a} ~ ${b}`),
+        maxFiles
+      )}\n`;
+    }
+  }
+  text += 'ℹ️  Coordinate these sprints: the first to merge wins; the other rebases and resolves conflicts before handoff.\n';
+  return text;
 }

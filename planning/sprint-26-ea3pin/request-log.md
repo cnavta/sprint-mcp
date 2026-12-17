@@ -90,3 +90,9 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New src/common/sprint-overlap.ts: sprintFootprint (git diff --name-only <baseCommit>...<branch> on local or origin branch, plus uncommitted/untracked worktree files, plus touches; own planning/<id>/ excluded; notes + touches-only fallback when baseCommit/branch is missing), compareFootprints/findOverlaps (definite: shared files and file-vs-glob via minimatch with dot:true, literal touches count as files; possible: glob pairs whose literal directory prefixes contain one another), HOT_FILES (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml, CHANGELOG.md, package.json) flagged; detectSprintOverlaps.
 - `npm install minimatch@^9` → package.json dependency (9.x supports node >=16; engines is >=18). Note: package-lock.json is gitignored in this repo, so CI must use `npm install` (relevant to BL-013).
 - Test: src/common/__tests__/sprint-overlap.test.ts (9: pure comparisons + temp-repo branches/worktrees).
+
+### REQ-003 / BL-009 – Overlap warnings in check-sprint-status and start-sprint
+- check-sprint-status: with 2+ active sprints, runs detectSprintOverlaps and prints each overlapping pair (shared files, possibly-overlapping globs, hot files) with coordination advice, or "No file overlap"; adds an S3b citation. Failure is logged and non-fatal.
+- start-sprint: response lists each other active sprint's footprint (changed files, declared touches, notes) and asks the new plan to name overlap and declare `touches`. Non-fatal.
+- sprint-overlap: formatFootprint / formatOverlaps; relative worktreePath (index form `.worktrees/<id>`) resolved against the repo root.
+- Test: concurrent-sprints.test.ts (disjoint, overlapping with hot file, start-sprint footprints). npm test 603/603.

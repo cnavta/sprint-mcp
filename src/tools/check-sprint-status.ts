@@ -12,6 +12,7 @@ import { getConfigSummary } from '../common/project-config.js';
 import { buildSprintIndex } from '../common/sprint-index-manager.js';
 import { loadSprintConfig } from '../common/sprint-config.js';
 import { isActiveStatus } from '../common/sprint-status.js';
+import { detectSprintOverlaps, formatOverlaps } from '../common/sprint-overlap.js';
 import { resolveMainRef, assessSprintWorktree, type SprintWorktreeAssessment } from '../common/sprint-merge-status.js';
 import {
   formatProtocolCitationsSection,
@@ -142,6 +143,25 @@ export async function checkSprintStatusTool(
       resultText += `✅ Capacity for ${limit - activeSprints.length} more sprint(s).\n`;
     }
     resultText += `ℹ️  Work on each sprint only from its own worktree (Rule S3a); name the sprint when approving or completing (Rule S6).\n`;
+
+    // File overlap between active sprints (BL-009); warns, never blocks
+    if (activeSprints.length > 1) {
+      try {
+        const { overlaps } = detectSprintOverlaps(activeSprints);
+        const overlapText = formatOverlaps(overlaps);
+        resultText += overlapText ? `\n${overlapText}` : `✅ No file overlap between active sprints.\n`;
+        citations.push({
+          ref: 'S3b',
+          description:
+            overlaps.length > 0
+              ? `${overlaps.length} pair(s) of active sprints change the same files`
+              : 'Active sprints change disjoint files',
+          satisfied: overlaps.length === 0,
+        });
+      } catch (error) {
+        logger.warn('Overlap detection failed', error);
+      }
+    }
 
     citations.push({
       ref: 'S3',

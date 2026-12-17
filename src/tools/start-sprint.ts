@@ -5,6 +5,7 @@
  * Implements Sprint Protocol section 2.2: Sprint Start
  */
 
+import { detectSprintOverlaps, formatFootprint } from '../common/sprint-overlap.js';
 import { join } from 'path';
 import { stringify as stringifyYaml } from 'yaml';
 import { parse as parseYaml } from 'yaml';
@@ -190,6 +191,26 @@ function formatActiveSprints(active: SprintIndexEntry[]): string {
         ` — branch ${s.branch}`
     )
     .join('\n');
+}
+
+/**
+ * What the other active sprints change, so the new plan can declare overlap
+ * (BL-009). Non-fatal: returns '' when there is nothing to show.
+ */
+function formatOtherFootprints(otherActive: SprintIndexEntry[]): string {
+  if (otherActive.length === 0) {
+    return '';
+  }
+  try {
+    const { footprints } = detectSprintOverlaps(otherActive);
+    return (
+      `\n**Files the other active sprints change** (name any overlap in your implementation plan, and list your own files under \`touches\` in the manifest):\n` +
+      footprints.map((f) => formatFootprint(f)).join('')
+    );
+  } catch (error) {
+    logger.warn('Could not compute footprints of other active sprints', error);
+    return '';
+  }
 }
 
 /**
@@ -531,7 +552,7 @@ ${hookOutput}
 
 **Other Active Sprints** (${otherActive.length + 1} of ${limit} active including this one):
 ${formatActiveSprints(otherActive)}
-
+${formatOtherFootprints(otherActive)}
 **Sprint Artifacts Location** (in worktree, on feature branch):
 - Planning directory: .worktrees/${sprintId}/planning/${sprintId}/
 - Manifest: .worktrees/${sprintId}/planning/${sprintId}/sprint-manifest.yaml

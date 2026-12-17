@@ -7,10 +7,11 @@
 
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { mkdtemp, rm, readFile, writeFile, readdir } from 'fs/promises';
+import { mkdirSync, writeFileSync } from 'fs';
 import { existsSync, realpathSync } from 'fs';
 import { execSync } from 'child_process';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import { parse as parseYaml } from 'yaml';
 import { startSprintTool } from '../../tools/start-sprint.js';
 import { updateSprintStatusTool } from '../../tools/update-sprint-status.js';
@@ -170,4 +171,38 @@ describe('Concurrent sprints end to end', () => {
     expect(idOf(next)).not.toBe(firstId);
   });
 
+
+  it('warns about file overlap between active sprints and shows footprints at start (BL-009)', async () => {
+    const commitIn = (id: string, files: Record<string, string>) => {
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(worktree(id), path)), { recursive: true });
+        writeFileSync(join(worktree(id), path), content);
+      }
+      sh('git add -A && git commit -q -m work', worktree(id));
+    };
+
+    const a = idOf(await start('Alpha'));
+    const b = idOf(await start('Beta'));
+    commitIn(a, { 'src/shared.ts': 'a\n', 'docs/a.md': 'a\n' });
+    commitIn(b, { 'src/b-only.ts': 'b\n' });
+
+    // Disjoint changes: no warning
+    let status = text(await checkSprintStatusTool({}));
+    expect(status).toContain('No file overlap between active sprints');
+    expect(status).not.toContain('Possible merge conflicts');
+
+    // Overlap, including a hot file
+    commitIn(b, { 'src/shared.ts': 'b\n', 'AGENTS-uncompressed.md': 'b\n' });
+    commitIn(a, { 'AGENTS-uncompressed.md': 'a\n' });
+    status = text(await checkSprintStatusTool({}));
+    expect(status).toContain('Possible merge conflicts between active sprints (1 pair(s))');
+    expect(status).toContain(`${a} ↔ ${b} — includes hot file(s): AGENTS-uncompressed.md`);
+    expect(status).toContain('Both change: AGENTS-uncompressed.md, src/shared.ts');
+
+    // A new sprint sees what the others change
+    const started = text(await start('Gamma'));
+    expect(started).toContain('Files the other active sprints change');
+    expect(started).toContain(`- ${a}: changes 3 file(s): AGENTS-uncompressed.md, docs/a.md, src/shared.ts`);
+    expect(started).toContain(`- ${b}: changes 3 file(s)`);
+  });
 });

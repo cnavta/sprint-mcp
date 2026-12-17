@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:28:30Z'
+  updated_at: '2026-12-17T14:29:44Z'
   status_values:
     - todo
     - in-progress
@@ -385,7 +385,7 @@ items:
   - id: BL-009
     title: Overlap warnings in check-sprint-status and start-sprint
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -395,8 +395,15 @@ items:
       - check-sprint-status lists each overlapping pair with the shared files/globs and whether a hot file is involved
       - start-sprint response lists other active sprints' footprints so the new plan can declare overlap
       - 'Integration test: two sprints with overlapping diffs produce a warning; disjoint sprints produce none'
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        check-sprint-status (2+ active): per pair shared files, possible glob overlaps, hot files; S3b citation; 'No
+        file overlap' otherwise. start-sprint: lists other active sprints' footprints and asks to declare
+        overlap/touches
+      - >-
+        Test: concurrent-sprints.test.ts BL-009 (disjoint → none; overlap incl. AGENTS-uncompressed.md → warning; start
+        shows footprints); npm test 603/603
+    updated_at: '2026-12-17T14:29:44Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -407,6 +414,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:28:30Z'
+        from: todo
+        to: in-progress
+        reason: Surfacing overlap warnings
+        turn_id: REQ-003
+      - at: '2026-12-17T14:29:44Z'
+        from: in-progress
+        to: done
+        reason: Overlap warnings surfaced
         turn_id: REQ-003
   - id: BL-010
     title: Hot-file policy in the protocol
