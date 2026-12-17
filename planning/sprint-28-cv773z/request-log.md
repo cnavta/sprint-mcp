@@ -64,3 +64,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-005 – Write operations
 - `src/backlog/operations.ts`; 14 tests (life cycle ends contract-valid; legacy profile).
+
+#### BL-006 – Read operations
+- `src/backlog/queries.ts`; 6 tests.

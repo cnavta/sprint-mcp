@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:17:14Z'
+  updated_at: '2026-12-17T19:18:23Z'
   status_values:
     - todo
     - in-progress
@@ -274,7 +274,7 @@ items:
   - id: BL-006
     title: 'Read operations: show, list, next, summary'
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -291,8 +291,12 @@ items:
         in Markdown for the verification report
       - Status aliases apply to reads only and are reported as warnings by check
       - Unit tests for each operation
-    evidence: []
-    updated_at: '2026-12-17T19:17:14Z'
+    evidence:
+      - >-
+        src/backlog/queries.ts: showItem (original text), listQuery (filters; priority then file order), nextQuery (in
+        progress, startable, waiting with reasons, blocked), summaryQuery (Markdown and data); aliases applied to reads
+      - src/backlog/__tests__/queries.test.ts 6 tests
+    updated_at: '2026-12-17T19:18:23Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -309,10 +313,15 @@ items:
         to: in-progress
         reason: BL-002 and BL-004 done
         turn_id: REQ-004
+      - at: '2026-12-17T19:18:23Z'
+        from: in-progress
+        to: done
+        reason: Read operations implemented and tested
+        turn_id: REQ-004
   - id: BL-007
     title: backlog:check moved onto the configurable rules
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -323,7 +332,7 @@ items:
       - backlog:check output for sprint-26-ea3pin and sprint-27-iicxrj backlogs is identical before and after
       - Non-default profiles are checked by their config; parse errors are reported with location
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:18:23Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -334,6 +343,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:18:23Z'
+        from: todo
+        to: in-progress
+        reason: BL-004 done
         turn_id: REQ-004
   - id: BL-008
     title: 'CLI: npm run backlog -- <op>'
