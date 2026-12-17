@@ -113,3 +113,4 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - `complete-sprint` (normal mode) on sprint-28-cv773z.
 - `npm run backlog -- sprint-status complete` (the running MCP server predates the status sync).
 - Commit and push of the sprint branch.
+- `complete-sprint` (normal): artifacts validated; status complete at 2026-12-17T20:07:05Z. Backlog `sprint.status` set to complete with the CLI; `backlog:check` passes.

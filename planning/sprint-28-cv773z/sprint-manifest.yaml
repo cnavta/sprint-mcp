@@ -4,7 +4,7 @@ goal: Create simple, basic backlog management tooling to aid an agent during
   sprint planning and execution.
 owner: christophernavta
 createdAt: 2026-12-17T18:26:46.975Z
-status: verifying
+status: complete
 baseCommit: 022eb5055193855d19b6ac10774163cb818ca6bf
 links:
   branch: feature/sprint-28-cv773z-backlog-management-tooling
@@ -29,5 +29,8 @@ touches:
   - changelog.d/sprint-28-cv773z.md
 publication:
   method: branch-push
-  branchPushedAt: "2026-12-17T19:35:45Z"
-  notes: "Branch pushed at 91994ca (validation exit 0: 778 passed, 1 skipped; origin/main 022eb50, 0 behind). No PR opened: not assigned (S14)."
+  branchPushedAt: 2026-12-17T19:35:45Z
+  notes: "Branch pushed at 91994ca (validation exit 0: 778 passed, 1 skipped;
+    origin/main 022eb50, 0 behind). No PR opened: not assigned (S14)."
+completedAt: 2026-12-17T20:07:05.970Z
+completionMode: normal

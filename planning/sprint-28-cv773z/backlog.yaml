@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:35:45Z'
+  updated_at: '2026-12-17T20:07:09Z'
   status_values:
     - todo
     - in-progress
@@ -20,7 +20,7 @@ meta:
 sprint:
   id: sprint-28-cv773z
   goal: Create simple, basic backlog management tooling to aid an agent during sprint planning and execution.
-  status: verifying
+  status: complete
   wip_limit: 1
   design: planning/sprint-28-cv773z/backlog-tooling-design.md
   decisions:
