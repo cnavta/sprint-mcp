@@ -75,6 +75,13 @@ export interface SprintManifest {
   /** Human-provided reason the sprint was cancelled (required to cancel) */
   cancellationReason?: string;
 
+  /**
+   * Optional repo-relative globs for the files this sprint expects to change
+   * (e.g. `src/tools/archive-*.ts`). Used with the branch diff to warn about
+   * overlap between concurrent sprints (BL-007/BL-008).
+   */
+  touches?: string[];
+
   /** Git and PR links */
   links?: {
     /** GitHub Pull Request URL (optional) */

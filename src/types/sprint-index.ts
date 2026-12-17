@@ -68,6 +68,13 @@ export interface SprintIndexEntry {
   baseCommit?: string;
 
   /**
+   * Declared file globs, copied from the manifest as written (see
+   * SprintManifest.touches). Read it with touchesOf(); the validator warns
+   * about invalid values.
+   */
+  touches?: string[];
+
+  /**
    * Set to 'branch-only' when the sprint's manifest exists only on a git
    * branch (no worktree, not merged into the main checkout). manifestPath is
    * then `<ref>:<path>` and is read with `git show`.

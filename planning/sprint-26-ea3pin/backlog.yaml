@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:25:31Z'
+  updated_at: '2026-12-17T14:26:48Z'
   status_values:
     - todo
     - in-progress
@@ -298,7 +298,7 @@ items:
   - id: BL-007
     title: Optional touches field in the sprint manifest
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -307,8 +307,12 @@ items:
       - 'SprintManifest and SprintIndexEntry types gain optional touches: string[] (globs); index copies it'
       - documentation/reference/sprint-manifest-example.yaml shows touches with a comment
       - Invalid values (non-array, non-string entries) are ignored with a validator warning; tests
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        SprintManifest/SprintIndexEntry touches?: string[]; index copies it (worktree + branch-only);
+        src/common/sprint-touches.ts isValidTouches/touchesOf; validator INVALID_TOUCHES; manifest example documents it
+      - 'Test: sprint-touches.test.ts (4); npm test 593/593'
+    updated_at: '2026-12-17T14:26:48Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -319,6 +323,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:25:31Z'
+        from: todo
+        to: in-progress
+        reason: Adding touches field
+        turn_id: REQ-003
+      - at: '2026-12-17T14:26:48Z'
+        from: in-progress
+        to: done
+        reason: touches field added
         turn_id: REQ-003
   - id: BL-008
     title: Sprint overlap detection module

@@ -81,3 +81,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-003 / BL-006 – Worktree classification in check-sprint-status
 - Replaced the "Orphaned worktrees" list (and its `git worktree remove` advice) with a per-worktree verdict from the shared cleanup assessment: merged / cancelled → safe to remove with cleanup-sprint; complete-not-merged → keep until its PR merges; merged or cancelled but holding work → keep, with reasons; not in the index → inspect. Only unknown worktrees trigger the diagnostics block.
 - Test: check-sprint-status.test.ts (merged, unmerged, cancelled, unknown). Real repo (read-only, worktree dist): sprint-24 kept (PR #24 open), sprint-25 safe to remove. npm test 589/589.
+
+### REQ-003 / BL-007 – Optional `touches` manifest field
+- Types: SprintManifest and SprintIndexEntry gain `touches?: string[]` (repo-relative globs). The index copies the value as written (worktree/on-disk and branch-only sprints). New src/common/sprint-touches.ts: isValidTouches / touchesOf (usable globs only). Validator warning INVALID_TOUCHES for non-list or non-string/empty entries. documentation/reference/sprint-manifest-example.yaml documents the field.
+- Test: src/common/__tests__/sprint-touches.test.ts (4). npm test 593/593.

@@ -9,5 +9,12 @@ blockers: []
 links:
   branch: feature/sprint-7-a13b2f-user-profile-service
   pr: null
+# Optional: repo-relative globs for the files this sprint expects to change.
+# check-sprint-status combines these with the branch diff to warn when two
+# active sprints may change the same files. Declare protocol files
+# (AGENTS-uncompressed.md, architecture.yaml) explicitly.
+touches:
+  - src/services/user-profile/**
+  - src/types/user-profile.ts
 notes: |
   Record assumptions, constraints, and material context.

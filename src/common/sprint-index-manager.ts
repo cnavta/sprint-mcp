@@ -615,6 +615,7 @@ export function collectBranchOnlyCandidates(knownIds: Set<string>): IndexCandida
         if (manifest.baseCommit) entry.baseCommit = manifest.baseCommit;
         if (manifest.cancelledAt) entry.cancelledAt = manifest.cancelledAt;
         if (manifest.cancellationReason) entry.cancellationReason = manifest.cancellationReason;
+        if (manifest.touches !== undefined) entry.touches = manifest.touches;
         logger.info(`Found branch-only sprint ${sprintId} on ${ref}`);
         result.push({ entry, fromWorktree: false });
         break;
@@ -787,6 +788,9 @@ export async function buildSprintIndex(
         }
         if (manifest.cancellationReason) {
           entry.cancellationReason = manifest.cancellationReason;
+        }
+        if (manifest.touches !== undefined) {
+          entry.touches = manifest.touches;
         }
         if (worktreeExists) {
           entry.worktreePath = worktreePath;
