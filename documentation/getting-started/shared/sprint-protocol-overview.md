@@ -143,6 +143,8 @@ token refresh, tests, docs            notes on what worked
 
 **Both are valid!** Choose what fits your project.
 
+**Learn more about vibe mode**: [Vibe Mode Philosophy](vibe-mode-philosophy.md) - Deep dive into structured exploration and when to use it.
+
 ---
 
 ### Non-Coding ↔ Software

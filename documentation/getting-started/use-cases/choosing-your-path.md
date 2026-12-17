@@ -118,6 +118,10 @@ Professional rigor          Creative freedom
 
 **Both are valid!** Use what fits your project.
 
+**Learn more about vibe mode**:
+- [Vibe Mode Philosophy](../shared/vibe-mode-philosophy.md) - Deep dive into structured exploration
+- [Vibe to Production Pipeline](../../guides/vibe-mode/vibe-to-production-pipeline.md) - How exploration becomes production
+
 ---
 
 ### Non-Coding ↔ Software Projects
