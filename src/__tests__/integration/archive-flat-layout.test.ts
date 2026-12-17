@@ -14,6 +14,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { archiveSprintTool } from '../../tools/archive-sprint.js';
+import { autoArchiveSprintsTool } from '../../tools/auto-archive-sprints.js';
 import { regenerateSprintIndex } from '../../common/sprint-index-manager.js';
 import { clearProjectRootCache } from '../../common/project-config.js';
 
@@ -56,7 +57,13 @@ describe('Archiving from the flat planning layout', () => {
     await mkdir(join(repo, 'planning'));
     await writeFile(
       join(repo, 'planning', 'archive-config.yaml'),
-      stringifyYaml({ archive: { enabled: true, knowledge: { extractOnComplete: false } } })
+      stringifyYaml({
+        archive: {
+          enabled: true,
+          autoArchive: { enabled: true, criteria: 'age', ageDays: 30, keepCount: 10, schedule: 'manual' },
+          knowledge: { extractOnComplete: false },
+        },
+      })
     );
     sh('git add -A && git commit -q -m init');
     process.chdir(repo);
@@ -152,5 +159,48 @@ describe('Archiving from the flat planning layout', () => {
     const archived = await archiveSprintTool({ sprintId: id });
     expect(archived.isError).toBeFalsy();
     expect(text(archived)).toContain('cleanup-sprint');
+  });
+
+  describe('auto-archive-sprints (BL-004)', () => {
+    const old = { completedAt: '2025-01-15T00:00:00Z', completionMode: 'normal' };
+
+    it('considers complete sprints in both layouts and skips worktrees with unmerged work', async () => {
+      await mergeSprint('sprint-30-flat00', 'complete', old);
+
+      // Legacy archive-system layout
+      const activeDir = join(repo, 'planning', 'active', 'sprint-31-actv00');
+      await mkdir(activeDir, { recursive: true });
+      await writeFile(join(activeDir, 'sprint-manifest.yaml'), manifest('sprint-31-actv00', 'complete', old));
+      sh('git add -A && git commit -q -m "legacy active sprint"');
+
+      // Merged, but its worktree has work made after the merge
+      const id = 'sprint-32-late00';
+      const wt = join(repo, '.worktrees', id);
+      sh(`git worktree add -q "${wt}" -b feature/${id}-work`);
+      await writeSprint(wt, id, 'complete', old);
+      sh('git add -A && git commit -q -m done', wt);
+      sh(`git merge -q --squash feature/${id}-work && git commit -q -m "Sprint 32 (squash)"`);
+      await writeFile(join(wt, 'late.txt'), 'after merge\n');
+      sh('git add late.txt && git commit -q -m late', wt);
+
+      // Active sprint is never a candidate
+      await mergeSprint('sprint-33-actv00', 'in-progress');
+      await regenerateSprintIndex();
+
+      const preview = await autoArchiveSprintsTool({ criteria: 'age', ageDays: 30, dryRun: true });
+      const previewText = text(preview);
+      expect(preview.isError).toBeFalsy();
+      expect(previewText).toContain('Would archive 2 sprints');
+      expect(previewText).toContain('sprint-30-flat00 (completed: 2025-01-15, from planning/sprint-30-flat00/)');
+      expect(previewText).toContain('sprint-31-actv00 (completed: 2025-01-15, from planning/active/sprint-31-actv00/)');
+      expect(previewText).not.toContain('sprint-32-late00');
+      expect(previewText).not.toContain('sprint-33-actv00');
+
+      const result = await autoArchiveSprintsTool({ criteria: 'age', ageDays: 30 });
+      expect(result.isError).toBeFalsy();
+      expect(existsSync(join(repo, 'planning', 'archive', '2025', 'sprint-30-flat00'))).toBe(true);
+      expect(existsSync(join(repo, 'planning', 'archive', '2025', 'sprint-31-actv00'))).toBe(true);
+      expect(existsSync(join(repo, 'planning', id))).toBe(true);
+    });
   });
 });

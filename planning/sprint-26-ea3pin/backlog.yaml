@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:21:13Z'
+  updated_at: '2026-12-17T14:22:31Z'
   status_values:
     - todo
     - in-progress
@@ -147,7 +147,7 @@ items:
   - id: BL-004
     title: auto-archive-sprints considers both layouts safely
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -157,8 +157,12 @@ items:
       - Eligible sprints = complete, manifest in planning/<id>/ or planning/active/<id>/, no worktree with unmerged work
       - Age/count/hybrid criteria unchanged; dry-run output lists the layout of each candidate
       - Tests cover flat and active layouts and the worktree exclusion
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        auto-archive-sprints: complete + merged copy in planning/<id>/ or planning/active/<id>/ + no worktree with
+        unmerged work; dry-run shows source layout
+      - 'Test: archive-flat-layout.test.ts auto-archive case; npm test 588/588'
+    updated_at: '2026-12-17T14:22:31Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -169,6 +173,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:21:13Z'
+        from: todo
+        to: in-progress
+        reason: Starting auto-archive eligibility
+        turn_id: REQ-003
+      - at: '2026-12-17T14:22:31Z'
+        from: in-progress
+        to: done
+        reason: Auto-archive covers both layouts and skips unmerged worktrees
         turn_id: REQ-003
   - id: BL-005
     title: cleanup-sprint removes only merged, clean, terminal sprints

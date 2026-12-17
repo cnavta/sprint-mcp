@@ -22,6 +22,9 @@ import type { ArchiveConfig, ArchiveCriteria } from '../types/archive-config.js'
 import type { SprintIndexEntry } from '../types/sprint-index.js';
 import { loadSprintIndex } from '../common/sprint-index-manager.js';
 import { archiveSprintTool } from './archive-sprint.js';
+import { existsSync } from 'fs';
+import { getWorktreePath } from '../common/git-utils.js';
+import { resolveMainRef, assessSprintWorktree } from '../common/sprint-merge-status.js';
 
 /**
  * Load archive configuration
@@ -45,29 +48,53 @@ async function loadArchiveConfig(): Promise<ArchiveConfig | null> {
 }
 
 /**
- * Find completed sprints in active directory
+ * Where a sprint's merged copy lives in the main checkout, or null when it is
+ * not there (only in a worktree or on a branch, or already archived)
+ */
+export function mainCheckoutLayout(sprint: SprintIndexEntry): 'flat' | 'active' | null {
+  if (sprint.manifestPath === `planning/${sprint.id}/sprint-manifest.yaml`) {
+    return 'flat';
+  }
+  if (sprint.manifestPath === `planning/active/${sprint.id}/sprint-manifest.yaml`) {
+    return 'active';
+  }
+  return null;
+}
+
+/**
+ * Find complete sprints that can be archived from the main checkout
+ *
+ * A sprint qualifies when it is complete, its merged copy is in
+ * planning/<id>/ or planning/active/<id>/, and it has no remaining worktree
+ * that holds unmerged work (R10, BL-004).
  */
 async function findCompletedSprintsInActive(): Promise<SprintIndexEntry[]> {
   const index = await loadSprintIndex();
 
-  // Filter for completed sprints in active/
-  const completedInActive = index.sprints.filter(
-    (sprint) =>
-      sprint.status === 'complete' &&
-      sprint.manifestPath.startsWith('planning/active/')
+  const merged = index.sprints.filter(
+    (sprint) => sprint.status === 'complete' && mainCheckoutLayout(sprint) !== null
   );
 
-  logger.debug(
-    `Found ${completedInActive.length} completed sprints in active/`,
-    {
-      total: index.sprints.length,
-      active: index.sprints.filter((s) =>
-        s.manifestPath.startsWith('planning/active/')
-      ).length,
+  const withWorktree = merged.filter((sprint) => existsSync(getWorktreePath(sprint.id)));
+  const main = withWorktree.length > 0 ? resolveMainRef({ fetch: true }) : null;
+  const archivable = merged.filter((sprint) => {
+    if (!withWorktree.includes(sprint)) {
+      return true;
     }
-  );
+    const assessment = assessSprintWorktree(sprint.id, getWorktreePath(sprint.id), sprint, main?.ref ?? null);
+    if (!assessment.removable) {
+      logger.info(`Skipping ${sprint.id}: worktree holds unmerged work (${assessment.reasons.join('; ')})`);
+    }
+    return assessment.removable;
+  });
 
-  return completedInActive;
+  logger.debug(`Found ${archivable.length} archivable complete sprints in the main checkout`, {
+    total: index.sprints.length,
+    merged: merged.length,
+    skippedForWorktree: merged.length - archivable.length,
+  });
+
+  return archivable;
 }
 
 /**
@@ -178,7 +205,7 @@ async function findEligibleSprints(
   const completedSprints = await findCompletedSprintsInActive();
 
   if (completedSprints.length === 0) {
-    logger.info('No completed sprints in active/ directory');
+    logger.info('No archivable completed sprints in the main checkout');
     return [];
   }
 
@@ -364,7 +391,7 @@ export async function autoArchiveSprintsTool(
       resultText += `- Keep count: ${usedKeepCount} sprints\n`;
     }
 
-    resultText += `\n**Completed sprints in active/**: ${(await findCompletedSprintsInActive()).length}\n`;
+    resultText += `\n**Archivable completed sprints (planning/<id>/ or planning/active/<id>/)**: ${(await findCompletedSprintsInActive()).length}\n`;
     resultText += `**Eligible for archival**: 0\n`;
 
     return {
@@ -392,7 +419,8 @@ export async function autoArchiveSprintsTool(
         ? new Date(sprint.completedAt).toISOString().split('T')[0]
         : new Date(sprint.createdAt).toISOString().split('T')[0];
 
-      resultText += `- ${sprint.id} (completed: ${completedDate})\n`;
+      const layout = mainCheckoutLayout(sprint) === 'active' ? `planning/active/${sprint.id}/` : `planning/${sprint.id}/`;
+      resultText += `- ${sprint.id} (completed: ${completedDate}, from ${layout})\n`;
     }
 
     resultText += `\n**Criteria**: ${usedCriteria}\n`;

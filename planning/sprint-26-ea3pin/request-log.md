@@ -68,3 +68,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - archive-sprint: source directory is the merged copy from the index (`planning/<id>/` or `planning/active/<id>/`); complete or cancelled sprints (year from completedAt, cancelledAt, or createdAt); refuses non-terminal, not-yet-merged (manifest only in a worktree/branch), already archived, and a remaining worktree that holds unmerged work (same assessment as cleanup-sprint). Move + index update run under the repo lock. Result says the move is an uncommitted change in the main checkout to commit on main, and points to cleanup-sprint.
 - A worktree is assessed only if its directory exists (git can still list a deleted worktree).
 - Tests: new src/__tests__/integration/archive-flat-layout.test.ts (5: flat archive + index + re-archive refused; cancelled by year; active refused; unmerged refused; post-merge work refused then allowed). archive-sprint.test.ts wording update. npm test 587/587.
+
+### REQ-003 / BL-004 – Auto-archive in both layouts
+- auto-archive-sprints: candidates are complete sprints whose merged copy is in planning/<id>/ or planning/active/<id>/, excluding any with a remaining worktree that is not safe to remove (same assessment as cleanup). Criteria unchanged. Dry-run lists the source layout per sprint; "no eligible" text names both layouts.
+- Test: archive-flat-layout.test.ts — flat + legacy-active archived, post-merge-work worktree and active sprint skipped. npm test 588/588.
