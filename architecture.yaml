@@ -167,6 +167,7 @@ mcp_tools:
     creates:
       - .worktrees/sprint-{id}/planning/sprint-{id}/sprint-manifest.yaml
       - .worktrees/sprint-{id}/planning/sprint-{id}/request-log.md
+      - .worktrees/sprint-{id}/planning/sprint-{id}/backlog.yaml (empty skeleton from the backlog config; non-fatal if it fails)
       - feature branch feature/sprint-{id}-{description}
     after_merge: Planning artifacts land in planning/sprint-{id}/ in the main checkout (archive later with archive-sprint)
     worktree_model: Creates .worktrees/sprint-{id}/ worktree for isolation
@@ -198,6 +199,7 @@ mcp_tools:
       - Lifecycle hooks (§2.2.2) - PRE phase blocks, POST phase non-blocking
       - Overlap acknowledgement - planning to in-progress is refused while the sprint overlaps another active sprint and the plan's Concurrent Sprints section does not name that sprint and each shared hot file
       - Dependency gate - verifying, published and complete are refused while a dependsOn sprint is not merged into main or a stacked branch is not rebased onto main; complete with completionMode forced is exempt
+      - Backlog sync - copies the new status into the backlog's sprint.status; at verifying, published and complete lists open backlog items as a warning (never blocks)
     lifecycle_hooks:
       - pre-status-change (blocking)
       - post-status-change (non-blocking)
@@ -212,6 +214,7 @@ mcp_tools:
     completion_modes:
       normal: Requires all artifacts validated and all dependencies met (merged; stacked branch rebased onto main)
       forced: Allows completion despite missing artifacts or unmet dependencies, which it lists
+    backlog: Reports the backlog sync and open items from update-sprint-status (warning only)
     next_steps: After the PR merges - update main, regenerate-sprint-index, cleanup-sprint, optional archive-sprint (never a bare git worktree remove)
     validates:
       - sprint-manifest.yaml exists
@@ -266,6 +269,20 @@ mcp_tools:
     configuration: planning/archive-config.yaml
     commit: Optional commit true makes one commit for the whole batch (same rules as archive-sprint)
 
+  backlog-read:
+    phase: "§2.3.1"
+    description: Query a sprint backlog - show, list, next (what can start and why others can't), summary (for the verification report), check
+    target: path, sprintId, or the caller's sprint worktree (cwd); falls back to the only active sprint
+    implementation: src/backlog/run.ts (shared with npm run backlog)
+
+  backlog-write:
+    phase: "§2.3.1"
+    description: Change a sprint backlog - init, add, set, move, evidence, approve, sprint-status - adding timestamps and history entries automatically
+    rules: Configurable rules run before writing; errors refuse and write nothing, warnings write and report; force overrides errors and records the override in history
+    safe_writes: Splice edits keep comments, order and unknown fields; the result is re-parsed and compared before an atomic rename; a content hash refuses concurrent changes; invalid YAML is reported with line, column and likely cause and never rewritten
+    configuration: backlog section of planning/sprint-config.yaml (defaults = §2.3.1 contract; profiles under backlog.profiles selected by meta.profile)
+    reference: documentation/reference/backlog-tooling.md
+
   regenerate-sprint-index:
     phase: "§2.3.2"
     description: Rebuild sprint index from all manifests (recovery mechanism)
@@ -307,7 +324,7 @@ testing:
     triggers: pull_request, push to main
     runs: npm ci (package-lock.json is committed), npm run build, npm test, npm run compress:check on Node 20 and 22
     secrets: none - compress:validate (LLM) is run by a human with their own API key
-  backlog_check: npm run backlog:check validates a sprint's backlog.yaml against §2.3.1, including cross-sprint item dependencies (sprint-<id>:BL-<n>)
+  backlog_check: npm run backlog:check (same as npm run backlog -- check) validates a sprint's backlog.yaml against §2.3.1 (default layout) or the configured backlog rules (other layouts and profiles), including cross-sprint item dependencies (sprint-<id>:BL-<n>)
 
 deployment:
   type: npm-package
@@ -331,6 +348,7 @@ directory_structure:
   src/:
     tools/: MCP tool implementations (start-sprint, complete-sprint, etc.)
     common/: Shared utilities (file-utils, git-utils, logger, etc.)
+    backlog/: Backlog library - config resolution, splice-based YAML editing, rules, operations, queries (backlog-read, backlog-write, npm run backlog)
     types/: TypeScript type definitions
     index.ts: MCP server entry point and tool registration
   planning/:
@@ -339,7 +357,7 @@ directory_structure:
     archive/: Archived sprints organized by year
     knowledge/: Extracted knowledge base from archived sprints
     sprint-index.yaml: Derived local cache of all sprints (gitignored, regenerated when missing)
-    sprint-config.yaml: Sprint configuration (concurrency.maxActiveSprints)
+    sprint-config.yaml: Sprint configuration (concurrency.maxActiveSprints; backlog section and profiles)
     archive-config.yaml: Archive system configuration
     .sprint.lock: Repo lock file while a tool updates shared state (gitignored)
   documentation/:

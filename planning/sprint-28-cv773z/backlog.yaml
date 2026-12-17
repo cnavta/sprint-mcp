@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:25:43Z'
+  updated_at: '2026-12-17T19:28:28Z'
   status_values:
     - todo
     - in-progress
@@ -520,7 +520,7 @@ items:
   - id: BL-012
     title: Docs, architecture.yaml and CLAUDE.md
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -534,8 +534,8 @@ items:
       - Linked from the documentation index and the developer guide
       - 'architecture.yaml: backlog-read and backlog-write tool entries, backlog config section; YAML parses'
       - 'CLAUDE.md: one bullet on the backlog tool'
-    evidence: []
-    updated_at: '2026-12-17T19:25:43Z'
+    evidence: ["documentation/reference/backlog-tooling.md (interfaces, operations, safe writes, config keys, rules, bitbrat-legacy profile tried on a scratch copy of BitBrat sprint-372 backlog: check/next/list/summary/move/add worked; diff showed only the edits)", "architecture.yaml: mcp_tools backlog-read/backlog-write, start-sprint creates backlog.yaml, update-sprint-status backlog sync rule, complete-sprint backlog note, testing.backlog_check, directory_structure src/backlog; CLAUDE.md bullet; README Backlog section"]
+    updated_at: '2026-12-17T19:28:28Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -552,10 +552,15 @@ items:
         to: in-progress
         reason: BL-008, BL-009 done
         turn_id: REQ-004
+      - at: 2026-12-17T19:28:28Z
+        from: in-progress
+        to: done
+        reason: Reference doc, architecture.yaml, CLAUDE.md and README updated
+        turn_id: REQ-004
   - id: BL-013
     title: Protocol paragraph in §2.3.1 and AGENTS.md recompression (D6)
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -569,7 +574,7 @@ items:
         AGENTS.md recompressed with npm run compress:all using the key exported in the human shell (never written
         anywhere); compress:check passes
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:28:28Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -580,6 +585,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:28:28Z
+        from: todo
+        to: in-progress
+        reason: BL-012 done
         turn_id: REQ-004
   - id: BL-014
     title: Changelog fragment and quickstart for sprint 29

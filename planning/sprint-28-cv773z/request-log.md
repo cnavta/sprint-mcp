@@ -84,3 +84,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-011 – Status tools sync the backlog
 - `src/backlog/sprint-sync.ts`; `update-sprint-status` and `complete-sprint` report a Backlog section (D4: warn, never block).
+
+#### BL-012 – Docs
+- `documentation/reference/backlog-tooling.md`; `architecture.yaml` (protocol file; no other active sprint), `CLAUDE.md`, `README.md`.
+- Legacy profile tried read-write on a scratch copy of BitBratPlatform `planning/archive/2026/sprint-372-unified-bit-deploy/backlog.yaml` (copied to the session scratchpad; BitBratPlatform unchanged). Sprint 379's backlog was rejected with `89:32 … value starts with a backtick` (correct: invalid YAML).

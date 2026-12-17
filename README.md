@@ -36,6 +36,7 @@ Model Context Protocol enables Claude Desktop to interact with external tools an
 - **Knowledge Extraction** - Automatically extract lessons, patterns, and metrics from completed sprints
 - **Auto-Archive** - Intelligent archival based on age, count, or hybrid criteria
 - **Cleanup Tools** - Remove completed sprint worktrees safely
+- **Backlog Tooling** - Create, query and update sprint backlogs safely, with a configurable schema
 - **Validation & Verification** - Quality gates and artifact validation
 
 ---
@@ -180,6 +181,16 @@ sprint-mcp provides the following MCP tools:
   - Execution mode: Removes git worktrees
   - Safety checks: Only cleans completed sprints
   - Force option: Override uncommitted changes check
+
+### Backlog
+
+- **`backlog-read`** - Query a sprint backlog: `show`, `list`, `next` (what can start now), `summary` (for the verification report), `check`
+- **`backlog-write`** - Change a backlog: `init`, `add`, `set`, `move`, `evidence`, `approve`, `sprint-status`
+  - Adds timestamps and history entries; refuses changes that break the rules (approval, dependencies, WIP limit)
+  - Keeps comments and unknown fields; never rewrites invalid YAML
+  - Field names, statuses and rules are configurable per repository or profile
+  - Also available as `npm run backlog -- <operation>`
+  - See [documentation/reference/backlog-tooling.md](documentation/reference/backlog-tooling.md)
 
 ---
 
