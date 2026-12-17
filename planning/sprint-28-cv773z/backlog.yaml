@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:21:30Z'
+  updated_at: '2026-12-17T19:23:16Z'
   status_values:
     - todo
     - in-progress
@@ -404,7 +404,7 @@ items:
   - id: BL-009
     title: MCP tools backlog-read and backlog-write
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -418,8 +418,8 @@ items:
         sprint-status) registered in src/index.ts
       - Sprint resolved from sprintId or cwd as other tools do; responses are short text
       - Integration tests run the handlers against temp repositories
-    evidence: []
-    updated_at: '2026-12-17T19:21:30Z'
+    evidence: ["src/tools/backlog-tools.ts: backlog-read (show/list/next/summary/check) and backlog-write (init/add/set/move/evidence/approve/sprint-status) over runBacklogOperation; target by path, sprintId, cwd worktree, or the only active sprint", "src/index.ts registers both; src/tools/__tests__/backlog-tools.test.ts 3 tests; full npm test 771 passed, 1 skipped (56 suites)"]
+    updated_at: '2026-12-17T19:23:16Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -436,10 +436,15 @@ items:
         to: in-progress
         reason: BL-005, BL-006, BL-007 done
         turn_id: REQ-004
+      - at: 2026-12-17T19:23:16Z
+        from: in-progress
+        to: done
+        reason: MCP tools registered and tested
+        turn_id: REQ-004
   - id: BL-010
     title: start-sprint creates a backlog skeleton (D3)
     priority: P2
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -451,7 +456,7 @@ items:
         using the repository config
       - start-sprint output mentions the backlog; existing start-sprint tests pass; a new test covers the skeleton
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:23:16Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -462,6 +467,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:23:16Z
+        from: todo
+        to: in-progress
+        reason: BL-005 done
         turn_id: REQ-004
   - id: BL-011
     title: Status tools keep sprint.status in step and warn about open items (D4)
