@@ -35,3 +35,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Read-only analysis of every `*backlog*.yaml` in sprint-mcp and BitBratPlatform (242 files; profiling scripts in the session scratchpad, not committed): item roles and field-name variants, item containers, status/priority vocabulary, ID formats, history/log shapes, parse failures (58 of 242), items left open in archived backlogs (29%), comment usage (123 of 242), sizes. Read §2.3.1, `documentation/reference/backlog-example.yaml`, `src/scripts/backlog-check.ts`, sprint 27's ad-hoc backlog helper usage, `planning/sprint-config.yaml`. No BitBratPlatform files were changed.
 - Wrote `planning/sprint-28-cv773z/backlog-tooling-design.md`: findings, role-based model with config/profiles, operations, safe-write approach (yaml Document API, comment-preserving, atomic, hash check), interfaces (library, CLI, MCP tools), integration, alternatives, risks, stages A–E, decisions D1–D7.
 - Status: planning. Implementation plan and backlog follow once the design decisions are made.
+
+### REQ-003 – "Decisions approved as recommended, create the implementation plan and backlog"
+- Design decisions D1–D7 recorded as approved (design doc §8, plan "Approved Decisions", backlog `sprint.decisions`).
+- Wrote `implementation-plan.md` (findings F1–F5, decisions, concurrent sprints: none active, protocol-file rule noted for BL-012/BL-013; stages A–E; technical approach; acceptance criteria; testing; risks).
+- Wrote `backlog.yaml`: 15 items (BL-001…BL-015), all `todo` with `approval: pending` until the plan is approved; generated with the `yaml` serializer; `npm run backlog:check` passes.
+- Manifest: `touches` added.
+- Status: planning; waiting for plan approval before any code (§2.3 gate).
