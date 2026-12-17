@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:24:10Z'
+  updated_at: '2026-12-17T19:25:43Z'
   status_values:
     - todo
     - in-progress
@@ -481,7 +481,7 @@ items:
   - id: BL-011
     title: Status tools keep sprint.status in step and warn about open items (D4)
     priority: P2
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -494,8 +494,8 @@ items:
         role
       - At verifying and complete they list open items as a warning and never refuse
       - No change in behavior when the sprint has no backlog; tests for both cases
-    evidence: []
-    updated_at: '2026-12-17T19:24:10Z'
+    evidence: ["src/backlog/sprint-sync.ts: syncBacklogWithSprintStatus (sets sprint.status via splice edit; open items at verifying/published/complete; never blocks, errors become warnings) and formatBacklogSync", update-sprint-status.ts step 2b adds a Backlog section; complete-sprint.ts repeats it; tests +4 (update-sprint-status) +1 (complete-sprint)]
+    updated_at: '2026-12-17T19:25:43Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -512,10 +512,15 @@ items:
         to: in-progress
         reason: BL-005 done
         turn_id: REQ-004
+      - at: 2026-12-17T19:25:43Z
+        from: in-progress
+        to: done
+        reason: Status tools keep the backlog in step and warn at handoff
+        turn_id: REQ-004
   - id: BL-012
     title: Docs, architecture.yaml and CLAUDE.md
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -530,7 +535,7 @@ items:
       - 'architecture.yaml: backlog-read and backlog-write tool entries, backlog config section; YAML parses'
       - 'CLAUDE.md: one bullet on the backlog tool'
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:25:43Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -541,6 +546,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: 2026-12-17T19:25:43Z
+        from: todo
+        to: in-progress
+        reason: BL-008, BL-009 done
         turn_id: REQ-004
   - id: BL-013
     title: Protocol paragraph in §2.3.1 and AGENTS.md recompression (D6)

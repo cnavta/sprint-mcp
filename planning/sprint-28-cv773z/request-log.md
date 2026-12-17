@@ -81,3 +81,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-010 – start-sprint creates the backlog
 - `src/tools/start-sprint.ts` (step 6.2, non-fatal). start-sprint tests 40/40.
+
+#### BL-011 – Status tools sync the backlog
+- `src/backlog/sprint-sync.ts`; `update-sprint-status` and `complete-sprint` report a Backlog section (D4: warn, never block).

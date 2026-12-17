@@ -409,6 +409,10 @@ export async function completeSprintTool(
       resultText += dependencyReport.unmet.map((u) => `- ${u}`).join('\n') + '\n';
     }
 
+    // Backlog sync and open items, reported by update-sprint-status (sprint-28 BL-011)
+    const backlogSection = updateResult.content[0]?.text.match(/\n\*\*Backlog\*\*:\n[\s\S]*?(?=\n\n|\n\*\*|$)/)?.[0];
+    if (backlogSection) resultText += backlogSection.trimEnd() + '\n';
+
     resultText += `\n**Validated Artifacts**:\n`;
     for (const check of validation.artifactChecks) {
       const status = check.exists ? '✅' : '❌';

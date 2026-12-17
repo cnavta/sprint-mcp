@@ -96,6 +96,46 @@ describe('update-sprint-status tool', () => {
     }
   });
 
+  describe('Backlog sync (sprint-28 BL-011)', () => {
+    const backlog = (statuses: string[]) =>
+      `# kept comment\nmeta:\n  updated_at: '2026-07-30T12:00:00Z'\nsprint:\n  id: sprint-1-abc123\n  status: planning\nitems:\n` +
+      statuses.map((st, n) => `  - id: BL-00${n + 1}\n    title: Item ${n + 1}\n    status: ${st}\n`).join('');
+
+    it('copies the new status into the backlog, keeping the rest of the file', async () => {
+      await writeFile(join(sprintDir, 'backlog.yaml'), backlog(['todo']));
+      const result = await updateSprintStatusTool({ sprintId, status: 'in-progress' });
+      expect(result.isError).toBeUndefined();
+      const text = await readFile(join(sprintDir, 'backlog.yaml'), 'utf-8');
+      expect(parseYaml(text).sprint.status).toBe('in-progress');
+      expect(text.startsWith('# kept comment\n')).toBe(true);
+      expect(result.content[0].text).toContain('- sprint status set to in-progress in');
+      expect(result.content[0].text).not.toContain('open item');
+    });
+
+    it('warns about open items at handoff without blocking', async () => {
+      await writeFile(join(sprintDir, 'backlog.yaml'), backlog(['done', 'todo', 'blocked', 'deferred']));
+      await updateSprintStatusTool({ sprintId, status: 'in-progress' });
+      const result = await updateSprintStatusTool({ sprintId, status: 'verifying' });
+      expect(result.isError).toBeUndefined();
+      expect(result.content[0].text).toContain('⚠️  2 open item(s)');
+      expect(result.content[0].text).toContain('  - BL-002 (todo) Item 2\n  - BL-003 (blocked) Item 3');
+      expect(parseYaml(await readFile(manifestPath, 'utf-8')).status).toBe('verifying');
+    });
+
+    it('reports an unreadable backlog as a warning and still updates the status', async () => {
+      await writeFile(join(sprintDir, 'backlog.yaml'), 'items:\n  - id: A\n    note: `x`\n');
+      const result = await updateSprintStatusTool({ sprintId, status: 'in-progress' });
+      expect(result.isError).toBeUndefined();
+      expect(result.content[0].text).toMatch(/⚠️  Backlog not updated: .*backtick/);
+      expect(parseYaml(await readFile(manifestPath, 'utf-8')).status).toBe('in-progress');
+    });
+
+    it('says nothing when the sprint has no backlog', async () => {
+      const result = await updateSprintStatusTool({ sprintId, status: 'in-progress' });
+      expect(result.content[0].text).not.toContain('**Backlog**');
+    });
+  });
+
   describe('Status updates', () => {
     it('should update status to in-progress', async () => {
       const result = await updateSprintStatusTool({
