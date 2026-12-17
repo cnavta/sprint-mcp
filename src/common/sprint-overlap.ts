@@ -28,7 +28,8 @@ import type { SprintIndexEntry } from '../types/sprint-index.js';
 
 /**
  * Files that nearly every sprint changes and that conflict on merge. For
- * package.json the concern is the version field.
+ * package.json the concern is the version field. Must equal
+ * llm_guidance.hot_file_policy.hot_files in architecture.yaml (tested).
  */
 export const HOT_FILES: readonly string[] = [
   'AGENTS-uncompressed.md',

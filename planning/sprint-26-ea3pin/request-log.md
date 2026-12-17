@@ -101,3 +101,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - New src/compression/freshness-check.ts (numberedSections outside code fences, bold rule IDs, documentation/ references via findMissingReferences, SHA-256 of AGENTS-uncompressed.md vs config/agents-source.sha256) and src/compression/check-cli.ts. package.json: `compress:check` = `tsc && node dist/compression/check-cli.js` (no tsx download, no API key). `compress` (cli.ts) writes config/agents-source.sha256 after writing AGENTS.md from AGENTS-uncompressed.md.
 - Run on this branch: 29 sections, 13 rule IDs, 8 references OK; fails only because config/agents-source.sha256 does not exist yet, which is expected until BL-016 recompresses (BL-016 acceptance requires compress:check to pass).
 - Test: src/compression/__tests__/freshness-check.test.ts (7). npm test 610/610.
+
+### REQ-003 / BL-010, BL-011, BL-014 – Hot-file policy, changelog fragments, protocol text
+- Done together so AGENTS-uncompressed.md is written once.
+- BL-010: architecture.yaml `llm_guidance.hot_file_policy` (hot_files list + rules). sprint-overlap HOT_FILES cites it; new test asserts they are equal.
+- BL-011: src/scripts/changelog-compose.ts (+ cli), `npm run changelog:compose [-- --dry-run]` (tsc + node dist). Fixed a regex bug found by the idempotence test (`\s*$` on the Unreleased heading swallowed a newline). changelog.d/README.md; changelog.d/sprint-26-ea3pin.md for this sprint. Dry run on the real CHANGELOG.md: correct, file unchanged. Test: changelog-compose.test.ts (7).
+- BL-014: AGENTS-uncompressed.md — Hot files paragraph (§2.1), compression note (key from human shell only; compress:check; CI), "Overlap between sprints" bullet, manifest schema (touches, cancelledAt, cancellationReason), plan template Concurrent Sprints (footprints, touches, hot files), new "Cancelling a Sprint" subsection, "Worktree Cleanup" rewritten around cleanup-sprint and the merge → regenerate index → cleanup → archive order. Section numbers and rule IDs unchanged (compress:check: 29 sections, 13 rules).
+- npm test 618/618.

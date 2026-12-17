@@ -8,7 +8,16 @@ import { realpathSync } from 'fs';
 import { execSync } from 'child_process';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
-import { compareFootprints, findOverlaps, sprintFootprint, detectSprintOverlaps, type SprintFootprint } from '../sprint-overlap.js';
+import { readFileSync } from 'fs';
+import { parse as parseYaml } from 'yaml';
+import {
+  compareFootprints,
+  findOverlaps,
+  sprintFootprint,
+  detectSprintOverlaps,
+  HOT_FILES,
+  type SprintFootprint,
+} from '../sprint-overlap.js';
 import type { SprintIndexEntry } from '../../types/sprint-index.js';
 
 const fp = (sprintId: string, files: string[], touches: string[] = []): SprintFootprint => ({
@@ -151,5 +160,12 @@ describe('sprintFootprint (git)', () => {
     expect(overlaps[0].sprints).toEqual(['sprint-4-dddddd', 'sprint-5-eeeeee']);
     expect(overlaps[0].files).toEqual(['AGENTS-uncompressed.md', 'src/shared.ts']);
     expect(overlaps[0].hotFiles).toEqual(['AGENTS-uncompressed.md']);
+  });
+});
+
+describe('hot files (BL-010)', () => {
+  it('match llm_guidance.hot_file_policy.hot_files in architecture.yaml', () => {
+    const architecture = parseYaml(readFileSync(join(process.cwd(), 'architecture.yaml'), 'utf-8'));
+    expect([...HOT_FILES]).toEqual(architecture.llm_guidance.hot_file_policy.hot_files);
   });
 });

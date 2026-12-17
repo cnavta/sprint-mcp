@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:31:33Z'
+  updated_at: '2026-12-17T14:34:28Z'
   status_values:
     - todo
     - in-progress
@@ -428,7 +428,7 @@ items:
   - id: BL-010
     title: Hot-file policy in the protocol
     priority: P2
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -439,8 +439,14 @@ items:
         AGENTS-uncompressed.md states: one protocol-changing sprint at a time; versions change only in the human release
         step; CHANGELOG via fragments (if BL-011 done)
       - architecture.yaml lists the hot files in one place used by the overlap module (or code cites it)
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        AGENTS-uncompressed.md 'Hot files' (§2.1): protocol-file rule + recompress/compress:check; versions only in
+        human release step; CHANGELOG via changelog.d fragments
+      - >-
+        architecture.yaml llm_guidance.hot_file_policy.hot_files; sprint-overlap HOT_FILES cites it; test enforces
+        equality (sprint-overlap.test.ts)
+    updated_at: '2026-12-17T14:34:28Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -452,10 +458,20 @@ items:
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
         turn_id: REQ-003
+      - at: '2026-12-17T14:31:56Z'
+        from: todo
+        to: in-progress
+        reason: Hot-file policy (done before BL-014 text so the protocol is written once)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:34:28Z'
+        from: in-progress
+        to: done
+        reason: Hot-file policy in protocol and architecture.yaml
+        turn_id: REQ-003
   - id: BL-011
     title: Changelog fragments and compose script
     priority: P3
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -467,8 +483,15 @@ items:
         npm run changelog:compose merges fragments into CHANGELOG.md Unreleased and removes them; --dry-run prints the
         result
       - Tests for compose ordering and idempotence
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        changelog.d/README.md convention; changelog.d/sprint-26-ea3pin.md (this sprint's fragment);
+        src/scripts/changelog-compose.ts + cli; npm run changelog:compose [-- --dry-run]; documented in
+        AGENTS-uncompressed.md Hot files (quickstart: BL-018)
+      - >-
+        Test: changelog-compose.test.ts (7: sections, order, idempotence, dry run, delete, rerun no-op); dry run on real
+        CHANGELOG.md OK, unchanged
+    updated_at: '2026-12-17T14:34:28Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -479,6 +502,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:32:43Z'
+        from: todo
+        to: in-progress
+        reason: Changelog fragments + compose
+        turn_id: REQ-003
+      - at: '2026-12-17T14:34:28Z'
+        from: in-progress
+        to: done
+        reason: Changelog fragments and compose
         turn_id: REQ-003
   - id: BL-012
     title: Key-free compress:check for AGENTS.md
@@ -555,7 +588,7 @@ items:
   - id: BL-014
     title: AGENTS-uncompressed.md updates for Phase 2
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -569,8 +602,16 @@ items:
         Covers: cancellation (who, how, reason), R10 cleanup/archive order, touches and overlap in the plan Concurrent
         Sprints section, compress:check
       - Rule IDs and section numbering preserved; no single-active-sprint text reintroduced
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        AGENTS-uncompressed.md: Hot files (§2.1); compression note (compress:all key in human shell, compress:check,
+        CI); Overlap between sprints (§2.2.1 repo-level ops); manifest schema touches/cancelledAt/cancellationReason;
+        plan template Concurrent Sprints with touches/overlap; Cancelling a Sprint (who/how/effect/final); Worktree
+        Cleanup rewritten (cleanup-sprint checks, merge→index→cleanup→archive order, force)
+      - >-
+        compress:check: 29 sections + 13 rule IDs unchanged (numbering preserved); no single-active-sprint text;
+        AGENTS.md regenerated in BL-016
+    updated_at: '2026-12-17T14:34:28Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -581,6 +622,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:31:33Z'
+        from: todo
+        to: in-progress
+        reason: Updating AGENTS-uncompressed.md for Phase 2
+        turn_id: REQ-003
+      - at: '2026-12-17T14:34:28Z'
+        from: in-progress
+        to: done
+        reason: Protocol updated for Phase 2
         turn_id: REQ-003
   - id: BL-015
     title: architecture.yaml and CLAUDE.md aligned

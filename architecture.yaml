@@ -30,6 +30,18 @@ llm_guidance:
     S6: Approvals and completion declarations apply only to the sprint they name or to the session's bound sprint; when more than one sprint is active, "Sprint complete" / "Force complete sprint" must name the sprint ID or the agent confirms which one is meant
   protocol_file_rule: Only one active sprint at a time may change the protocol files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml). A sprint planning such a change must confirm no other active sprint is changing them
   integration_rule: Before the completion handoff push, a sprint rebases its branch onto the latest origin/main and re-runs validate_deliverable.sh (§2.8)
+  hot_file_policy:
+    description: Files nearly every sprint touches and that conflict on merge. check-sprint-status names them when two active sprints change them (sprint-overlap HOT_FILES must equal this list; a test enforces it)
+    hot_files:
+      - AGENTS-uncompressed.md
+      - AGENTS.md
+      - architecture.yaml
+      - CHANGELOG.md
+      - package.json
+    rules:
+      - Protocol files (AGENTS-uncompressed.md, AGENTS.md, architecture.yaml) follow protocol_file_rule; a sprint that changes AGENTS-uncompressed.md recompresses AGENTS.md before handoff, and npm run compress:check passes
+      - Versions (package.json version, architecture.yaml project.version, CHANGELOG release headings) change only in the human release step, never in a sprint branch
+      - Sprints describe their changes in changelog.d/<sprint-id>.md, not in CHANGELOG.md; npm run changelog:compose merges the fragments into the Unreleased section
   immutable_laws:
     - Never violate architecture.yaml - suggest changes only with justification
     - All sprint planning and output artifacts live in ./planning
