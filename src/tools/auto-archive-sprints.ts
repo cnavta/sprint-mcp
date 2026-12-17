@@ -25,6 +25,14 @@ import { archiveSprintTool } from './archive-sprint.js';
 import { existsSync } from 'fs';
 import { getWorktreePath } from '../common/git-utils.js';
 import { resolveMainRef, assessSprintWorktree } from '../common/sprint-merge-status.js';
+import { getProjectRoot } from '../common/path-utils.js';
+import { withRepoLock } from '../common/repo-lock.js';
+import {
+  archiveCommitBlocker,
+  commitArchivePaths,
+  formatArchiveCommit,
+  type ArchiveCommitResult,
+} from '../common/archive-commit.js';
 
 /**
  * Load archive configuration
@@ -296,9 +304,10 @@ export async function autoArchiveSprintsTool(
     ageDays: args?.ageDays as number | undefined,
     keepCount: args?.keepCount as number | undefined,
     dryRun: (args?.dryRun as boolean) || false,
+    commit: args?.commit === true,
   };
 
-  const { criteria, ageDays, keepCount, dryRun } = autoArchiveArgs;
+  const { criteria, ageDays, keepCount, dryRun, commit } = autoArchiveArgs;
 
   logger.info(
     `${dryRun ? '[DRY-RUN] ' : ''}Auto-archiving sprints`,
@@ -456,8 +465,20 @@ export async function autoArchiveSprintsTool(
     };
   }
 
+  // commit: true is checked before anything moves (BL-005, D4)
+  if (commit) {
+    const blocker = archiveCommitBlocker(getProjectRoot());
+    if (blocker) {
+      return {
+        content: [{ type: 'text', text: `❌ Cannot auto-archive with commit: ${blocker}` }],
+        isError: true,
+      };
+    }
+  }
+
   // Step 3: Archive each eligible sprint
   const archived: string[] = [];
+  const changedPaths: string[] = [];
   const failed: Array<{ sprintId: string; error: string }> = [];
 
   for (const sprint of eligible) {
@@ -476,6 +497,7 @@ export async function autoArchiveSprintsTool(
         });
       } else {
         archived.push(sprint.id);
+        changedPaths.push(...(result.archivedPaths ?? []));
       }
     } catch (error) {
       const errorMessage =
@@ -483,6 +505,15 @@ export async function autoArchiveSprintsTool(
       failed.push({ sprintId: sprint.id, error: errorMessage });
       logger.error(`Failed to archive sprint ${sprint.id}`, error);
     }
+  }
+
+  // One commit for the whole batch (BL-005)
+  let commitResult: ArchiveCommitResult | null = null;
+  if (commit && changedPaths.length > 0) {
+    const root = getProjectRoot();
+    commitResult = await withRepoLock('auto-archive-sprints commit', async () =>
+      commitArchivePaths(root, changedPaths, `Archive ${archived.length} sprint(s): ${archived.join(', ')}`)
+    );
   }
 
   // Build summary
@@ -494,6 +525,11 @@ export async function autoArchiveSprintsTool(
     resultText += `**Archived sprints**:\n`;
     for (const sprintId of archived) {
       resultText += `- ${sprintId}\n`;
+    }
+    if (commitResult) {
+      resultText += `\n${formatArchiveCommit(commitResult)}\n`;
+    } else {
+      resultText += `\nThe moves are uncommitted changes in the main checkout; commit them, or use \`commit: true\` next time.\n`;
     }
   }
 

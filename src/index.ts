@@ -173,7 +173,7 @@ async function main() {
         },
         {
           name: 'archive-sprint',
-          description: 'Archive a completed sprint by moving it from active/ to archive/{year}/. Updates sprint index with new path. Supports dry-run mode for preview.',
+          description: 'Archive a complete or cancelled sprint that is merged into the main checkout: moves planning/<id>/ (or legacy planning/active/<id>/) to planning/archive/{year}/ and updates the index. Optional commit of the move; supports dry-run mode for preview.',
           inputSchema: {
             type: 'object',
             properties: {
@@ -184,6 +184,10 @@ async function main() {
               dryRun: {
                 type: 'boolean',
                 description: 'Preview archival without making changes (default: false)',
+              },
+              commit: {
+                type: 'boolean',
+                description: 'Commit the move in the main checkout (default: false): only the archive paths, on the current branch, never pushed. Refused when other changes are already staged.',
               },
             },
             required: ['sprintId'],
@@ -211,6 +215,10 @@ async function main() {
               dryRun: {
                 type: 'boolean',
                 description: 'Preview archival without making changes (default: false)',
+              },
+              commit: {
+                type: 'boolean',
+                description: 'Commit all moves of the batch as one commit in the main checkout (default: false): only the archive paths, on the current branch, never pushed. Refused when other changes are already staged.',
               },
             },
             required: [],

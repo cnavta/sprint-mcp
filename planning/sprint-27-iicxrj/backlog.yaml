@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:31:59Z'
+  updated_at: '2026-12-17T17:34:16Z'
   status_values:
     - todo
     - in-progress
@@ -208,20 +208,27 @@ items:
   - id: BL-005
     title: archive-sprint and auto-archive-sprints commit option (D4)
     priority: P2
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
     acceptance:
       - >-
-        archive-sprint commit: true creates exactly one commit containing only the moved paths, on the main checkout's
-        current branch, without pushing
+        archive-sprint commit: true creates exactly one commit containing only the archive paths (source, destination,
+        and planning/knowledge/knowledge-base.yaml when knowledge extraction updated it), on the main checkout's current
+        branch, without pushing
       - It refuses before moving anything when other changes are already staged in the main checkout
       - 'Default (commit omitted) behavior unchanged; auto-archive-sprints commit: true makes one commit for the batch'
       - Integration tests in temp repos cover commit, refusal with staged changes, and default
-    evidence: []
-    updated_at: '2026-12-17T17:29:54Z'
+    evidence:
+      - >-
+        src/common/archive-commit.ts (archiveCommitBlocker, commitArchivePaths, formatArchiveCommit); archive-sprint and
+        auto-archive-sprints accept commit (schema in src/index.ts); archivedPaths returned for batching
+      - >-
+        archive-commit.test.ts (4): exact paths in one commit with unrelated unstaged edit untouched; refusal with
+        staged changes before moving; default unchanged; auto-archive single batch commit. Archive + tool suites 164/164
+    updated_at: '2026-12-17T17:34:16Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -232,6 +239,23 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D8 (all recommended)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:32:02Z'
+        from: todo
+        to: in-progress
+        reason: Adding commit option to archive tools (D4)
+        turn_id: REQ-003
+      - at: '2026-12-17T17:34:16Z'
+        from: in-progress
+        to: in-progress
+        reason: >-
+          Acceptance refined: the commit also includes the knowledge base when extraction changed it, so archiving
+          leaves nothing uncommitted
+        turn_id: REQ-003
+      - at: '2026-12-17T17:34:16Z'
+        from: in-progress
+        to: done
+        reason: Commit option implemented and tested
         turn_id: REQ-003
   - id: BL-006
     title: Manifest fields dependsOn, baseSprint, baseBranch with validation

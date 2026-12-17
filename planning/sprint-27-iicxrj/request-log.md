@@ -72,3 +72,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-003 / BL-004 – Compose the changelog (D2)
 - `npm run changelog:compose -- --dry-run`, then `npm run changelog:compose`: sprint-26-ea3pin's fragment merged into CHANGELOG.md Unreleased (+14 lines) and deleted. Composed on this branch per D2 (changes reach main through the PR); the CLI's "Commit both on main" hint is satisfied by the merge.
 - New changelog.d/sprint-27-iicxrj.md (kept current as items land; not composed in this sprint). Versions unchanged (package.json 0.1.0).
+
+### REQ-003 / BL-005 – Archive commit option (D4)
+- New src/common/archive-commit.ts: `archiveCommitBlocker` (no HEAD, or staged changes → refuse before moving), `commitArchivePaths` (`git add -A -- <paths>`, `git commit -- <paths>`, reports short SHA and branch; never pushes), `formatArchiveCommit`.
+- archive-sprint: `commit` argument; blocker checked before the dry run and the move; commit under `withRepoLock` after the move, index update and knowledge extraction; paths = source, destination, and the knowledge base when extraction changed it (acceptance refined; history recorded); next steps adapt; result carries `archivedPaths`.
+- auto-archive-sprints: `commit` argument; one commit for the batch from the collected `archivedPaths`; without commit the summary says the moves are uncommitted.
+- src/index.ts: `commit` in both input schemas; archive-sprint description now matches its behavior (flat layout, cancelled, commit).
+- Test: src/__tests__/integration/archive-commit.test.ts (4). Archive and tool suites 164/164.
