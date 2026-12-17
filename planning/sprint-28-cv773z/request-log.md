@@ -98,3 +98,4 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 ### REQ-004 – BL-015 Validation and handoff
 - `validate_deliverable.sh` (exit 0: npm ci, build, 778 passed / 1 skipped, compress:check, backlog checks, CLI run, parse-error check, MCP registration, docs, hot files). `verification-report.md`, `retro.md`, `key-learnings.md`.
 - `git fetch origin`: origin/main still 022eb50 (0 behind); no rebase needed.
+- Pushed at 91994ca; `update-sprint-status` → verifying (index validation passed). The running MCP server predates this sprint, so the backlog's `sprint.status` was set with `npm run backlog -- sprint-status verifying`. BL-015 done. Manifest `publication` recorded.

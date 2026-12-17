@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:33:03Z'
+  updated_at: '2026-12-17T19:35:45Z'
   status_values:
     - todo
     - in-progress
@@ -20,7 +20,7 @@ meta:
 sprint:
   id: sprint-28-cv773z
   goal: Create simple, basic backlog management tooling to aid an agent during sprint planning and execution.
-  status: in-progress
+  status: verifying
   wip_limit: 1
   design: planning/sprint-28-cv773z/backlog-tooling-design.md
   decisions:
@@ -634,7 +634,7 @@ items:
   - id: BL-015
     title: Validation, verification, retro, key learnings, handoff
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -654,8 +654,8 @@ items:
       - >-
         Branch rebased onto origin/main, re-validated, pushed; push recorded in the manifest; status verifying; no PR
         unless assigned
-    evidence: []
-    updated_at: '2026-12-17T19:33:03Z'
+    evidence: ["validate_deliverable.sh exit 0 (778 passed, 1 skipped); verification-report.md, retro.md, key-learnings.md", Branch pushed to origin at 91994ca; origin/main 022eb50 unchanged (no rebase); status verifying via update-sprint-status; no PR (S14)]
+    updated_at: '2026-12-17T19:35:45Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -671,4 +671,9 @@ items:
         from: todo
         to: in-progress
         reason: BL-001..BL-014 done
+        turn_id: REQ-004
+      - at: 2026-12-17T19:35:45Z
+        from: in-progress
+        to: done
+        reason: Validated, documented and pushed for review
         turn_id: REQ-004
