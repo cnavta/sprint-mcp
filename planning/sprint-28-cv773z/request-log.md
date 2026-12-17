@@ -54,3 +54,7 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 #### BL-002 – Document layer
 - `src/backlog/yaml-splice.ts` (field-level splicing, inferred formatting, post-render semantic check), `src/backlog/document.ts` (load, parse diagnosis, items, atomic save with hash check, exclusive create). 27 tests.
 - Found: under Jest, `structuredClone` returns objects from another realm, so `util.isDeepStrictEqual` failed; replaced with plain-data `cloneData`/`sameData`.
+
+#### BL-003 – Round-trip fixtures
+- Fixtures for the four observed layouts; `round-trip.test.ts` (16 tests + optional corpus test).
+- Corpus run (read-only, `BACKLOG_CORPUS`): 242 files, 782 in-memory item edits, 0 failures. BitBratPlatform's `git status` shows AGENTS.md and sprint-index changes dated before this run (13:24 today and Dec 15); not touched by this sprint.

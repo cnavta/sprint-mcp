@@ -1,0 +1,17 @@
+backlog:
+- id: OF-MP-01
+  title: Define OAuthProvider interface and ProviderRegistry
+  description: Create provider interface and registry to resolve providers by key (twitch, discord) with shared OAuth types/helpers.
+  priority: 1
+  status: done
+  acceptance:
+  - Interface and registry compile and are exported under src/services/oauth/*
+- id: OF-MP-02
+  title: Implement generic /oauth/:provider/:identity routes
+  priority: 1
+  status: in_progress
+  dependsOn: [OF-MP-01]
+  acceptance:
+  - Endpoints mounted under /oauth/:provider/:identity/*
+  - State validation enforced;
+    safe logging with no secret leakage

@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:11:59Z'
+  updated_at: '2026-12-17T19:13:07Z'
   status_values:
     - todo
     - in-progress
@@ -133,7 +133,7 @@ items:
   - id: BL-003
     title: Round-trip fixtures prove comments and formatting survive
     priority: P0
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -146,8 +146,15 @@ items:
       - A no-op load/save is byte-identical on every fixture
       - Each edit operation changes only the lines of the edited item and the meta timestamp
       - Optional read-only corpus test runs when BACKLOG_CORPUS is set; skipped in CI
-    evidence: []
-    updated_at: '2026-12-17T19:11:59Z'
+    evidence:
+      - >-
+        src/backlog/__tests__/fixtures/ (contract, legacy-tasks, backlog-list, comments) + round-trip.test.ts: 16 tests;
+        setting fields to current values is byte-identical; set/new field/title/history append and item insert change
+        only the edited item
+      - >-
+        BACKLOG_CORPUS read-only run over sprint-mcp and BitBratPlatform planning/documentation/deprecated: 242 files,
+        59 parse errors (skipped), 18 without items, 782 item edits, 0 failures; nothing written
+    updated_at: '2026-12-17T19:13:07Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -164,10 +171,15 @@ items:
         to: in-progress
         reason: BL-002 done
         turn_id: REQ-004
+      - at: '2026-12-17T19:13:07Z'
+        from: in-progress
+        to: done
+        reason: Fixtures and corpus run prove round-trip fidelity
+        turn_id: REQ-004
   - id: BL-004
     title: 'Rules: transition and check rules with configurable severity'
     priority: P0
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -181,7 +193,7 @@ items:
       - Each rule honours error | warn | off from config; --force turns errors into warnings and is recorded in history
       - Unit tests per rule and severity
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:13:07Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -192,6 +204,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:13:07Z'
+        from: todo
+        to: in-progress
+        reason: BL-001 done
         turn_id: REQ-004
   - id: BL-005
     title: Write operations with automatic bookkeeping
