@@ -25,6 +25,7 @@
     "compress:agents": "npx tsx src/compression/cli.ts compress",
     "compress:validate": "npx tsx src/compression/cli.ts validate",
     "compress:all": "npm run compress:extract && npm run compress:agents && npm run compress:validate",
+    "compress:check": "tsc && node dist/compression/check-cli.js",
     "release": "node scripts/release.js",
     "release:dry": "node scripts/release.js --dry-run"
   },

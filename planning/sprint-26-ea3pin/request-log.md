@@ -96,3 +96,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - start-sprint: response lists each other active sprint's footprint (changed files, declared touches, notes) and asks the new plan to name overlap and declare `touches`. Non-fatal.
 - sprint-overlap: formatFootprint / formatOverlaps; relative worktreePath (index form `.worktrees/<id>`) resolved against the repo root.
 - Test: concurrent-sprints.test.ts (disjoint, overlapping with hot file, start-sprint footprints). npm test 603/603.
+
+### REQ-003 / BL-012 – Key-free compress:check
+- New src/compression/freshness-check.ts (numberedSections outside code fences, bold rule IDs, documentation/ references via findMissingReferences, SHA-256 of AGENTS-uncompressed.md vs config/agents-source.sha256) and src/compression/check-cli.ts. package.json: `compress:check` = `tsc && node dist/compression/check-cli.js` (no tsx download, no API key). `compress` (cli.ts) writes config/agents-source.sha256 after writing AGENTS.md from AGENTS-uncompressed.md.
+- Run on this branch: 29 sections, 13 rule IDs, 8 references OK; fails only because config/agents-source.sha256 does not exist yet, which is expected until BL-016 recompresses (BL-016 acceptance requires compress:check to pass).
+- Test: src/compression/__tests__/freshness-check.test.ts (7). npm test 610/610.

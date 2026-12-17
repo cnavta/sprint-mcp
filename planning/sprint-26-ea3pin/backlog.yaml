@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:29:44Z'
+  updated_at: '2026-12-17T14:31:33Z'
   status_values:
     - todo
     - in-progress
@@ -483,7 +483,7 @@ items:
   - id: BL-012
     title: Key-free compress:check for AGENTS.md
     priority: P1
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
@@ -494,8 +494,15 @@ items:
         AGENTS.md
       - Compress step writes config/agents-source.sha256; compress:check fails when AGENTS-uncompressed.md hash differs
       - Passes on this branch after BL-016; fails when AGENTS-uncompressed.md is edited without recompressing (tested)
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        src/compression/freshness-check.ts + check-cli.ts; npm run compress:check (tsc + node dist, no API key): source
+        hash vs config/agents-source.sha256, numbered sections, bold rule IDs, documentation/ references; compress step
+        writes the hash
+      - >-
+        Test: freshness-check.test.ts (7) incl. editing source without recompress fails; today on branch: 29 sections,
+        13 rules, 8 references pass, fails only on missing hash (expected until BL-016); npm test 610/610
+    updated_at: '2026-12-17T14:31:33Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -506,6 +513,18 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:29:47Z'
+        from: todo
+        to: in-progress
+        reason: Building key-free compress:check
+        turn_id: REQ-003
+      - at: '2026-12-17T14:31:33Z'
+        from: in-progress
+        to: done
+        reason: >-
+          Key-free compress:check implemented; final pass on this branch verified under BL-016 (its acceptance requires
+          compress:check to pass)
         turn_id: REQ-003
   - id: BL-013
     title: GitHub Actions CI workflow
