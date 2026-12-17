@@ -318,6 +318,8 @@ describe('sprint-cleanup-utils - Integration Tests', () => {
       ]);
       await createSprintManifest('sprint-1-test', 'complete');
       const worktreePath = await createWorktree('sprint-1-test');
+      // Merged: main holds the sprint's manifest (R10, BL-005)
+      execSync('git add planning/sprint-1-test && git commit -q -m "merge sprint-1-test"', { stdio: 'pipe' });
 
       // Cleanup sprint
       const result = await cleanupSprint('sprint-1-test');

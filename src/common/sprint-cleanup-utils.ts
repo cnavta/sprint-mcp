@@ -11,6 +11,12 @@ import { logger } from './logger.js';
 import { removeWorktree, listWorktrees, getWorktreePath } from './git-utils.js';
 import { loadSprintIndex } from './sprint-index-manager.js';
 import { getSprintDir } from './project-config.js';
+import { isTerminalStatus } from './sprint-status.js';
+import {
+  resolveMainRef,
+  assessSprintWorktree,
+  type WorktreeDisposition,
+} from './sprint-merge-status.js';
 import type { SprintStatus } from '../types/sprint.js';
 
 /**
@@ -24,6 +30,14 @@ export interface CleanupCandidate {
   branch: string;
   diskUsage: number; // in bytes
   hasUncommittedChanges: boolean;
+  /** merged | cancelled | complete-unmerged (see sprint-merge-status) */
+  disposition: WorktreeDisposition;
+  /** Commits not on any remote, or null if unknown */
+  unpushedCommits: number | null;
+  /** Whether cleanup is safe without force */
+  removable: boolean;
+  /** Why cleanup is not safe (empty when removable) */
+  blockers: string[];
 }
 
 /**
@@ -135,12 +149,12 @@ export async function validateCleanupSafety(
     return { valid: false, errors, warnings };
   }
 
-  // Check 2: Sprint is complete
-  if (sprint.status !== 'complete') {
+  // Check 2: Sprint is complete or cancelled
+  if (!isTerminalStatus(sprint.status)) {
     errors.push(
       `Sprint ${sprintId} is not complete (status: ${sprint.status})`
     );
-    errors.push('Only completed sprints can be cleaned up');
+    errors.push('Only completed or cancelled sprints can be cleaned up');
   }
 
   // Check 3: Planning directory exists (should be preserved)
@@ -199,8 +213,9 @@ export async function getCleanupCandidates(
   // Load sprint index
   const index = await loadSprintIndex();
 
-  // Filter to completed sprints
-  let sprints = index.sprints.filter((s) => s.status === 'complete');
+  // Terminal sprints (complete or cancelled) are candidates; whether each is
+  // safe to remove is assessed below (BL-005)
+  let sprints = index.sprints.filter((s) => isTerminalStatus(s.status));
 
   // Further filter to specific sprint if requested
   if (sprintId) {
@@ -209,6 +224,7 @@ export async function getCleanupCandidates(
 
   // Get current worktrees
   const worktrees = listWorktrees();
+  const main = sprints.length > 0 ? resolveMainRef({ fetch: true }) : null;
 
   // For each completed sprint, check if worktree exists
   for (const sprint of sprints) {
@@ -224,8 +240,7 @@ export async function getCleanupCandidates(
     // Calculate disk usage
     const diskUsage = calculateDiskUsage(worktreePath);
 
-    // Check for uncommitted changes
-    const hasUncommittedChanges = detectUncommittedChanges(worktreePath);
+    const assessment = assessSprintWorktree(sprint.id, worktreePath, sprint, main?.ref ?? null);
 
     candidates.push({
       sprintId: sprint.id,
@@ -234,11 +249,15 @@ export async function getCleanupCandidates(
       worktreeExists: true,
       branch: worktree?.branch || 'unknown',
       diskUsage,
-      hasUncommittedChanges,
+      hasUncommittedChanges: assessment.git.uncommitted,
+      disposition: assessment.disposition,
+      unpushedCommits: assessment.git.unpushedCommits,
+      removable: assessment.removable,
+      blockers: assessment.reasons,
     });
 
     logger.info(
-      `Found cleanup candidate: ${sprint.id} (${diskUsage} bytes, uncommitted changes: ${hasUncommittedChanges})`
+      `Found cleanup candidate: ${sprint.id} (${diskUsage} bytes, ${assessment.disposition}, removable: ${assessment.removable})`
     );
   }
 
@@ -329,26 +348,35 @@ export async function cleanupSprint(
     return result;
   }
 
-  // Step 4: Check for uncommitted changes
-  const hasUncommittedChanges = detectUncommittedChanges(worktreePath);
+  // Step 4: Merged (or cancelled), clean and pushed? (R10, BL-005)
+  const index = await loadSprintIndex();
+  const entry = index.sprints.find((s) => s.id === sprintId);
+  const main = resolveMainRef({ fetch: true });
+  const assessment = assessSprintWorktree(sprintId, worktreePath, entry, main?.ref ?? null);
 
-  if (hasUncommittedChanges && !options.force) {
+  if (!assessment.removable && !options.force) {
+    result.errors.push(...assessment.reasons);
     result.errors.push(
-      `Worktree has uncommitted changes: ${worktreePath}`
+      assessment.disposition === 'complete-unmerged'
+        ? 'Keep the worktree until the sprint is merged into main, then run cleanup-sprint again'
+        : 'Commit and push the work (or discard it deliberately), then run cleanup-sprint again; force=true removes it anyway'
     );
-    result.errors.push(
-      'Use force option to cleanup anyway (changes will be lost)'
-    );
-    logger.warn(
-      `Cleanup blocked: uncommitted changes in ${worktreePath} (use force to override)`
-    );
+    logger.warn(`Cleanup blocked for ${sprintId}: ${assessment.reasons.join('; ')}`);
     return result;
   }
 
-  if (hasUncommittedChanges && options.force) {
+  if (!assessment.removable && options.force) {
     result.warnings.push(
-      `Worktree has uncommitted changes but force=true, proceeding with cleanup`
+      `force=true: removing the worktree despite: ${assessment.reasons.join('; ')}`
     );
+    if (assessment.git.uncommitted) {
+      result.warnings.push('Uncommitted changes in the worktree are lost');
+    }
+    if ((assessment.git.unpushedCommits ?? 0) > 0) {
+      result.warnings.push(
+        `${assessment.git.unpushedCommits} unpushed commit(s) remain only on local branch ${worktree.branch}`
+      );
+    }
   }
 
   // Step 5: Calculate disk usage before removal

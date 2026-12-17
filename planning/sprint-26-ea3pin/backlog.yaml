@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-26-ea3pin-backlog
-  updated_at: '2026-12-17T14:12:45Z'
+  updated_at: '2026-12-17T14:18:45Z'
   status_values:
     - todo
     - in-progress
@@ -159,22 +159,33 @@ items:
   - id: BL-005
     title: cleanup-sprint removes only merged, clean, terminal sprints
     priority: P0
-    status: todo
+    status: done
     approval: approved
     owner: llm
     dependencies: []
     blocked_reason: null
     acceptance:
       - >-
-        Removes a worktree only when: status complete or cancelled; manifest present on origin/main (squash-merge safe)
-        or sprint cancelled; no uncommitted changes; no unpushed commits
+        Removes a worktree only when it has no uncommitted changes and either: complete with its manifest on origin/main
+        and all branch changes contained in the (squash) merge commit; or cancelled with no commits missing from every
+        remote
       - Refusal message names the failing condition(s) and the safe next step
       - force=true overrides with an explicit warning listing what will be lost
       - >-
         Integration test: squash-merged sprint is removable; complete-but-unmerged (PR open) sprint is refused; dirty
         worktree refused
-    evidence: []
-    updated_at: '2026-12-17T14:09:45Z'
+    evidence:
+      - >-
+        src/common/sprint-merge-status.ts (resolveMainRef, findMergedManifest, inspectWorktree, checkMergedContent,
+        assessSprintWorktree)
+      - >-
+        cleanup-sprint-utils/tool/script: only merged+clean or cancelled+clean+pushed without force; batch keeps unsafe
+        ones
+      - >-
+        Tests: sprint-merge-status.test.ts (8), cleanup-sprint.test.ts guards (6 incl. squash merge + deleted remote
+        branch); npm test 582/582
+      - 'Real repo read-only: sprint-24 complete-unmerged kept; sprint-25 merged removable'
+    updated_at: '2026-12-17T14:18:45Z'
     history:
       - at: '2026-12-17T14:04:59Z'
         from: null
@@ -185,6 +196,16 @@ items:
         from: todo
         to: todo
         reason: Human approved plan and decisions D1-D5 (all yes)
+        turn_id: REQ-003
+      - at: '2026-12-17T14:12:58Z'
+        from: todo
+        to: in-progress
+        reason: Starting cleanup guard
+        turn_id: REQ-003
+      - at: '2026-12-17T14:18:45Z'
+        from: in-progress
+        to: done
+        reason: 'Cleanup guard implemented; material refinement: merged sprints judged by content, not unpushed commits'
         turn_id: REQ-003
   - id: BL-006
     title: check-sprint-status classifies sprint worktrees

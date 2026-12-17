@@ -56,3 +56,10 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - index: statistics.byStatus.cancelled; entries copy cancellation fields (disk and branch-only); validator accepts 'cancelled' and warns MISSING_CANCELLATION_REASON.
 - MCP schema: status lists cancelled; new `reason` argument.
 - Tests: 4 unit (update-sprint-status), 1 integration (limit 1 → cancel → new sprint starts). Typed byStatus fixtures in 3 test files gained `cancelled: 0`. npm test 568/568.
+
+### REQ-003 / BL-005 – Cleanup only merged, clean sprints
+- New src/common/sprint-merge-status.ts: main ref resolution (optional fetch), merged-manifest lookup on main (flat, active, archive layouts; squash-safe), worktree git state, content check against the squash-merge commit, and a worktree assessment (merged / cancelled / complete-unmerged / active / unknown; removable + reasons).
+- sprint-cleanup-utils: candidates = terminal sprints with worktrees, each assessed; cleanupSprint refuses unsafe removal (reasons + next step), force overrides with warnings. cleanup-sprint tool: per-sprint refusal; batch lists "Kept (not safe to remove)" and cleans only safe ones. scripts/sprint-cleanup.js matches.
+- Material refinement (acceptance updated): a first real-repo check flagged sprint 25 as unsafe — "25 commits not on any remote" — because GitHub deleted the squash-merged branch. Merged sprints are now judged by content: every file the branch changed must equal the merge commit (first main commit adding the sprint manifest). Later main changes don't matter; post-merge branch edits block. The unpushed-commit rule remains for cancelled sprints.
+- Tests: sprint-merge-status.test.ts (8); cleanup-sprint.test.ts updated fixtures to merge first + 6 guard tests (PR open, batch keep, post-merge work, cancelled with/without unpushed, squash merge with deleted remote branch); sprint-cleanup-utils fixture merged. npm test 582/582.
+- Read-only real-repo check (built dist, SPRINT_ROOT = main checkout): sprint-24 complete-unmerged (kept), sprint-25 merged (removable). Nothing removed.
