@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:13:07Z'
+  updated_at: '2026-12-17T19:15:07Z'
   status_values:
     - todo
     - in-progress
@@ -179,7 +179,7 @@ items:
   - id: BL-004
     title: 'Rules: transition and check rules with configurable severity'
     priority: P0
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -192,8 +192,14 @@ items:
       - 'Check rules: unknown status, priority or dependency; dependency cycles; duplicate IDs; missing required roles'
       - Each rule honours error | warn | off from config; --force turns errors into warnings and is recorded in history
       - Unit tests per rule and severity
-    evidence: []
-    updated_at: '2026-12-17T19:13:07Z'
+    evidence:
+      - >-
+        src/backlog/rules.ts: checkTransition (reason, turn, approval, dependencies incl. sprint-<id>:<item>, WIP limit
+        on start, block reason, evidence on done, reopen), checkRules (duplicate/missing id, unknown status with alias
+        warning, priority, dependency, cycles, inconsistent states, WIP), severities error|warn|off, roles off skip
+        their rules
+      - src/backlog/__tests__/rules.test.ts 12 tests; src/backlog suite 70 passed
+    updated_at: '2026-12-17T19:15:07Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -210,10 +216,15 @@ items:
         to: in-progress
         reason: BL-001 done
         turn_id: REQ-004
+      - at: '2026-12-17T19:15:07Z'
+        from: in-progress
+        to: done
+        reason: Rules implemented and tested
+        turn_id: REQ-004
   - id: BL-005
     title: Write operations with automatic bookkeeping
     priority: P0
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -230,7 +241,7 @@ items:
       - Fields whose roles are off are never written; unknown fields are preserved
       - Unit tests for every operation under the default config and a legacy-style profile
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:15:07Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -241,6 +252,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:15:07Z'
+        from: todo
+        to: in-progress
+        reason: BL-002 and BL-004 done
         turn_id: REQ-004
   - id: BL-006
     title: 'Read operations: show, list, next, summary'

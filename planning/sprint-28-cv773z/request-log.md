@@ -58,3 +58,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 #### BL-003 – Round-trip fixtures
 - Fixtures for the four observed layouts; `round-trip.test.ts` (16 tests + optional corpus test).
 - Corpus run (read-only, `BACKLOG_CORPUS`): 242 files, 782 in-memory item edits, 0 failures. BitBratPlatform's `git status` shows AGENTS.md and sprint-index changes dated before this run (13:24 today and Dec 15); not touched by this sprint.
+
+#### BL-004 – Rules
+- `src/backlog/rules.ts`; 12 tests. --force handling lives in the operations (BL-005).
