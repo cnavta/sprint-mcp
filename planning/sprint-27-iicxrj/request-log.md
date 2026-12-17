@@ -146,3 +146,11 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 - Fix: src/common/sprint-index-manager.ts classifies a directory as a worktree sprint only when it is under `<root>/.worktrees/`. Regression test src/__tests__/integration/index-root-in-worktree.test.ts fails on the old code and passes on the new.
 - BL-001's original check printed only warnings, so it missed these errors. Its evidence is corrected in backlog.yaml (history recorded).
 - Also fixed while checking docs: documentation/getting-started/developers/02-project-setup.md recommended `git worktree remove --force`; now `npm run sprint:cleanup` (commit cc02aca).
+
+### REQ-003 / BL-018 – Validation and handoff
+- `validate_deliverable.sh`: exit 0 (npm ci, build, 667/667 tests, compress:check, backlog:check, index 0 errors/0 warnings, repo checks).
+- Read-only `check-sprint-status` from this branch's dist against the main checkout: sprints 24–26 worktrees "merged — safe to remove"; main checkout git status unchanged. (Sprint 18 still shows active there because main lacks BL-001 until merge.)
+- `git fetch origin`: origin/main 94b3bbf = baseCommit; no rebase needed.
+- Wrote verification-report.md, retro.md, key-learnings.md; commit 5032977; `git push -u origin HEAD` (new branch).
+- `update-sprint-status` sprint-27-iicxrj → verifying (index validation in the main checkout reported 3 warnings: the main checkout's pre-BL-001 manifests; cleared once merged).
+- Manifest `publication` recorded. No PR opened (S14).

@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-27-iicxrj-backlog
-  updated_at: '2026-12-17T17:54:04Z'
+  updated_at: '2026-12-17T17:55:48Z'
   status_values:
     - todo
     - in-progress
@@ -831,7 +831,7 @@ items:
   - id: BL-018
     title: Validation, verification, retro, key learnings, rebase and push
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -854,8 +854,15 @@ items:
       - >-
         Branch rebased onto origin/main, validation re-run, pushed; push recorded in the manifest; no PR unless assigned
         (S14)
-    evidence: []
-    updated_at: '2026-12-17T17:51:53Z'
+    evidence:
+      - >-
+        validate_deliverable.sh exit 0 (npm ci, build, 667/667 tests in 47 suites, compress:check, backlog:check, index
+        0 errors/0 warnings, repo checks); origin/main still 94b3bbf, no rebase needed
+      - >-
+        verification-report.md, retro.md, key-learnings.md; pushed 5032977 to
+        origin/feature/sprint-27-iicxrj-sprint-dependencies-and-post-m; status verifying via update-sprint-status; no PR
+        (S14)
+    updated_at: '2026-12-17T17:55:48Z'
     history:
       - at: '2026-12-17T17:23:27Z'
         from: null
@@ -871,4 +878,9 @@ items:
         from: todo
         to: in-progress
         reason: Validation and handoff
+        turn_id: REQ-003
+      - at: '2026-12-17T17:55:48Z'
+        from: in-progress
+        to: done
+        reason: Validated, documented and pushed
         turn_id: REQ-003
