@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:18:23Z'
+  updated_at: '2026-12-17T19:19:55Z'
   status_values:
     - todo
     - in-progress
@@ -321,7 +321,7 @@ items:
   - id: BL-007
     title: backlog:check moved onto the configurable rules
     priority: P1
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -331,8 +331,15 @@ items:
       - checkBacklog() and formatBacklogIssues() keep their signatures; existing backlog-check tests pass unchanged
       - backlog:check output for sprint-26-ea3pin and sprint-27-iicxrj backlogs is identical before and after
       - Non-default profiles are checked by their config; parse errors are reported with location
-    evidence: []
-    updated_at: '2026-12-17T19:18:23Z'
+    evidence:
+      - >-
+        src/backlog/check.ts (strict §2.3.1 contract for the default layout, configurable rules otherwise, profile named
+        in output), src/backlog/resolve.ts (target resolution, config-aware cross-sprint lookup),
+        src/scripts/backlog-check-cli.ts rewritten; checkBacklog/formatBacklogIssues signatures unchanged
+      - >-
+        Output identical before/after (cmp) for sprint-26-ea3pin, sprint-27-iicxrj and a broken copy (40 errors);
+        existing backlog-check tests pass unchanged; check.test.ts 4 tests; src/backlog + src/scripts 107 passed
+    updated_at: '2026-12-17T19:19:55Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -349,10 +356,15 @@ items:
         to: in-progress
         reason: BL-004 done
         turn_id: REQ-004
+      - at: '2026-12-17T19:19:55Z'
+        from: in-progress
+        to: done
+        reason: backlog:check moved onto the library with identical results
+        turn_id: REQ-004
   - id: BL-008
     title: 'CLI: npm run backlog -- <op>'
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -367,7 +379,7 @@ items:
       - CLI integration tests against temp copies
       - From this item on, this sprint backlog is changed only through the tool
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:19:55Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -378,6 +390,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:19:55Z'
+        from: todo
+        to: in-progress
+        reason: BL-005, BL-006, BL-007 done
         turn_id: REQ-004
   - id: BL-009
     title: MCP tools backlog-read and backlog-write

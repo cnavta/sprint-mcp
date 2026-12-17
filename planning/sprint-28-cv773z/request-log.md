@@ -67,3 +67,6 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
 
 #### BL-006 – Read operations
 - `src/backlog/queries.ts`; 6 tests.
+
+#### BL-007 – backlog:check on the library
+- `src/backlog/check.ts`, `src/backlog/resolve.ts`; CLI rewritten. Before/after outputs compared with `cmp` (sprint 26, sprint 27, broken copy): identical.
