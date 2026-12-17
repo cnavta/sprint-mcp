@@ -1,6 +1,6 @@
 meta:
   backlog_id: sprint-28-cv773z-backlog
-  updated_at: '2026-12-17T19:15:07Z'
+  updated_at: '2026-12-17T19:17:14Z'
   status_values:
     - todo
     - in-progress
@@ -224,7 +224,7 @@ items:
   - id: BL-005
     title: Write operations with automatic bookkeeping
     priority: P0
-    status: in-progress
+    status: done
     approval: approved
     owner: llm
     dependencies:
@@ -240,8 +240,16 @@ items:
         from the configured template
       - Fields whose roles are off are never written; unknown fields are preserved
       - Unit tests for every operation under the default config and a legacy-style profile
-    evidence: []
-    updated_at: '2026-12-17T19:15:07Z'
+    evidence:
+      - >-
+        src/backlog/operations.ts: initBacklogText, addItems (ID generation, --after, creates a missing list), setFields
+        (roles or field names, append/remove, history on material revision, protected fields), moveItem (rules,
+        blocked_reason set/clear, evidence), addEvidence, approveItems, setSprintStatus; refusal returns no text; force
+        records [forced: rules] in history
+      - >-
+        src/backlog/__tests__/operations.test.ts 14 tests: full life cycle passes checkBacklog (§2.3.1); legacy profile
+        (tasks/deps/log, roles off) writes no off-role fields and keeps comments
+    updated_at: '2026-12-17T19:17:14Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -258,10 +266,15 @@ items:
         to: in-progress
         reason: BL-002 and BL-004 done
         turn_id: REQ-004
+      - at: '2026-12-17T19:17:14Z'
+        from: in-progress
+        to: done
+        reason: Write operations implemented and tested
+        turn_id: REQ-004
   - id: BL-006
     title: 'Read operations: show, list, next, summary'
     priority: P1
-    status: todo
+    status: in-progress
     approval: approved
     owner: llm
     dependencies:
@@ -279,7 +292,7 @@ items:
       - Status aliases apply to reads only and are reported as warnings by check
       - Unit tests for each operation
     evidence: []
-    updated_at: '2026-12-17T19:04:00Z'
+    updated_at: '2026-12-17T19:17:14Z'
     history:
       - at: '2026-12-17T19:03:13Z'
         from: null
@@ -290,6 +303,11 @@ items:
         from: todo
         to: todo
         reason: Human approved the implementation plan
+        turn_id: REQ-004
+      - at: '2026-12-17T19:17:14Z'
+        from: todo
+        to: in-progress
+        reason: BL-002 and BL-004 done
         turn_id: REQ-004
   - id: BL-007
     title: backlog:check moved onto the configurable rules
