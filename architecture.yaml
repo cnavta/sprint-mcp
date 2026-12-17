@@ -171,6 +171,8 @@ mcp_tools:
     after_merge: Planning artifacts land in planning/sprint-{id}/ in the main checkout (archive later with archive-sprint)
     worktree_model: Creates .worktrees/sprint-{id}/ worktree for isolation
     overlap: Lists the other active sprints' footprints (changed files and touches) so the new plan can declare overlap (warning only)
+    dependencies: Optional dependsOn (sprint IDs in the index) recorded in the manifest and index; the sprint still starts from main
+    stacking: Optional stackOn (an active, unmerged sprint) requires stackApproved true, passed only after the human's explicit approval; starts from that sprint's branch tip (local branch, else origin), records baseCommit, baseSprint, baseBranch and adds the base to dependsOn; reads the other branch only (S3b)
 
   check-sprint-status:
     phase: "§2.3"
@@ -179,7 +181,8 @@ mcp_tools:
       - S3 (active count vs concurrency.maxActiveSprints; over capacity is a warning)
     checks:
       - Active sprints from worktrees and main checkout (one entry per sprint ID)
-      - Per sprint - worktree, branch, baseCommit, commits behind main
+      - Per sprint - worktree, branch, baseCommit, commits behind main (behind the base branch for a stacked sprint until its base merges)
+      - Per sprint - dependencies and their state (merged, complete not merged, in progress, cancelled, unknown); for a stacked sprint whose base merged, the git rebase --onto origin/main <baseCommit> command
       - Worktree existence and consistency
       - File overlap between active sprints (branch diff since baseCommit, uncommitted changes, touches); names hot files; warning only, never blocks
       - Worktrees of finished or unknown sprints, each classified - merged or cancelled and safe to remove with cleanup-sprint, complete but not merged (keep until the PR merges), holding unmerged work (keep), or not in the index
@@ -193,6 +196,8 @@ mcp_tools:
       - Status transitions (planning → in-progress → validating → verifying → published → complete)
       - Cancellation - status cancelled requires a reason; records cancelledAt and cancellationReason; terminal (a cancelled sprint cannot change status, a complete sprint cannot be cancelled); frees the S3 slot
       - Lifecycle hooks (§2.2.2) - PRE phase blocks, POST phase non-blocking
+      - Overlap acknowledgement - planning to in-progress is refused while the sprint overlaps another active sprint and the plan's Concurrent Sprints section does not name that sprint and each shared hot file
+      - Dependency gate - verifying, published and complete are refused while a dependsOn sprint is not merged into main or a stacked branch is not rebased onto main; complete with completionMode forced is exempt
     lifecycle_hooks:
       - pre-status-change (blocking)
       - post-status-change (non-blocking)
@@ -205,8 +210,9 @@ mcp_tools:
       - S2 (completion gate)
       - S14 (PR handling)
     completion_modes:
-      normal: Requires all artifacts validated
-      forced: Allows completion despite missing artifacts
+      normal: Requires all artifacts validated and all dependencies met (merged; stacked branch rebased onto main)
+      forced: Allows completion despite missing artifacts or unmet dependencies, which it lists
+    next_steps: After the PR merges - update main, regenerate-sprint-index, cleanup-sprint, optional archive-sprint (never a bare git worktree remove)
     validates:
       - sprint-manifest.yaml exists
       - implementation-plan.md exists
@@ -239,6 +245,7 @@ mcp_tools:
       - Move and index update run under the repo lock (S3c)
       - Extracts knowledge (lessons, patterns, anti-patterns)
       - Updates sprint index
+      - Optional commit true - commits exactly the moved paths (plus the knowledge base when extraction changed it) on the main checkout's current branch, never pushes; refused before moving when other changes are staged
     lifecycle_hooks:
       - pre-archive (blocking)
       - post-archive (non-blocking)
@@ -257,6 +264,7 @@ mcp_tools:
       count: Keep only N most recent sprints
       hybrid: Must meet both age AND count criteria
     configuration: planning/archive-config.yaml
+    commit: Optional commit true makes one commit for the whole batch (same rules as archive-sprint)
 
   regenerate-sprint-index:
     phase: "§2.3.2"
@@ -264,7 +272,7 @@ mcp_tools:
     protocol_rules:
       - Index is derived cache, manifests are source of truth; not committed to git (S3c)
       - Scans .worktrees/*/planning/, merged planning/sprint-{id}/, legacy planning/active/, and planning/archive/
-      - Copies optional manifest fields (baseCommit, touches, cancelledAt, cancellationReason) into entries; warns about invalid touches
+      - Copies optional manifest fields (baseCommit, touches, dependsOn, baseSprint, baseBranch, cancelledAt, cancellationReason) into entries; warns about invalid touches and about invalid, unknown, self, or cyclic dependencies and incomplete stack bases
       - Also reads manifests of sprints that exist only on a sprint branch (worktree removed, not merged) via git; entries get location branch-only and count toward the S3 limit
       - One entry per sprint ID - worktree copy wins while active, merged main copy otherwise
       - Runs under the repo lock
@@ -297,8 +305,9 @@ testing:
   ci:
     workflow: .github/workflows/ci.yml
     triggers: pull_request, push to main
-    runs: npm install (package-lock.json is not committed), npm run build, npm test, npm run compress:check on Node 20 and 22
+    runs: npm ci (package-lock.json is committed), npm run build, npm test, npm run compress:check on Node 20 and 22
     secrets: none - compress:validate (LLM) is run by a human with their own API key
+  backlog_check: npm run backlog:check validates a sprint's backlog.yaml against §2.3.1, including cross-sprint item dependencies (sprint-<id>:BL-<n>)
 
 deployment:
   type: npm-package

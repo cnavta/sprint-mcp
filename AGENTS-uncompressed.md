@@ -132,6 +132,8 @@ When a sprint starts, the LLM MUST:
    git worktree add .worktrees/sprint-<id> -b feature/<sprint-id>-<short-description> origin/main   # or main without a remote
    ```
    The start point is always `origin/main` (or `main`), never whatever branch the main checkout has checked out. Record the start commit's full SHA as `baseCommit` in the manifest. Basing a sprint on anything else requires explicit human approval.
+
+   **Stacked sprints (the only other base).** When the human explicitly approves it, a sprint may start from another *active* sprint's branch because it needs that unmerged work: `start-sprint` with `stackOn: <sprint-id>` and `stackApproved: true`. Pass `stackApproved` only after the human approved stacking in the conversation, and log that approval in `request-log.md`; without it the tool refuses. The tool starts the worktree at the tip of the other sprint's branch (local branch first, else `origin/<branch>`), records that commit as `baseCommit`, sets `baseSprint` and `baseBranch`, and lists the base sprint in `dependsOn`. It refuses a base that is complete, cancelled, or already merged: start from main and use `dependsOn` instead. Stacking only reads the other sprint's branch; never change it (Rule S3b). See "Sprint Dependencies and Stacked Sprints" below for the handoff.
    **Worktree benefits:**
    - **Isolation**: Each sprint has its own working directory; no branch context switching
    - **Parallel work**: Up to `maxActiveSprints` sprints run side by side, each in its own `.worktrees/sprint-<id>/`; the main checkout is used only for repo-level operations
@@ -221,7 +223,19 @@ edit src/tools/example.ts
 - **Tell tools where you are.** The sprint-mcp server usually runs from the main checkout, so it cannot see the agent's directory. When calling `update-sprint-status` or `complete-sprint`, pass `sprintId` or your worktree path as `cwd`. With several sprints active, a call that names neither is refused rather than guessed.
 - **Shared git state.** The stash stack, refs, and object store are shared by all worktrees. Never use bare `git stash` / `git stash pop`; use a WIP commit, or a tagged stash applied by SHA. Never check out, reset, or delete another sprint's branch.
 - **Runtime resources.** Validation scripts and hooks must not assume they are the only sprint running: avoid fixed ports, container names, or temp paths that another worktree could also use.
-- **Overlap between sprints.** A sprint's footprint is the files its branch changed since `baseCommit`, its uncommitted worktree changes, and the globs it declares under `touches` in its manifest. `start-sprint` lists the other active sprints' footprints, and `check-sprint-status` warns about every pair of active sprints whose footprints overlap, naming hot files. Overlap warnings never block a sprint: they tell the humans to coordinate. The first sprint to merge wins; the other rebases and resolves the conflicts before handoff (§2.8).
+- **Overlap between sprints.** A sprint's footprint is the files its branch changed since `baseCommit`, its uncommitted worktree changes, and the globs it declares under `touches` in its manifest. `start-sprint` lists the other active sprints' footprints, and `check-sprint-status` warns about every pair of active sprints whose footprints overlap, naming hot files. Overlap warnings never block work in progress: they tell the humans to coordinate. The first sprint to merge wins; the other rebases and resolves the conflicts before handoff (§2.8).
+- **Acknowledge overlap before implementation.** `update-sprint-status` refuses to move a sprint from `planning` to `in-progress` while it overlaps another active sprint and the "Concurrent Sprints" section of its `implementation-plan.md` doesn't name that sprint's ID and every hot file they share. The refusal lists exactly what to add. Naming them is what the tool checks; the human approves how the overlap is handled when approving the plan.
+
+### Sprint Dependencies and Stacked Sprints
+
+Sprints are independent and based on `main` by default. When one sprint needs another sprint's work:
+
+- **`dependsOn`.** List the sprint IDs in the manifest's `dependsOn` (or pass `dependsOn` to `start-sprint`). The sprint still starts from main and can be planned and implemented, but it is handed off only after every sprint it depends on has merged into main.
+- **Stacked sprint.** If the work can't start without the other sprint's unmerged code, the human may approve stacking (§2.2 step 5). A stacked sprint records `baseSprint` and `baseBranch`. Until its base merges, `check-sprint-status` measures it against the base branch ("Behind base …"); rebase onto the base branch to pick up its new commits.
+- **After the base merges.** Sprints are squash-merged, so a plain `git rebase origin/main` would replay the base sprint's commits. Rebase with `git rebase --onto origin/main <baseCommit>` in the stacked worktree (`check-sprint-status` prints the command with the recorded SHA), re-run validation, and set `baseCommit` to the new base (§2.8 step 4). Keep `baseSprint` and `baseBranch` as the record.
+- **Handoff gate.** `update-sprint-status` refuses `verifying`, `published`, and `complete`, and `complete-sprint` refuses normal completion, while a dependency is not merged into main or a stacked branch has not been rebased onto main. The refusal names each unmet dependency and what to do. A cancelled or unknown dependency also blocks: the human decides whether to remove it from `dependsOn` or cancel this sprint. "Force complete sprint" completes anyway and lists the unmet dependencies.
+- **Status.** `check-sprint-status` shows each active sprint's dependencies with their state (merged, complete but not merged, in progress, cancelled, not in the index) and whether it can be handed off. The index validator warns about unknown, self, and cyclic dependencies and about an incomplete stack base.
+- **Backlog items across sprints.** A backlog item may depend on another sprint's item as `sprint-<n>-<hash>:BL-<n>` (§2.3.1).
 
 ### After PR Merge
 
@@ -229,7 +243,7 @@ Once the PR is merged and the main checkout is updated:
 - Planning artifacts are in the main repo at `planning/sprint-<id>/`. (Sprints from before the unified worktree model may be in `planning/active/sprint-<id>/`.)
 - Run `regenerate-sprint-index` so the index points at the merged copy.
 - Remove the worktree with `cleanup-sprint`. It refuses while the sprint is not merged, while the worktree has uncommitted changes, or while the branch has changes that are not in the merge.
-- Optionally archive with `archive-sprint`, which moves the artifacts to `planning/archive/<year>/sprint-<id>/`. The move is a change in the main checkout; commit it to main.
+- Optionally archive with `archive-sprint`, which moves the artifacts to `planning/archive/<year>/sprint-<id>/`. The move is a change in the main checkout: pass `commit: true` to commit it there, or commit it to main yourself.
 
 ### Legacy Sprints (Pre-Sprint-16)
 
@@ -282,6 +296,11 @@ All hooks receive:
 - `SPRINT_PLANNING_DIR` - Absolute path to planning directory
 - `SPRINT_BRANCH` - Feature branch name (e.g., `feature/sprint-16-rgo90d-hooks`)
 - `SPRINT_EVENT` - Hook name being executed (e.g., `post-worktree-create`)
+- `SPRINT_NUMBER` - Sprint number (e.g., `27`)
+- `SPRINT_SLUG` - Sprint ID with `-` replaced by `_` (e.g., `sprint_27_iicxrj`), for container, database, and schema names
+- `SPRINT_PORT_BASE` - First of 10 ports reserved for the sprint: `4000 + 10 × (number mod 6000)` (e.g., `4270`)
+
+The last three are set when the sprint ID has the standard `sprint-<number>-<hash>` form. Use them instead of fixed ports and names so concurrent sprints' local runtimes don't collide.
 
 **Additionally**, `on-status-change` receives:
 - `SPRINT_STATUS_FROM` - Previous status (e.g., `planning`)
@@ -481,6 +500,9 @@ createdAt: "YYYY-MM-DDTHH:mm:ssZ"
 status: "planning | in-progress | validating | verifying | blocked | ready-for-handoff | complete | cancelled"
 baseCommit: "<full SHA of origin/main or main the branch started from>"
 touches: [] # optional; repo-relative globs of files this sprint expects to change, e.g. "src/tools/archive-*.ts"
+dependsOn: [] # optional; sprint IDs whose work this sprint needs; handoff waits until each has merged into main
+baseSprint: null # stacked sprints only (human-approved): the sprint whose branch this one started from; also in dependsOn
+baseBranch: null # stacked sprints only: that sprint's branch
 completionMode: null # null | normal | forced
 cancelledAt: null # set when status becomes cancelled
 cancellationReason: null # required to cancel; the human's reason
@@ -535,6 +557,8 @@ items:
 ```
 
 Fields may be extended for project needs, but their meanings MUST NOT be redefined. `priority`, `owner`, and `wip_limit` guide execution; they do not override human approval, dependencies, or acceptance criteria.
+
+`dependencies` lists item IDs of the same backlog, or another sprint's item as `sprint-<n>-<hash>:BL-<n>` (for example `sprint-26-ea3pin:BL-008`). The Start rule below applies to both: the other sprint's item must be `done`. Run `npm run backlog:check` in the sprint worktree (or pass a sprint ID or path) to check the backlog against this contract, including other sprints' items, which it reads from their worktree or the main checkout. It exits non-zero on errors.
 
 ### Status transition rules
 
@@ -728,11 +752,12 @@ Before ANY implementation begins, the LLM prepares the plan and the human exerci
 
 ## Dependencies
 - External systems, credentials, services
+- Other sprints this sprint depends on (`dependsOn`), and whether it is stacked on one (human-approved)
 
 ## Concurrent Sprints
 - Other active sprints at planning time (from check-sprint-status) and the files they change (from the start-sprint report)
 - Files and globs this sprint expects to change; record them under `touches` in the manifest
-- Known overlap with other sprints' work, including hot files, and how it will be handled
+- Known overlap with other sprints' work, including hot files, and how it will be handled. Name each overlapping sprint ID and shared hot file here: `update-sprint-status` checks this section before implementation starts
 - Whether this sprint changes protocol files, and confirmation that no other active sprint does (Protocol-file rule)
 
 ## Definition of Done
@@ -837,7 +862,7 @@ This script MUST:
 6. Shut down local runtime
 7. Run Cloud Build/Cloud Run dry-run deployment (if defined)
 
-Use stack-appropriate commands for your service. The example below is for Node/TypeScript projects; for other stacks, use equivalent commands (e.g., Python: pip/poetry, pytest; Go: go build, go test).
+Use stack-appropriate commands for your service. Install from the committed lockfile (`npm ci` for Node) so every sprint and CI resolve the same versions. The example below is for Node/TypeScript projects; for other stacks, use equivalent commands (e.g., Python: pip/poetry, pytest; Go: go build, go test).
 
 ### Required script shape (Node/TypeScript example):
 
@@ -917,7 +942,7 @@ The completion handoff transfers validated sprint work from the LLM to the human
 1. Confirm the branch contains only approved sprint changes.
 2. Update the sprint artifacts with final evidence.
 3. Create a final intent-focused commit if completion artifacts changed after the last coherent commit.
-4. **Integrate with the latest main.** Fetch `origin main`. If main has moved past the branch's base, rebase the branch onto `origin/main`. Resolve conflicts only within approved scope; a conflict that needs a decision outside it goes back to the human. Re-run `validate_deliverable.sh` and record the new base commit and validation result in `request-log.md` and the manifest (`baseCommit`). Concurrent sprints integrate through main one merge at a time: the first to merge wins and later sprints rebase.
+4. **Integrate with the latest main.** Fetch `origin main`. If main has moved past the branch's base, rebase the branch onto `origin/main`. Resolve conflicts only within approved scope; a conflict that needs a decision outside it goes back to the human. Re-run `validate_deliverable.sh` and record the new base commit and validation result in `request-log.md` and the manifest (`baseCommit`). Concurrent sprints integrate through main one merge at a time: the first to merge wins and later sprints rebase. A sprint with `dependsOn` is handed off only after its dependencies have merged; a stacked sprint rebases with `git rebase --onto origin/main <baseCommit>` once its base has merged (see "Sprint Dependencies and Stacked Sprints").
 5. Push the feature branch. This is the default first push unless the human approved another cadence.
 6. Give the human the branch, head commit, base commit, validation result, known exceptions, and a concise completion recommendation.
 
@@ -1026,7 +1051,7 @@ Remove a sprint's worktree with the `cleanup-sprint` tool (or `npm run sprint:cl
 1. Update the main checkout (`git pull` on `main`).
 2. Run `regenerate-sprint-index` so the index points at the merged copy in `planning/sprint-<id>/`.
 3. Run `cleanup-sprint` for the sprint.
-4. Optionally run `archive-sprint`. It moves `planning/sprint-<id>/` to `planning/archive/<year>/sprint-<id>/` and refuses while the sprint's worktree still holds unmerged work. Commit the move on `main`.
+4. Optionally run `archive-sprint`. It moves `planning/sprint-<id>/` to `planning/archive/<year>/sprint-<id>/` and refuses while the sprint's worktree still holds unmerged work. With `commit: true` it commits exactly the moved paths (and the knowledge base, when extraction changed it) on the main checkout's current branch, never pushes, and refuses beforehand if other changes are already staged; otherwise commit the move on `main` yourself. `auto-archive-sprints` with `commit: true` makes one commit for the batch.
 
 **Cancelled or force-completed sprints without a merge:** push any work worth keeping first. `cleanup-sprint` refuses to remove the worktree of a cancelled sprint that still holds unpushed or uncommitted work.
 

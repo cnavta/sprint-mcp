@@ -2,8 +2,8 @@
 #
 # Needs no secrets. compress:check is the key-free AGENTS.md check; the
 # LLM-based compress:validate is run by a human with their own API key.
-# package-lock.json is not committed, so dependencies are installed with
-# npm install rather than npm ci.
+# Dependencies are installed with npm ci from the committed package-lock.json
+# (sprint-27-iicxrj BL-003), so every run uses the same versions.
 name: CI
 
 on:
@@ -33,6 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+          cache: npm
 
       # Tests create temporary git repositories and commit in them
       - name: Configure git
@@ -42,7 +43,7 @@ jobs:
           git config --global init.defaultBranch main
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build
         run: npm run build

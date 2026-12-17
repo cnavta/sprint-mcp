@@ -25,6 +25,13 @@ export interface ArchiveSprintArgs {
 
   /** Preview archival without making changes (default: false) */
   dryRun?: boolean;
+
+  /**
+   * Commit the move in the main checkout (default: false). Commits only the
+   * archive paths, on the current branch, never pushes; refused when other
+   * changes are already staged (sprint-27-iicxrj BL-005).
+   */
+  commit?: boolean;
 }
 
 /**
@@ -55,6 +62,13 @@ export interface ArchiveSprintResult {
 
   /** True if operation failed */
   isError?: boolean;
+
+  /**
+   * Repo-relative paths the archival changed (source, destination, and the
+   * knowledge base when extraction updated it). Set on success only; used by
+   * auto-archive-sprints to commit a batch.
+   */
+  archivedPaths?: string[];
 }
 
 /**
@@ -172,6 +186,12 @@ export interface AutoArchiveSprintsArgs {
 
   /** Preview archival without making changes (default: false) */
   dryRun?: boolean;
+
+  /**
+   * Commit all moves of the batch as one commit in the main checkout
+   * (default: false). Same rules as archive-sprint's commit (BL-005).
+   */
+  commit?: boolean;
 }
 
 /**

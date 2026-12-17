@@ -24,6 +24,7 @@ import {
   createWorktree,
   getWorktreePath,
   resolveSprintBase,
+  resolveStackBase,
   listSprintBranchNumbers,
   type SprintBase,
 } from '../common/git-utils.js';
@@ -33,11 +34,19 @@ import { loadSprintConfig } from '../common/sprint-config.js';
 import { isActiveStatus } from '../common/sprint-status.js';
 import { validateSprintIndex } from '../common/sprint-index-validator.js';
 import { executeHook } from '../common/hook-manager.js';
+import { SPRINT_ID_PATTERN } from '../common/sprint-dependencies.js';
+import { findMergedManifest, resolveMainRef } from '../common/sprint-merge-status.js';
 
 interface StartSprintArgs {
   title: string;
   goal: string;
   owner: string;
+  /** Sprint IDs this sprint depends on (R7) */
+  dependsOn?: string[];
+  /** Sprint whose branch this sprint starts from (stacked sprint, R7) */
+  stackOn?: string;
+  /** The human explicitly approved stacking (required with stackOn, D6) */
+  stackApproved?: boolean;
 }
 
 interface StartSprintResult {
@@ -231,6 +240,32 @@ async function allocateSprintNumber(index: SprintIndex): Promise<number> {
 }
 
 /**
+ * Why a sprint can't be stacked on `target`, or null when it can (BL-008).
+ * Only an active sprint whose work has not merged can be a base: a finished
+ * or merged sprint's work is (or will be) on main, so start from main and
+ * list it in dependsOn instead.
+ */
+function stackTargetProblem(target: SprintIndexEntry | null, stackOn: string): string | null {
+  if (!target) {
+    return `❌ Cannot stack on ${stackOn}: it is not in the sprint index.`;
+  }
+  if (target.status === 'complete' || target.status === 'cancelled') {
+    return (
+      `❌ Cannot stack on ${stackOn}: it is ${target.status}. ` +
+      `Start from main instead${target.status === 'complete' ? ` and list ${stackOn} in dependsOn until its PR merges` : ''}.`
+    );
+  }
+  const mainRef = resolveMainRef()?.ref;
+  if (mainRef && findMergedManifest(stackOn, mainRef)) {
+    return `❌ Cannot stack on ${stackOn}: its work is already merged into ${mainRef}. Start from main.`;
+  }
+  if (!target.branch) {
+    return `❌ Cannot stack on ${stackOn}: the index has no branch for it.`;
+  }
+  return null;
+}
+
+/**
  * Capacity check, ID allocation, worktree + artifact creation, index insert
  *
  * MUST be called while holding the repo lock.
@@ -246,8 +281,40 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
     return { kind: 'at-capacity', active, limit };
   }
 
-  // Step 2: Resolve the base (always main, never the main checkout's HEAD)
-  const base = resolveSprintBase();
+  // Step 1b: Dependencies (R7). Each must be a sprint in the index.
+  const dependsOn = [...new Set([...(sprintArgs.dependsOn ?? []), ...(sprintArgs.stackOn ? [sprintArgs.stackOn] : [])])];
+  const unknownDeps = dependsOn.filter((id) => !index.sprints.some((s) => s.id === id));
+  if (unknownDeps.length > 0) {
+    return {
+      kind: 'error',
+      message:
+        `❌ Cannot start sprint: dependsOn names sprints that are not in the sprint index: ${unknownDeps.join(', ')}.\n\n` +
+        'Check the IDs with check-sprint-status, or run regenerate-sprint-index if the sprint exists.',
+    };
+  }
+
+  // Step 2: Resolve the base: main (never the main checkout's HEAD), or for a
+  // stacked sprint the other sprint's branch (human-approved, D6)
+  let base: SprintBase | null;
+  let stackTarget: SprintIndexEntry | null = null;
+  if (sprintArgs.stackOn) {
+    stackTarget = index.sprints.find((s) => s.id === sprintArgs.stackOn) ?? null;
+    const problem = stackTargetProblem(stackTarget, sprintArgs.stackOn);
+    if (problem) {
+      return { kind: 'error', message: problem };
+    }
+    base = resolveStackBase(stackTarget!.branch);
+    if (!base) {
+      return {
+        kind: 'error',
+        message:
+          `❌ Cannot stack on ${sprintArgs.stackOn}: its branch ${stackTarget!.branch} exists neither locally nor on origin.\n\n` +
+          'Ask that sprint to commit (and push) its work first, or start from main and list it in dependsOn.',
+      };
+    }
+  } else {
+    base = resolveSprintBase();
+  }
   if (!base) {
     return {
       kind: 'error',
@@ -301,6 +368,8 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
     createdAt: new Date().toISOString(),
     status: 'planning',
     baseCommit: base.sha,
+    ...(dependsOn.length > 0 ? { dependsOn } : {}),
+    ...(stackTarget ? { baseSprint: stackTarget.id, baseBranch: stackTarget.branch } : {}),
     links: {
       branch: branchName,
     },
@@ -325,6 +394,7 @@ async function reserveSprint(sprintArgs: StartSprintArgs): Promise<SprintReserva
 - Owner: ${sprintArgs.owner}
 - Base: ${base.ref} @ ${base.sha}
 - Other active sprints at start: ${active.length === 0 ? 'none' : active.map((s) => s.id).join(', ')}
+- Depends on: ${dependsOn.length === 0 ? 'none' : dependsOn.join(', ')}${stackTarget ? `\n- Stacked on: ${stackTarget.id} (branch ${stackTarget.branch}); stacking approved by the human (stackApproved)` : ''}
 
 **Actions**:
 - Created git worktree: .worktrees/${sprintId}/
@@ -354,6 +424,8 @@ happens in the worktree. After PR merge, planning artifacts will be in main repo
       branch: branchName,
       worktreePath: `.worktrees/${sprintId}`,
       baseCommit: base.sha,
+      ...(dependsOn.length > 0 ? { dependsOn } : {}),
+      ...(stackTarget ? { baseSprint: stackTarget.id, baseBranch: stackTarget.branch } : {}),
     };
     await addSprintToIndex(indexEntry);
     logger.info(`Added sprint ${sprintId} to index with worktree manifestPath`);
@@ -386,7 +458,43 @@ export async function startSprintTool(
     title: args.title as string,
     goal: args.goal as string,
     owner: args.owner as string,
+    dependsOn: args.dependsOn as string[] | undefined,
+    stackOn: typeof args.stackOn === 'string' && args.stackOn.trim() !== '' ? args.stackOn.trim() : undefined,
+    stackApproved: args.stackApproved === true,
   };
+
+  // Dependencies and stacking (R7, BL-008), checked before anything changes
+  if (
+    sprintArgs.dependsOn !== undefined &&
+    (!Array.isArray(sprintArgs.dependsOn) ||
+      !sprintArgs.dependsOn.every((d) => typeof d === 'string' && SPRINT_ID_PATTERN.test(d)))
+  ) {
+    return {
+      content: [{ type: 'text', text: '❌ Cannot start sprint: dependsOn must be a list of sprint IDs (e.g. ["sprint-26-ea3pin"]).' }],
+      isError: true,
+    };
+  }
+  if (sprintArgs.stackOn && !SPRINT_ID_PATTERN.test(sprintArgs.stackOn)) {
+    return {
+      content: [{ type: 'text', text: `❌ Cannot start sprint: stackOn must be a sprint ID, got "${sprintArgs.stackOn}".` }],
+      isError: true,
+    };
+  }
+  if (sprintArgs.stackOn && !sprintArgs.stackApproved) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text:
+            `❌ Cannot stack on ${sprintArgs.stackOn} without the human's approval.\n\n` +
+            'A stacked sprint starts from another sprint\'s branch instead of main, so its handoff waits until that sprint merges ' +
+            'and the branch is rebased onto main (R7). Ask the human to approve stacking explicitly, then call start-sprint again ' +
+            'with stackApproved: true and record the approval in the request log. To depend on a sprint without stacking, use dependsOn.',
+        },
+      ],
+      isError: true,
+    };
+  }
 
   logger.info('Starting new sprint...', sprintArgs);
 
@@ -547,7 +655,7 @@ export async function startSprintTool(
 - Status: ${manifest.status}
 - Worktree: .worktrees/${sprintId}/
 - Branch: ${branchName}
-- Base: ${base.ref} @ ${base.sha.substring(0, 7)} (recorded as baseCommit)${base.warning ? `\n- ⚠️  ${base.warning}` : ''}
+- Base: ${base.ref} @ ${base.sha.substring(0, 7)} (recorded as baseCommit)${base.warning ? `\n- ⚠️  ${base.warning}` : ''}${manifest.dependsOn ? `\n- Depends on: ${manifest.dependsOn.join(', ')} (handoff waits until each has merged into main)` : ''}${manifest.baseSprint ? `\n- Stacked on: ${manifest.baseSprint} (branch ${manifest.baseBranch}). After it merges, rebase with \`git rebase --onto origin/main ${base.sha.substring(0, 7)}\` and update baseCommit` : ''}
 ${hookOutput}
 
 **Other Active Sprints** (${otherActive.length + 1} of ${limit} active including this one):

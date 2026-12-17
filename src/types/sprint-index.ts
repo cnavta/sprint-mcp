@@ -74,6 +74,15 @@ export interface SprintIndexEntry {
    */
   touches?: string[];
 
+  /** Copied from the manifest (see SprintManifest.dependsOn); read with dependsOnOf() */
+  dependsOn?: string[];
+
+  /** Copied from the manifest (stacked sprints only) */
+  baseSprint?: string;
+
+  /** Copied from the manifest (stacked sprints only) */
+  baseBranch?: string;
+
   /**
    * Set to 'branch-only' when the sprint's manifest exists only on a git
    * branch (no worktree, not merged into the main checkout). manifestPath is

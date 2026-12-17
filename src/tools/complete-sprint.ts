@@ -19,6 +19,14 @@ import { getProjectRoot } from '../common/project-config.js';
 import { fileExists } from '../common/file-utils.js';
 import { loadSprintIndex } from '../common/sprint-index-manager.js';
 import { updateSprintStatusTool } from './update-sprint-status.js';
+import { parse as parseYaml } from 'yaml';
+import { readFile } from '../common/file-utils.js';
+import {
+  assessHandoffDependencies,
+  formatUnmetDependencies,
+  type SprintDependencyReport,
+} from '../common/sprint-dependencies.js';
+import type { SprintManifest } from '../types/sprint.js';
 import {
   formatProtocolCitationsSection,
   type ProtocolCitation,
@@ -347,6 +355,25 @@ export async function completeSprintTool(
     };
   }
 
+  // Step 1b: Dependencies (R7, BL-010). Normal mode refuses while any is
+  // unmet; forced mode completes and lists them.
+  let dependencyReport: SprintDependencyReport | null = null;
+  const sprintEntry = (await loadSprintIndex()).sprints.find((s) => s.id === sprintId);
+  if (sprintEntry) {
+    try {
+      const manifest = parseYaml(await readFile(join(getProjectRoot(), sprintEntry.manifestPath))) as SprintManifest;
+      dependencyReport = await assessHandoffDependencies({ ...manifest, id: sprintId });
+    } catch (error) {
+      logger.warn(`Could not check dependencies of ${sprintId}`, error);
+    }
+  }
+  if (dependencyReport && dependencyReport.unmet.length > 0 && completionMode === 'normal') {
+    return {
+      content: [{ type: 'text', text: formatUnmetDependencies(dependencyReport, 'complete') }],
+      isError: true,
+    };
+  }
+
   // Step 2: Update sprint status to complete
   const completedAt = new Date().toISOString();
 
@@ -377,6 +404,11 @@ export async function completeSprintTool(
       resultText += `- Pull Request: ${pr}\n`;
     }
 
+    if (dependencyReport && dependencyReport.unmet.length > 0) {
+      resultText += `\n**⚠️  Completed with unmet dependencies (forced)**:\n`;
+      resultText += dependencyReport.unmet.map((u) => `- ${u}`).join('\n') + '\n';
+    }
+
     resultText += `\n**Validated Artifacts**:\n`;
     for (const check of validation.artifactChecks) {
       const status = check.exists ? '✅' : '❌';
@@ -390,13 +422,7 @@ export async function completeSprintTool(
       }
     }
 
-    resultText += `\n**Next Steps**:\n`;
-    resultText += `1. Review completion artifacts in planning/${sprintId}/\n`;
-    if (!pr) {
-      resultText += `2. Create Pull Request if desired (human-owned per Protocol S14)\n`;
-    }
-    resultText += `${pr ? '2' : '3'}. Optionally clean up worktree: \`git worktree remove .worktrees/${sprintId}\`\n`;
-    resultText += `${pr ? '3' : '4'}. Start next sprint when ready\n`;
+    resultText += formatCompletionNextSteps(sprintId, Boolean(pr));
 
     // Build protocol citations
     const citations: ProtocolCitation[] = [];
@@ -462,4 +488,23 @@ export async function completeSprintTool(
       isError: true,
     };
   }
+}
+
+/**
+ * Next steps after completion, in the post-merge order (Protocol §2.9
+ * "Worktree Cleanup"): the worktree is removed only through cleanup-sprint,
+ * which refuses unmerged sprints, never with a bare `git worktree remove`.
+ */
+export function formatCompletionNextSteps(sprintId: string, hasPr: boolean): string {
+  const steps = [`Review completion artifacts in planning/${sprintId}/`];
+  if (!hasPr) {
+    steps.push('Create Pull Request if desired (human-owned per Protocol S14)');
+  }
+  steps.push(
+    'After the PR merges: update main in the main checkout, then run `regenerate-sprint-index`',
+    `Remove the worktree with \`cleanup-sprint\` (preview), then \`npm run sprint:cleanup -- --sprint=${sprintId}\`. It refuses while the sprint is unmerged or the worktree holds work`,
+    `Optionally \`archive-sprint\` ${sprintId} and commit the move`,
+    'Start next sprint when ready'
+  );
+  return `\n**Next Steps**:\n` + steps.map((step, i) => `${i + 1}. ${step}\n`).join('');
 }

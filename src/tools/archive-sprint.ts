@@ -35,7 +35,14 @@ import {
 } from '../common/sprint-index-manager.js';
 import { extractKnowledge } from '../common/knowledge/extractor.js';
 import { deduplicateKnowledge } from '../common/knowledge/deduplicator.js';
-import { aggregateKnowledge } from '../common/knowledge/aggregator.js';
+import { aggregateKnowledge, KNOWLEDGE_BASE_PATH } from '../common/knowledge/aggregator.js';
+import { relative } from 'path';
+import {
+  archiveCommitBlocker,
+  commitArchivePaths,
+  formatArchiveCommit,
+  type ArchiveCommitResult,
+} from '../common/archive-commit.js';
 
 /**
  * Load archive configuration
@@ -339,9 +346,10 @@ export async function archiveSprintTool(
   const sprintArgs: ArchiveSprintArgs = {
     sprintId: args.sprintId as string,
     dryRun: (args.dryRun as boolean) || false,
+    commit: args.commit === true,
   };
 
-  const { sprintId, dryRun } = sprintArgs;
+  const { sprintId, dryRun, commit } = sprintArgs;
 
   logger.info(`${dryRun ? '[DRY-RUN] ' : ''}Archiving sprint ${sprintId}`, {
     dryRun,
@@ -402,6 +410,22 @@ export async function archiveSprintTool(
     };
   }
 
+  // commit: true is checked before anything moves (BL-005, D4)
+  if (commit) {
+    const blocker = archiveCommitBlocker(getProjectRoot());
+    if (blocker) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `❌ Cannot archive sprint ${sprintId} with commit: ${blocker}`,
+          },
+        ],
+        isError: true,
+      };
+    }
+  }
+
   // Dry-run mode - show what would happen
   if (dryRun) {
     let resultText = `🔍 Dry-run: Archive preview for ${sprintId}\n\n`;
@@ -431,6 +455,10 @@ export async function archiveSprintTool(
       }
     } else {
       resultText += `4. Skip knowledge extraction (disabled in archive-config.yaml)\n`;
+    }
+
+    if (commit) {
+      resultText += `- Then commit only the moved paths on the main checkout's current branch (not pushed)\n`;
     }
 
     resultText += `\n**To execute archival**:\n`;
@@ -636,6 +664,23 @@ export async function archiveSprintTool(
     // Don't fail the whole archival if knowledge extraction fails
   }
 
+  // Paths this archival changed, for the optional commit (BL-005)
+  const root = getProjectRoot();
+  const archivedPaths = [
+    relative(root, destination.sourcePath),
+    relative(root, destination.destinationPath),
+  ];
+  if (knowledgeExtracted && existsSync(join(root, KNOWLEDGE_BASE_PATH))) {
+    archivedPaths.push(KNOWLEDGE_BASE_PATH);
+  }
+
+  let commitResult: ArchiveCommitResult | null = null;
+  if (commit) {
+    commitResult = await withRepoLock(`archive-sprint ${sprintId} commit`, async () =>
+      commitArchivePaths(root, archivedPaths, `Archive ${sprintId} to planning/archive/${destination.year}/`)
+    );
+  }
+
   // Success - build summary
   let resultText = `✅ Sprint ${sprintId} archived successfully!\n\n`;
 
@@ -656,6 +701,10 @@ export async function archiveSprintTool(
     resultText += `⏭️  Knowledge extraction skipped (disabled in archive-config.yaml)\n`;
   }
 
+  if (commitResult) {
+    resultText += `${formatArchiveCommit(commitResult)}\n`;
+  }
+
   resultText += `\n**Sprint is now archived**:\n`;
   resultText += `- No longer appears in check-sprint-status (active sprints only)\n`;
   resultText += `- Still included in sprint-index.yaml for history\n`;
@@ -663,7 +712,11 @@ export async function archiveSprintTool(
 
   resultText += `\n**Next Steps**:\n`;
   resultText += `1. Review archived sprint: ${destination.destinationPath}\n`;
-  resultText += `2. The move is an uncommitted change in the main checkout: commit it to main (it is not part of any sprint branch)\n`;
+  if (commitResult?.committed) {
+    resultText += `2. Push the commit (${commitResult.sha}) when ready; the tool does not push\n`;
+  } else {
+    resultText += `2. The move is an uncommitted change in the main checkout: commit it to main (it is not part of any sprint branch), or archive with \`commit: true\` next time\n`;
+  }
   resultText += `3. Remove a remaining worktree with \`cleanup-sprint\` (only allowed once it is merged and clean)\n`;
   resultText += `4. Archive older sprints as needed\n`;
 
@@ -696,5 +749,6 @@ export async function archiveSprintTool(
         text: resultText,
       },
     ],
+    archivedPaths,
   };
 }

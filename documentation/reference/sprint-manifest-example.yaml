@@ -16,5 +16,13 @@ links:
 touches:
   - src/services/user-profile/**
   - src/types/user-profile.ts
+# Optional (R7): sprints whose work this sprint needs. The sprint is handed
+# off only after each of them has merged into main.
+dependsOn:
+  - sprint-6-f00d42
+# Set by start-sprint only for a stacked sprint (started from another
+# sprint's branch with the human's approval). baseSprint is also in dependsOn.
+# baseSprint: sprint-6-f00d42
+# baseBranch: feature/sprint-6-f00d42-auth-service
 notes: |
   Record assumptions, constraints, and material context.

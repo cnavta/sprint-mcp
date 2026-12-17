@@ -749,20 +749,20 @@ cat ~/Library/Application\ Support/Claude/claude_desktop_config.json
 fatal: 'sprint-1-abc123' is already checked out at '.worktrees/sprint-1-abc123'
 ```
 
-**Solution**: Remove orphaned worktree
+**Solution**: Check the worktree, then remove it with the cleanup tool
 
 ```bash
-# List worktrees
+# See which worktrees exist and whether each is safe to remove
 git worktree list
+# In Claude: "Check sprint status" (lists each finished sprint's worktree with a verdict)
 
-# Remove the orphaned one
-git worktree remove .worktrees/sprint-1-abc123
-
-# Or force remove if needed
-git worktree remove --force .worktrees/sprint-1-abc123
+# Remove it; refused while the sprint is unmerged or the worktree holds work
+npm run sprint:cleanup -- --sprint=sprint-1-abc123
 ```
 
-**Prevention**: Always use `Complete sprint` to properly finish sprints.
+Use `--force` only after confirming the worktree's work can be discarded: it skips those checks.
+
+**Prevention**: Always use `Complete sprint` to properly finish sprints, and clean up after the PR merges.
 
 ---
 

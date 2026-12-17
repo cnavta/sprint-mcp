@@ -114,6 +114,17 @@ export const HOOK_ENV_VARS = {
   /** Hook name being executed */
   SPRINT_EVENT: 'SPRINT_EVENT',
 
+  // Per-sprint runtime values (R9, BL-016); set when the sprint ID is sprint-<n>-<hash>
+
+  /** Sprint number, e.g. 27 */
+  SPRINT_NUMBER: 'SPRINT_NUMBER',
+
+  /** Sprint ID with '-' replaced by '_', for container and database names */
+  SPRINT_SLUG: 'SPRINT_SLUG',
+
+  /** First of 10 ports reserved for the sprint: 4000 + 10 × (number mod 6000) */
+  SPRINT_PORT_BASE: 'SPRINT_PORT_BASE',
+
   // Status change variables (on-status-change only)
 
   /** Previous status (on-status-change) */
